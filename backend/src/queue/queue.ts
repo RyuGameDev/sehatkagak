@@ -1,3 +1,5 @@
+import { variants, catalogById } from "../../../shared/stories.ts"
+import type { History } from "../episodes/stories.ts"
 import { randomUUID, randomInt } from "node:crypto"
 import { samples, type Action, type Outcome } from "../../../shared/catalog.ts"
 import { sample } from "../../../config/settings.ts"
@@ -223,7 +225,13 @@ export class Queue {
       if (p?.status !== "WAITING") return
       s.run(
         "UPDATE patients SET status='PREPARING',outcome=?,reason='Menunggu AI dan suara' WHERE id=?",
-        p.safe ? null : p.outcome || sample(s.cfg.game),
+        p.safe
+          ? null
+          : p.outcome ||
+              (p.forced && !p.event
+                ? variants.map((k) => catalogById[k]).find((v) => v.action === p.forced)?.outcomes[0]
+                : null) ||
+              sample(s.cfg.game),
         id,
       )
       this.version++
@@ -242,7 +250,16 @@ export class Queue {
         p.id,
       )
       this.version++
-      return this.row(p.id)
+      const current = this.row(p.id)!
+      const variant = current.bundle && JSON.parse(current.bundle).variant
+      if (variant && variants.includes(variant)) {
+        const h = s.read<History>("storyHistory", { used: {} })
+        h.last = variant
+        h.episode = current.episodeId
+        h.used[h.last!] = Date.now()
+        s.write("storyHistory", h)
+      }
+      return current
     })
   }
   done(episodeId: string) {

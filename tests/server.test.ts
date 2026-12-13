@@ -34,10 +34,16 @@ test("admin security, backup, reconnect, recovery and exactly one completion", a
       body: JSON.stringify({ op, ...payload }),
     })
   const ticks = setInterval(() => app.tick(), 50)
-  async function game(key: string) {
+  async function game(key: string, acknowledge = true) {
     const ws = new WebSocket(origin.replace("http:", "ws:") + "/ws")
     const packets: any[] = []
-    ws.on("message", (raw) => packets.push(JSON.parse(raw.toString())))
+    ws.on("message", (raw) => {
+      const m = JSON.parse(raw.toString())
+      packets.push(m)
+      if (acknowledge && m.type === "preload")
+        for (const { visualId, episodeId } of m.list)
+          ws.send(JSON.stringify({ type: "prepared", visualId, episodeId }))
+    })
     await once(ws, "open")
     ws.send(JSON.stringify({ role: "game", token: key }))
     return { ws, packets }
@@ -58,12 +64,39 @@ test("admin security, backup, reconnect, recovery and exactly one completion", a
     const wrong = await game("invalid")
     await until(() => wrong.ws.readyState === 3)
     assert.equal(app.hub.game, undefined)
-    const first = await game(app.gameKey)
+    const first = await game(app.gameKey, false)
     assert.equal(
       (await send("add", { username: "andi", text: "Dok, saya bosan hari Senin." })).status,
       200,
     )
     assert.equal((await send("clear")).status, 400)
+    await until(() => first.packets.some((m) => m.type === "preload" && m.list.length))
+    const ready = first.packets.find((m) => m.type === "preload" && m.list.length).list[0]
+    first.ws.send(
+      JSON.stringify({
+        type: "prepared",
+        episodeId: ready.episodeId,
+        visualId: ready.visualId + "-stale",
+      }),
+    )
+    await sleep(115)
+    assert.equal(app.q.active, undefined)
+    const rehearsal = await send("preview", {
+      mode: "story",
+      variant: "VAN",
+      scene: "HospitalExterior",
+      avatarSeed: 8,
+      debug: false,
+      shot: "ROOM_WIDE",
+    })
+    assert.ok(rehearsal.ok)
+    await until(() => first.packets.some((m) => m.type === "rehearse"))
+    first.ws.send(
+      JSON.stringify({ type: "prepared", episodeId: ready.episodeId, visualId: ready.visualId }),
+    )
+    await sleep(115)
+    assert.equal(app.q.active, undefined)
+    assert.equal((await send("previewStop")).status, 200)
     await until(() => first.packets.find((m) => m.type === "episode"))
     const episode = first.packets.find((m) => m.type === "episode").bundle
     assert.equal(episode.originalComment, "Dok, saya bosan hari Senin.")

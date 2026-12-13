@@ -23,6 +23,8 @@ import {
 } from "lucide-react"
 import { api, Brand, Toolbar, Add, type Call, duration } from "./ui.tsx"
 import { Home, Queue, Logs } from "./operations.tsx"
+import { Cinema } from "./cinema.tsx"
+import { Clapperboard } from "lucide-react"
 import { Settings } from "./settings.tsx"
 import "@fontsource-variable/plus-jakarta-sans"
 import "./theme.css"
@@ -35,6 +37,7 @@ const pages = [
   "Suara & TTS",
   "Performa",
   "Log aktivitas",
+  "Studio sinematik",
 ]
 const icons = [
   LayoutDashboard,
@@ -45,6 +48,7 @@ const icons = [
   AudioLines,
   Gauge,
   ScrollText,
+  Clapperboard,
 ]
 const descriptions = [
   "Pantau simulasi dan kelola jalannya episode.",
@@ -55,6 +59,7 @@ const descriptions = [
   "Kelola referensi suara dan audio simulasi.",
   "Sesuaikan renderer, worker, dan encoder.",
   "Riwayat aktivitas server dan transisi adegan.",
+  "Uji gerakan, sudut kamera, dan akhir cerita di Godot.",
 ]
 function App() {
   const [page, go] = useState(0),
@@ -272,6 +277,8 @@ function App() {
             <Home {...props} />
           ) : page === 1 ? (
             <Queue {...props} />
+          ) : page === 8 ? (
+            <Cinema {...props} />
           ) : page === 7 ? (
             <Logs {...props} />
           ) : (

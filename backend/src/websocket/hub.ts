@@ -16,6 +16,14 @@ const report = z.discriminatedUnion("type", [
     memory: z.number(),
     rate: z.number(),
     renderer: z.string().max(220),
+    scene: z.string().max(40).optional(),
+    shot: z.string().max(40).optional(),
+    switchMs: z.number().optional(),
+    transitions: z.number().optional(),
+    beat: z.string().max(24).optional(),
+    time: z.number().optional(),
+    draws: z.number().optional(),
+    nodes: z.number().optional(),
   }),
   z.object({
     type: z.literal("phase"),
@@ -23,6 +31,8 @@ const report = z.discriminatedUnion("type", [
     episodeId: z.string().max(64),
     camera: z.string().max(30),
   }),
+  z.object({ type: z.literal("prepared"), visualId: z.string().max(128), episodeId: z.string().max(64) }),
+  z.object({ type: z.literal("previewDone"), key: z.string().max(64) }),
   z.object({ type: z.literal("done"), episodeId: z.string().max(64) }),
 ])
 export class Hub {

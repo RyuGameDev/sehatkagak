@@ -1,3 +1,5 @@
+import { catalogById, variants, type Variant } from "../../../shared/stories.ts"
+import { type Plan, eligible } from "../episodes/stories.ts"
 import { z } from "zod"
 import { compatible, type Config } from "../../../config/settings.ts"
 import { ids, type Outcome } from "../../../shared/catalog.ts"
@@ -8,15 +10,18 @@ const reply = z.strictObject({
   dialogue: z.string().trim().min(4),
   emotion: z.enum(["amused", "friendly", "shocked", "tired", "angry", "laughing", "crying", "calm"]),
   action: z.enum(ids),
+  variant: z.enum(variants).optional(),
   diagnosisLabel: z.string().trim().min(2).max(48),
 })
 export type Reply = z.infer<typeof reply>
-export type Prompt = { text: string; outcome: Outcome; cfg: Config; secrets: Secrets }
+export type Prompt = { text: string; outcome: Outcome; cfg: Config; secrets: Secrets; plan?: Plan }
 export interface AIProvider {
   generate: (input: Prompt, signal: AbortSignal) => Promise<Reply>
 }
 export function allowed(p: Prompt) {
-  return p.cfg.game.actions.filter((a) => compatible(a, p.outcome))
+  return [...new Set((p.plan?.allowed ?? eligible(p.cfg, p)).map((id) => catalogById[id].action))].filter(
+    (a) => compatible(a, p.outcome),
+  )
 }
 export const safety: Reply = {
   dialogue:
@@ -74,6 +79,19 @@ export function fallback(p: Prompt): Reply {
       "Sindrom Serba Aneh",
       "DOCTOR_FACEPALM",
     ] as const)
+  if (p.plan?.selected) {
+    const variant = p.plan.selected,
+      story = catalogById[variant]
+    const cue = story.cue
+    const intro = label === "Sindrom Serba Aneh" ? "Waduh!" : label + "!"
+    return {
+      dialogue: intro + " " + cue,
+      diagnosisLabel: label === "Sindrom Serba Aneh" ? story.label : label,
+      action: story.action,
+      variant,
+      emotion: "amused",
+    }
+  }
   const end = {
     SEMBUH: "Stempel beres, boleh pulang!",
     RAWAT_INAP: "Kamar VIP rebahan sudah siap!",
@@ -95,12 +113,52 @@ export class MockAIProvider implements AIProvider {
     return fallback(p)
   }
 }
+function matchesCue(text: string, id: Variant) {
+  const story = catalogById[id]
+  const cues: Partial<Record<Reply["action"], RegExp>> = {
+    NORMAL_MEDICINE: /vitamin|botol/i,
+    GIANT_INJECTION: /suntik|jumbo|lari/i,
+    XRAY: /layar|rontgen|pindai/i,
+    CLOWN_TRANSFORM: /badut|sirkus|tirai/i,
+    BIG_HEAD: /pintu|kepala|cermin/i,
+    BROKEN_HEART: /payung|hujan|awan|galau/i,
+    HOSPITAL_BED: /kamar|ranjang|rebah|bantal/i,
+    DOCTOR_FACEPALM: /jidat|berkas|tepok|pusing|formulir/i,
+    DIRECTOR_CALL: /telepon|direktur|bos/i,
+    VIP_TREATMENT: /vip|emas|karpet|lift/i,
+    AMBULANCE: id === "UFO" ? /planet|ufo|galaksi/i : /ambulans/i,
+    DOCTOR_GIVE_UP: /menyerah|cuti|gantikan|shift/i,
+  }
+  const details: Partial<Record<Variant, RegExp>> = {
+    BED_RUNAWAY: /rem|kejar|ngebut|kencang|meluncur/i,
+    BED_SLEEP: /tidur|mimpi|bantal|nyenyak/i,
+    VIP_CALL: /lift|vip|karpet/i,
+    GAME: /gim|game|stik|level|rank/i,
+    CHICKEN: /ayam|kukuruyuk/i,
+    WALLET: /dompet|saldo|uang/i,
+    HEART: /hati|mantan/i,
+    MINI_VAN: /mini|kecil|menyusut/i,
+    CLOUD_SHELTER: /payung|neduh|berteduh/i,
+    PAPER_STORM: /kertas|berkas|formulir/i,
+    PAPER_TRAIL: /berkas|panjang|kertas|dokumen/i,
+    SHIFT_SWAP: /ganti|tukar|shift/i,
+    VACATION: /cuti|libur/i,
+    PLAZA_DANCE: /joget|disko|tari/i,
+    VICTORY_POSE: /pose|juara|kemenangan/i,
+  }
+  return !!cues[story.action]?.test(text) && (details[id]?.test(text) ?? true)
+}
 export function validate(json: string, p: Prompt) {
   const result = reply.parse(JSON.parse(json))
   const text = result.dialogue + " " + result.diagnosisLabel
   if (
     result.dialogue.length > p.cfg.game.maxDialogue ||
     !allowed(p).includes(result.action) ||
+    (p.plan?.selected && result.variant !== p.plan.selected) ||
+    (result.variant &&
+      (catalogById[result.variant].action !== result.action ||
+        !(p.plan?.allowed ?? eligible(p.cfg, p)).includes(result.variant))) ||
+    (result.variant && !matchesCue(result.dialogue, result.variant)) ||
     !permitted(text) ||
     (p.outcome !== "SEMBUH" && /sembuh|boleh pulang/i.test(text)) ||
     (p.outcome !== "RAWAT_INAP" && /rawat inap|menginap/i.test(text)) ||
@@ -129,7 +187,19 @@ export class OllamaCloudProvider implements AIProvider {
           p.outcome +
           ". Pilih action dari " +
           allowed(p).join(", ") +
-          ". Isi dialogue, diagnosisLabel fiktif, action, emotion (amused/friendly/shocked/tired/angry/laughing/crying/calm).",
+          ". Pasangan yang cocok " +
+          JSON.stringify(
+            (p.plan?.allowed ?? eligible(p.cfg, p)).map((id) => [catalogById[id].action, id]),
+          ) +
+          (p.plan?.selected
+            ? ". Gunakan HANYA action " +
+              catalogById[p.plan.selected].action +
+              " dan variant " +
+              p.plan.selected +
+              ". Beri pengantar komedi yang sesuai adegan ini " +
+              catalogById[p.plan.selected].cue
+            : "") +
+          ". Hanya ucapan dokter 8 sampai 15 kata tanpa tanda tanya. Isi dialogue, diagnosisLabel fiktif, action, variant, emotion (amused/friendly/shocked/tired/angry/laughing/crying/calm).",
       },
       { role: "user", content: JSON.stringify({ keluhan: p.text }) },
     ]

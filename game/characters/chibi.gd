@@ -9,7 +9,30 @@ const INK = "241e37"
 const WHITE = "fff9ee"
 var role = ""
 var clock = 0.0
-var pose = "sitting"
+var sit=0.0
+var walk=0.0
+var look=0.0
+var tilt=0.0
+var lean=0.0
+var bob=0.0
+var speed=1.0
+var expression=1.0
+var gestures=true
+var variety=18
+var shape=1.0
+var eye_size=1.0
+var reaches=[null,null]
+var strengths=[0.0,0.0]
+var hip
+var arms=[]
+var closet=[]
+var accents=[]
+var style=0
+var costume
+var shadow
+var neck
+var hair_shell=[]
+var disguise=false
 var mood = "idle"
 var rig
 var head
@@ -36,7 +59,10 @@ var last_seed=-1
 
 func build(job,id):
 	role=job
-	rig=P.group(self)
+	hip=P.anchor(self,"Pelvis",Vector3.ZERO)
+	rig=P.group(hip,Vector3(0,-.591,0))
+	shadow=P.shadow(self,0,0,1.41,.91)
+	shadow.position.y=.023
 	head=P.group(rig,Vector3(0,1.96,0))
 	skins.append(P.ball(head,Vector3.ZERO,Vector3(1.36,1.26,1.18),SKIN[0]))
 	hair.append(P.ball(head,Vector3(0,0.195,-0.085),Vector3(1.405,1.18,1.22),HAIR[0]))
@@ -45,7 +71,7 @@ func build(job,id):
 	for i in [-1,1]:
 		skins.append(P.ball(head,Vector3(0.647*i,-0.07,0),Vector3(0.25,0.31,0.22),SKIN[0]))
 		P.ball(head,Vector3(0.67*i,-0.063,0.062),Vector3(0.13,0.185,0.13),"ed8971")
-		hair.append(P.ball(head,Vector3(0.594*i,0.14,0.1),Vector3(0.17,0.41,0.29),HAIR[0]))
+		hair.append(P.ball(head,Vector3(0.601*i,0.14,0.1),Vector3(0.17,0.41,0.29),HAIR[0]))
 		var e=P.group(head,Vector3(0.232*i,-0.034,0.551))
 		eyes.append(e)
 		P.ball(e,Vector3.ZERO,Vector3(0.142,0.208,0.076),INK)
@@ -64,12 +90,23 @@ func build(job,id):
 	for i in [-1,1]:
 		P.rod(lips,Vector3.ZERO,Vector3(i*0.065,0.027,-0.003),0.016,"70333a")
 	P.ball(head,Vector3(0,-0.125,0.58),Vector3(0.076,0.058,0.041),"e98b6e")
-	for style in 3:
+	hair_shell=hair.duplicate()
+	for style in 6:
 		var h=P.group(head)
 		cuts.append(h)
+		if style==3:continue
+		if style==4:
+			for k in 9:
+				var a=(k-4)*.371
+				hair.append(P.ball(h,Vector3(sin(a)*.585,cos(a)*.48+.096,.27),Vector3.ONE*.447,HAIR[0]))
+			continue
+		if style==5:
+			for k in 6:
+				hair.append(P.cyl(h,Vector3(0,.66-abs(k-3)*.044,.37-.166*k),.172,.514,HAIR[0],.09))
+			continue
 		for i in range(-2,3):
 			var w=0.37 if style==0 else 0.42
-			var f=P.ball(h,Vector3(i*0.237,0.47-abs(i)*0.067,0.414-abs(i)*0.062),Vector3(w,0.46 if style!=2 else 0.36,0.36),HAIR[0])
+			var f=P.ball(h,Vector3(i*0.237,0.495-abs(i)*0.065,0.414-abs(i)*0.062),Vector3(w,0.46 if style!=2 else 0.36,0.36),HAIR[0])
 			f.rotation.z=-0.8 if style==0 else -0.35*i
 			hair.append(f)
 		if style==1:
@@ -110,82 +147,243 @@ func build(job,id):
 		P.ball(rig,Vector3(0.266,0.996,0.425),Vector3(0.099,0.099,0.048),"aacfd9")
 	elif job=="director":
 		P.box(rig,Vector3(0,1.138,0.316),Vector3(0.106,0.397,0.061),"db4457")
-	else:
+	elif job=="nurse":
 		P.cross3(rig,Vector3(0,1.115,0.329),0.204,WHITE)
-	for i in [-1,1]:
-		var a=P.group(rig,Vector3(i*0.417,1.182,0.005))
-		hands.append(a)
-		shirts.append(P.ball(a,Vector3(0,-0.178,0),Vector3(0.27,0.6,0.32),WHITE))
-		skins.append(P.ball(a,Vector3(0,-0.462,0),Vector3(0.268,0.27,0.274),SKIN[0]))
-		var leg=P.group(rig,Vector3(0.212*i,0.704,0))
-		legs.append(leg)
-		P.ball(leg,Vector3(0,-0.225,0),Vector3(0.325,0.612,0.414),"324969")
-		P.box(leg,Vector3(0,-0.545,0.064),Vector3(0.355,0.283,0.572),WHITE,0.111)
-		P.box(leg,Vector3(0,-0.625,0.064),Vector3(0.362,0.113,0.579),"80aec8",0.04)
+
+	P.anchor(head,"EarGrip",Vector3(-.774,-.037,.376))
+	for j in 2:
+		var d=j*2-1
+		var shoulder=P.group(hip,Vector3(.381*d,.591,.016))
+		var elbow=P.group(shoulder)
+		var palm=P.anchor(elbow,"LeftHandAnchor" if j else "RightHandAnchor",Vector3.ZERO)
+		hands.append(palm)
+		var upper=P.ball(shoulder,Vector3.ZERO,Vector3.ONE,WHITE)
+		var lower=P.ball(elbow,Vector3.ZERO,Vector3.ONE,WHITE)
+		shirts.append_array([upper,lower])
+		skins.append(P.ball(palm,Vector3.ZERO,Vector3(.276,.276,.281),SKIN[0]))
+		arms.append([shoulder,elbow,upper,lower])
+		var thigh=P.group(hip,Vector3(.203*d,.143,0))
+		var knee=P.group(thigh)
+		var ankle=P.anchor(knee,"FootAnchor",Vector3.ZERO)
+		var pants=P.ball(thigh,Vector3.ZERO,Vector3.ONE,"304262")
+		var calf=P.ball(knee,Vector3.ZERO,Vector3.ONE,"395678")
+		P.box(ankle,Vector3(0,.01,.059),Vector3(.341,.243,.46),WHITE,.107)
+		P.box(ankle,Vector3(0,-.091,.059),Vector3(.348,.094,.467),"688cab",.043)
+		legs.append([thigh,knee,ankle,pants,calf])
+	if role=="patient":wardrobe()
 	customize(id)
-	animate(0.01)
+	animate(0.0)
+
+func wardrobe():
+	for k in 18:
+		var outfit=P.group(rig)
+		var detail=P.group(head)
+		closet.append(outfit)
+		accents.append(detail)
+		match k:
+			0,6: # hoodie, knit hood
+				P.ball(outfit,Vector3(0,1.25,-.192),Vector3(1.05,.42,.76),"f88047" if k==0 else "4e9ba2")
+				P.box(outfit,Vector3(0,.845,.307),Vector3(.53,.2,.073),"ffe4aa",.038)
+				for d in [-1,1]:
+					P.rod(outfit,Vector3(.08*d,1.31,.332),Vector3(.133*d,1.01,.36),.018,WHITE)
+				if k==6:
+					P.ball(detail,Vector3(0,.512,0),Vector3(1.49,.748,1.32),"1a8b92")
+					P.ball(detail,Vector3(0,.908,0),Vector3.ONE*.235,WHITE)
+			1,7,12: # suit, school uniform, tuxedo
+				P.box(outfit,Vector3(0,1.11,.315),Vector3(.36,.59,.05),WHITE,.022)
+				for d in [-1,1]:
+					P.box(outfit,Vector3(.183*d,1.12,.351),Vector3(.093,.55,.05),"566287",.02).rotation.z=-d*.32
+				P.box(outfit,Vector3(0,1.154,.374),Vector3(.11,.448,.04),"f44864",.019)
+				if k==7:
+					P.box(outfit,Vector3(0,.731,0),Vector3(.842,.195,.624),"b43c56",.082)
+				if k==12:
+					P.cyl(detail,Vector3(0,.677,0),.483,.594,"232641")
+					P.cyl(detail,Vector3(0,.469,0),.738,.074,"232641")
+					P.cyl(detail,Vector3(0,.583,0),.487,.119,"e84462")
+			2,8: # utility overalls
+				for d in [-1,1]:
+					P.box(outfit,Vector3(.212*d,1.11,.315),Vector3(.124,.58,.067),"195475",.027)
+					P.ball(outfit,Vector3(.209*d,1.074,.358),Vector3.ONE*.07,"ffbf42")
+				P.box(outfit,Vector3(0,.84,.293),Vector3(.665,.338,.093),"195475",.045)
+				if k==2:
+					P.ball(detail,Vector3(0,.416,0),Vector3(1.54,.887,1.38),"ffc330")
+					P.cyl(detail,Vector3(0,.351,0),.818,.087,"f29621")
+					P.box(detail,Vector3(0,.64,.32),Vector3(.175,.434,.584),"ffd757",.06)
+			3,9,16:
+				for j in 3:
+					P.box(outfit,Vector3(0,.861+j*.155,.314),Vector3(.694,.068,.034),WHITE,.015)
+				if k==9:
+					for d in [-1,1]:
+						P.ball(detail,Vector3(.67*d,.045,0),Vector3(.32,.51,.52),"ae76ff")
+						P.ball(detail,Vector3(.762*d,.045,.027),Vector3(.219,.331,.332),"ffce62")
+					P.ring(detail,Vector3(0,.011,0),.674,.057,"7a49b6")
+			4,10: # tracksuit
+				P.label3(outfit,Vector3(0,1.048,.337),"07" if k==4 else "10",.296,WHITE)
+				P.cyl(detail,Vector3(0,.315,0),.699,.112,"ff5463" if k==4 else WHITE).scale.z=.622
+			5: # sleepy
+				for j in 4:
+					P.box(outfit,Vector3(-.243+j*.162,1,.313),Vector3(.066,.684,.035),"c7f7fc",.014)
+				P.cyl(detail,Vector3(0,.659,0),.784,.781,"6ebadb",.16).rotation.z=.32
+				P.ball(detail,Vector3(-.155,.984,0),Vector3.ONE*.227,WHITE)
+			11:
+				P.box(outfit,Vector3(0,1.078,.34),Vector3(.302,.302,.077),"ffde42",.035).rotation.z=.78
+				P.box(outfit,Vector3(0,1.08,.391),Vector3(.127,.127,.035),"ed304f").rotation.z=.78
+				P.box(outfit,Vector3(0,1.267,-.303),Vector3(1.003,.199,.229),"ed304f",.09)
+				for d in [-1,1]:
+					P.box(detail,Vector3(.589*d,.336,.098),Vector3(.14,.463,.27),"ffda43",.064).rotation.z=-.58*d
+			13:
+				for i in 3:
+					P.ball(outfit,Vector3(0,.832+i*.185,.332),Vector3.ONE*.107,WHITE)
+				P.cyl(detail,Vector3(0,.596,0),.607,.294,WHITE)
+				for i in 4:
+					P.ball(detail,Vector3(-.428+i*.285,.783,.017),Vector3(.549,.571,.836),WHITE)
+			14,15,17:
+				for d in [-1,1]:
+					P.ball(outfit,Vector3(.119*d,1.259,.368),Vector3(.24,.187,.097),"ffe16b").rotation.z=.3*d
+				if k==15:
+					for d in [-1,1]:
+						P.ball(detail,Vector3(.293*d,.928,0),Vector3(.301,.813,.262),WHITE).rotation.z=-.17*d
+						P.ball(detail,Vector3(.293*d,.928,.08),Vector3(.156,.62,.172),"fc9eb3").rotation.z=-.17*d
+		if k in [1,8,12,16]:
+			for d in [-1,1]:
+				P.ball(detail,Vector3(.094*d,-.156,.597),Vector3(.236,.078,.075),INK).rotation.z=-.3*d
+			if k==16:
+				P.ball(detail,Vector3(0,-.456,.291),Vector3(.75,.476,.4),INK)
+	costume=P.group(rig)
+	for j in 4:
+		P.ball(costume,Vector3(-.343+j*.224,1.232,.321),Vector3(.262,.267,.193),WEAR[j])
+	for j in 2:
+		P.ball(costume,Vector3(0,.822+j*.168,.34),Vector3.ONE*.123,"ffdf41")
+	costume.visible=false
 
 func customize(id):
 	id=int(id)
-	if id==last_seed:
-		return
+	if id==last_seed and role!="patient":return
+	var keep_pose=role!="patient" and last_seed!=-1
 	last_seed=id
 	var rng=RandomNumberGenerator.new()
 	rng.seed=id
+	style=posmod(id,variety) if role=="patient" else 0
 	var skin=SKIN[rng.randi()%6] if id!=0 else SKIN[0]
 	var hc=HAIR[rng.randi()%7] if id!=0 else HAIR[2]
-	var shirt=WEAR[rng.randi()%6] if role=="patient" else {"doctor":WHITE,"nurse":"f5749b","director":"263555"}[role]
-	for n in skins:
-		n.material_override=P.paint(skin)
-	for n in hair:
-		n.material_override=P.paint(hc)
-	for n in shirts:
-		n.material_override=P.paint(shirt)
-	var cut=rng.randi()%3 if id!=0 else 0
-	for j in 3:
-		cuts[j].visible=j==cut
-	glasses.visible=role in ["doctor","director"] or rng.randf()<0.28
-	hat.visible=role in ["doctor","nurse"] or (role=="patient" and rng.randf()<0.33)
-	base_size=rng.randf_range(0.93,1.025)
-	clock=rng.randf()*6.0
+	var shirt={"doctor":WHITE,"nurse":"f5749b","director":"263555"}.get(role,WEAR[rng.randi()%6])
+	if role=="patient":
+		shirt={1:"323859",2:"ffc33b",5:"6bbddc",7:WHITE,8:"87c093",11:"296aff",12:"332e46",14:"f34c58"}.get(style,shirt)
+		for j in closet.size():
+			closet[j].visible=style==j
+			accents[j].visible=style==j
+	for n in skins:n.material_override=P.paint(skin)
+	for n in hair:n.material_override=P.paint(hc)
+	for n in shirts:n.material_override=P.paint(shirt)
+	var cut=[0,3,2,2,2,2,2,1,3,2,5,0,2,0,4,1,3,5][style] if role=="patient" else (1 if role=="nurse" else 0)
+	for j in 6:cuts[j].visible=j==cut
+	for n in hair_shell:n.visible=cut!=3
+	glasses.visible=role in ["doctor","director"] or (role=="patient" and style in [1,7,12,16])
+	hat.visible=role in ["doctor","nurse"] or (role=="patient" and style in [3,8])
+	shape=rng.randf_range(.938,1.041)
+	base_size=rng.randf_range(.956,1.025)
+	eye_size=rng.randf_range(.79,1.095)
+	for b in brows:b.scale.y=rng.randf_range(.036,.071)
+	if !keep_pose:
+		clock=rng.randf()*5
+		reset()
+
+func reset():
+	mood="idle"
+	grow=1.0
+	speaking=false
+	amplitude=0
+	look=0
+	tilt=0
+	bob=0
+	lean=0
+	walk=0
+	rotation=Vector3.ZERO
+	sit=0
+	if role!="director":
+		scale=Vector3.ONE
+		shadow.visible=true
+	strengths=[0.0,0.0]
+	if role=="patient":
+		glasses.visible=style in [1,7,12,16]
+		dress(false)
+
+func dress(on):
+	disguise=on or style==14
+	clown.visible=disguise
+	costume.visible=disguise
+	hat.visible=!disguise and style in [3,8]
+	accents[style].visible=!disguise
+	closet[style].visible=!disguise
+
+func place(a,seated=0.0):
+	global_transform=a.global_transform
+	sit=seated
+
+func reach(j,point,weight=1.0):
+	reaches[j]=point
+	strengths[j]=weight
+
+func segment(mesh,diff,width):
+	mesh.position=diff*.5
+	mesh.quaternion=Quaternion(Vector3.UP,diff.normalized())
+	mesh.scale=Vector3(width,diff.length()+width*.67,width)
+
+func solve(j,stride,wave):
+	var d=j*2-1
+	var leg=legs[j]
+	var foot=Vector3(d*.203,.138+maxf(0,stride.y),.426*sit+stride.x*d)
+	var end=foot-hip.position-leg[0].position
+	var len=end.length()
+	var axis=end/len
+	var along=(len*len+.406*.406-.513*.513)/(2*len)
+	var bend=Vector3(0,-axis.z,axis.y)*-1.0
+	var knee=axis*along+bend*sqrt(maxf(0,.406*.406-along*along))
+	leg[1].position=knee
+	leg[2].position=end-knee
+	segment(leg[3],knee,.287)
+	segment(leg[4],end-knee,.278)
+	var arm=arms[j]
+	var palm=Vector3(.485*d,.118+.222*sit+wave*.024,.139+.292*sit-stride.x*d)
+	if gestures and speaking:
+		palm+=Vector3(.065*d,amplitude*.139,.112)*(.6+d*.37)
+	if mood in ["panic","give_up"] or (mood=="waving" and j==1):
+		palm=Vector3((.822+.08*wave)*d,1.07+.112*sin(13*clock),.253)
+	if mood=="pointing" and j==1:palm=Vector3(.339,.605,.737)
+	if mood=="facepalm" and j==0:palm=Vector3(-.151,1.25,.729)
+	if strengths[j]>0:
+		palm=palm.lerp(hip.to_local(reaches[j]),strengths[j])
+	var diff=palm-arm[0].position
+	var elbow=diff*.5+Vector3(.105*d,-.17,-.062)*clampf(1.41-diff.length(),.12,1)
+	arm[1].position=elbow
+	hands[j].position=diff-elbow
+	segment(arm[2],elbow,.237)
+	segment(arm[3],diff-elbow,.209)
 
 func animate(dt):
-	clock+=dt
+	clock+=dt*speed
 	var t=clock
-	var wave=sin(t*3.5)
+	var wave=sin(t*3.64)
 	var panic=mood=="panic"
 	var laugh=mood=="laughing"
-	rig.position.y=wave*0.018+(abs(sin(t*18.0))*0.091 if panic or laugh else 0.0)
-	rig.rotation.z=sin(t*19.0)*0.071 if panic else (-1.22 if mood=="fainting" else 0.0)
-	head.position.y=1.97+0.023*wave+(amplitude*0.072 if speaking else 0.0)
-	head.rotation.x=0.04+0.028*wave+(-0.13 if mood=="facepalm" else 0.0)
-	head.rotation.z=0.036*sin(t*2.0)+(0.14 if laugh else 0.0)
-	head.scale=Vector3(grow,grow*base_size,grow)
+	var step_cycle=t*12
+	hip.position.y=lerpf(.918,.632,sit)+abs(sin(step_cycle))*.043*walk+bob
+	rig.position.z=lean
+	rig.rotation.z=(.045*walk*sin(step_cycle)+(.048*sin(18*t) if panic else 0.0))
+	head.position.y=1.972+.019*wave+(.046*amplitude if speaking else 0.0)+(.054*abs(sin(t*13)) if laugh else 0.0)
+	head.rotation=Vector3(.026*wave+tilt,look,.032*sin(t*2)+(.11 if laugh else 0.0))
+	head.scale=Vector3(shape*grow,base_size*grow,grow)
 	var startled=panic or mood=="shocked"
-	var shut=fmod(t,3.3)<0.107 or laugh or mood in ["fainting","sleep"]
-	var gap=amplitude if speaking else (1.3 if startled or laugh else 0.0)
-	mouth.visible=gap>0.07
-	lips.visible=not mouth.visible
-	mouth.scale.y=clamp(gap*1.45,0.15,1.36)
+	var shut=fmod(t,3.54)<.111 or laugh or mood in ["fainting","sleep","facepalm"]
+	var gap=amplitude if speaking else (1.13 if startled or laugh else 0.0)
+	mouth.visible=gap>.07
+	lips.visible=!mouth.visible
+	lips.rotation.z=PI if mood in ["crying","panic","tired"] else 0.0
+	mouth.scale.y=clampf(gap*1.3,.14,1.35)
 	for j in 2:
-		var d=2*j-1
-		eyes[j].scale.y=0.084 if shut else (1.235 if startled else 1.0)
-		brows[j].position.y=0.205 if startled else 0.155
-		brows[j].rotation.z=d*(0.39 if mood=="angry" else -0.19)
+		var d=j*2-1
+		eyes[j].scale.y=.078 if shut else eye_size*(1+.228*expression if startled else (.62 if mood=="tired" else 1.0))
+		brows[j].position.y=.154+(.057*expression if startled or (mood=="curious" and j==1) else 0.0)
+		brows[j].rotation.z=d*(.41 if mood=="angry" else (-.48 if mood=="crying" else -.152))*expression
 		tears[j].visible=mood=="crying"
-		legs[j].rotation.x=-0.838 if pose=="sitting" else 0.0
-		var a=hands[j]
-		a.rotation=Vector3(-0.63 if pose=="sitting" else -0.18,0,d*(0.13+wave*0.066))
-		if panic or mood=="give_up":
-			a.rotation=Vector3(-0.51,0,d*(2.54+0.37*sin(t*18)))
-		if mood=="waving" and j==1:
-			a.rotation=Vector3(-0.27,0,2.57+0.35*sin(t*10))
-		if mood=="pointing" and j==1:
-			a.rotation=Vector3(-1.1,0,1.42)
-		if mood=="facepalm" and j==1:
-			a.rotation=Vector3(-2.23,-0.483,-0.215)
-			a.position=Vector3(0.213,1.545,0.337)
-		else:
-			a.position=Vector3(0.417*d,1.182,0.005)
-
-
+		solve(j,Vector2(sin(step_cycle)*.288,d*cos(step_cycle)*.153)*walk,wave)

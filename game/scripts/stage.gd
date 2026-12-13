@@ -4,6 +4,7 @@ const Hud=preload("res://ui/overlay.gd")
 var room
 var hud
 var world
+var display
 var elapsed=0.0
 var timer=0.0
 var state="IDLE"
@@ -11,7 +12,10 @@ var ep={}
 var testing=false
 var snapshots={}
 var folder=""
-var camera_id="Wide"
+var camera_id:String:
+	get:return room.camera.shot
+var shots=[]
+var shot_index=0
 
 func _ready():
 	Engine.max_fps=25
@@ -24,7 +28,7 @@ func _ready():
 	add_child(world)
 	room=Room.new()
 	world.add_child(room)
-	var display=TextureRect.new()
+	display=TextureRect.new()
 	display.texture=world.get_texture()
 	display.size=Vector2(720,1280)
 	display.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -34,31 +38,80 @@ func _ready():
 	add_child(hud)
 	testing="--showcase" in OS.get_cmdline_user_args()
 	if testing:
-		hud.stats={"queue":18,"total":32,"SEMBUH":16,"RAWAT_INAP":11,"DIRUJUK":5}
-		ep={"id":27,"username":"nananina","avatarSeed":19,"originalComment":"Dok, saya alergi sama hari Senin. Baru lihat kalender saja sudah lemas.","dialogue":"Kalendernya saya beri cuti. Mulai besok, Senin diganti Minggu bagian dua!","outcome":"SEMBUH","diagnosisLabel":"Sindrom Senin Pagi","action":"DOCTOR_FACEPALM"}
+		hud.stats={"queue":18,"ready":3,"total":32,"SEMBUH":16,"RAWAT_INAP":11,"DIRUJUK":5}
+		ep={"id":27,"username":"nananina","avatarSeed":7,"originalComment":"Dok, saya alergi sama hari Senin. Baru lihat kalender saja sudah lemas.","dialogue":"Waduh, alergi hari kerja! Suster, siapkan kamar rebahan!","outcome":"RAWAT_INAP","diagnosisLabel":"Sindrom Senin","action":"HOSPITAL_BED","variant":"BED_RUNAWAY","entry":.94}
+		room.patient.customize(ep.avatarSeed)
+		DirAccess.make_dir_recursive_absolute(folder.path_join("shots"))
+		shots=room.camera.SHOTS.keys().slice(0,12)
 		switch("PATIENT_ENTER")
 
 func switch(next):
+	room.sets.ConsultationRoom.moving.pad.visible=false
 	state=next
 	timer=0.0
-	camera_id={"PATIENT_TALKING":"Patient","DOCTOR_TALKING":"Doctor"}.get(next,"Wide")
-	room.cams[camera_id].current=true
-	room.patient.visible=state not in ["DOCTOR_TALKING","IDLE","WAITING_FOR_READY_EPISODE","NEXT_PATIENT"]
-	room.doctor.visible=state!="PATIENT_TALKING"
+	var c=room.config
+	var cinematic=c.get("enabled",true)
+	var preset=c.get("preset","STORY")
+	var close=c.get("closeup",true)
+	var shot=""
+	var cut=false
+	match state:
+		"IDLE","WAITING_FOR_READY_EPISODE":
+			cut=room.consult()
+			room.patient.visible=false
+			room.doctor.look=-1.087
+			shot="ESTABLISHING_WIDE"
+		"PATIENT_ENTER":
+			cut=room.consult()
+			room.entry(0.0)
+			shot="ESTABLISHING_WIDE"
+		"PATIENT_TALKING","DOCTOR_TALKING":
+			var who=state=="PATIENT_TALKING"
+			var focus="PATIENT" if who else "DOCTOR"
+			var shoulder=preset=="SHOULDER" or (preset=="STORY" and int(ep.id)%3==(1 if who else 2))
+			shot="OVER_SHOULDER_"+("DOCTOR" if who else "PATIENT") if shoulder else focus+("_CLOSEUP" if close and (int(ep.id)%2==0)==who else "_MEDIUM")
+			if !cinematic or preset=="WIDE":shot="ROOM_WIDE"
+			if who:
+				room.entry(1.0)
+			else:
+				room.doctor.tilt=0.0
+				room.doctor.look=-.354
+				room.doctor.lean=0
+				room.doctor.strengths=[0.0,0.0]
+			room.patient.speaking=who
+			room.doctor.speaking=!who
+	if !cinematic and shot!="":shot="ROOM_WIDE"
+	if shot!="" and (camera_id!=shot or cut):room.camera.go(shot,cut)
 	hud.set_state(next,ep)
-	room.patient.speaking=state=="PATIENT_TALKING"
-	room.doctor.speaking=state=="DOCTOR_TALKING"
-	room.doctor.mood="waving" if state=="IDLE" else "idle"
-	room.patient.mood="idle"
 	print("RS_SCENE ",state," ",camera_id)
 
 func pose(delta):
-	for a in [room.patient,room.doctor,room.nurse,room.director]:
-		if a.visible:
-			a.animate(delta)
-	if state=="RESULT" and timer<0.31:
-		hud.stamp=min(1.0,timer*5)
+	var d=room.doctor
+	if state=="PATIENT_ENTER":
+		room.entry(clampf(timer/ep.entry,0,1))
+	if state=="PATIENT_TALKING" and d.gestures and !ep.get("safe",false):
+		var kind=int(ep.id)%5
+		var v=sin(PI*smoothstep(.2,1.63,timer))
+		d.look=-.354+(.336*v if kind==1 else 0.0)
+		d.tilt=(.148*abs(sin(timer*4.1)) if kind==0 else (.331 if kind==1 else -.086))*v
+		d.mood=["curious","tired","shocked","laughing","curious"][kind] if v>.18 else "idle"
+		d.lean=.059*v
+		if kind==1:
+			var pad=room.sets.ConsultationRoom.moving.pad
+			pad.visible=v>.02
+			pad.position=Vector3(-.736,1.139+.312*v,-.205)
+			pad.rotation=Vector3(-1.491+.931*v,-.656,.096)
+			pad.scale=Vector3.ONE*maxf(.001,v)
+			d.reach(1,pad.to_global(Vector3(-.155,-.146,.053)),v)
+	if state=="DOCTOR_TALKING" and d.gestures:d.tilt=.083*sin(timer*4.82)
+	room.tick(delta)
+	if state=="RESULT":
+		hud.stamp=timer/maxf(.01,ep.get("result",.71))
 		hud.queue_redraw()
+
+func snap(path):
+	if DisplayServer.get_name()=="headless":return
+	get_viewport().get_texture().get_image().save_png(folder.path_join(path+".png"))
 
 func _process(delta):
 	timer+=delta
@@ -66,14 +119,24 @@ func _process(delta):
 	if testing:
 		for a in [room.doctor,room.patient]:
 			a.amplitude=abs(sin(elapsed*14.0))
-		if timer>0.53 and !snapshots.has(state):
-			snapshots[state]=true
-			get_viewport().get_texture().get_image().save_png(folder.path_join(state+".png"))
-		if timer>0.92:
-			match state:
-				"PATIENT_ENTER":switch("PATIENT_TALKING")
-				"PATIENT_TALKING":switch("DOCTOR_TALKING")
-				"DOCTOR_TALKING":switch("TREATMENT")
-				"TREATMENT":switch("RESULT")
-				"RESULT":get_tree().quit()
+		if state=="PATIENT_ENTER":
+			if timer>.388 and !snapshots.has("entry"):
+				snapshots.entry=true
+				snap("shots/ENTRY")
+			if timer>1.14:
+				room.entry(1.0)
+				snap("shots/ESTABLISHING_WIDE")
+				switch("PATIENT_TALKING")
+				shot_index=1
+				room.camera.go(shots[shot_index])
+		elif timer>.613:
+			snap("shots/"+shots[shot_index])
+			timer=0
+			shot_index+=1
+			if shot_index>=shots.size():
+				get_tree().quit()
+				return
+			if shot_index==4:switch("DOCTOR_TALKING")
+			if shot_index==8:switch("TREATMENT")
+			room.camera.go(shots[shot_index])
 	pose(delta)

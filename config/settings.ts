@@ -1,3 +1,4 @@
+import { scenes, variants, tags, defaultsById, catalogById } from "../shared/stories.ts"
 import { z } from "zod"
 import { ids, defaultPrompt, events, voices, type Action, outcomes, presets } from "../shared/catalog.ts"
 const num = (min: number, max: number) => z.int().min(min).max(max)
@@ -25,7 +26,70 @@ export const rule = z
     stack: bool,
   })
   .refine((r) => r.max === null || r.max >= r.min, "Rentang koin terbalik")
+const cinematic = z.strictObject({
+  enabled: bool,
+  blend: dec(0.25, 0.5),
+  motion: dec(0, 1.3),
+  closeup: bool,
+  shake: dec(0, 1),
+  preset: z.enum(["STORY", "WIDE", "SHOULDER", "PORTRAIT"]),
+  normal: dec(2.5, 4),
+  special: dec(2.5, 6),
+  rare: dec(0, 100),
+  prevent: bool,
+  variety: num(1, 18),
+  speed: dec(0.65, 1.5),
+  expression: dec(0, 1.6),
+  gestures: bool,
+  debug: bool,
+  scenes: z
+    .array(z.enum(scenes))
+    .min(1)
+    .refine((a) => a.includes("ConsultationRoom")),
+  variants: z
+    .record(
+      z.enum(variants),
+      z.strictObject({
+        enabled: bool,
+        weight: dec(0, 1000),
+        cooldown: num(0, 86400),
+        rarity: z.enum(["NORMAL", "RARE"]),
+        max: dec(2.5, 6),
+        outcomes: z.array(z.enum(outcomes)).min(1),
+        tags: z.array(z.enum(tags)).max(5),
+      }),
+    )
+    .refine(
+      (v) =>
+        variants.every(
+          (k) =>
+            v[k].max <= catalogById[k].max &&
+            v[k].outcomes.every((o) => catalogById[k].outcomes.includes(o)),
+        ),
+      "Hasil atau durasi varian tidak cocok",
+    ),
+})
+export const cinemaDefaults = cinematic.parse({
+  enabled: true,
+  blend: 0.41,
+  motion: 1,
+  closeup: true,
+  shake: 0.16,
+  preset: "STORY",
+  normal: 3.55,
+  special: 4.65,
+  rare: 17,
+  prevent: true,
+  variety: 18,
+  speed: 1,
+  expression: 1,
+  gestures: true,
+  debug: false,
+  scenes,
+  variants: defaultsById,
+})
 export const schema = z.strictObject({
+  cinematic: cinematic.default(() => structuredClone(cinemaDefaults)),
   game: z.strictObject({
     difficulty: z.enum(["EASY", "NORMAL", "HARD", "CUSTOM"]),
     weights: z
@@ -132,8 +196,8 @@ export function defaults(env: NodeJS.ProcessEnv = {}): Config {
       maxDialogue: 145,
       maxComment: 150,
       cooldown: 30,
-      entry: 0.65,
-      result: 0.94,
+      entry: 0.92,
+      result: 0.71,
       actionSpeed: 1,
       idle: 55,
       legend: false,

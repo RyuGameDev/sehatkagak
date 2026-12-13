@@ -37,7 +37,7 @@ import {
 } from "lucide-react"
 import { api, Card, Avatar, Badge, Modal, clock, media, type Props } from "./ui.tsx"
 import { actions, ids } from "../../shared/catalog.ts"
-function Preview({ s }: any) {
+export function Preview({ s, fast = false }: any) {
   const [frame, set] = useState(""),
     [large, zoom] = useState(false)
   useEffect(() => {
@@ -61,13 +61,13 @@ function Preview({ s }: any) {
       }
     }
     refresh()
-    const timer = setInterval(refresh, 750)
+    const timer = setInterval(refresh, fast && s.rehearsal ? 105 : 750)
     return () => {
       done = true
       clearInterval(timer)
       if (prev) URL.revokeObjectURL(prev)
     }
-  }, [s.game])
+  }, [s.game, fast, !!s.rehearsal])
   return (
     <Card
       title="Pratinjau game"

@@ -1,3 +1,5 @@
+import { scenes, shots, variants, catalogById } from "../../../shared/stories.ts"
+import { timeline } from "../episodes/stories.ts"
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
 import { ids, voices, samples } from "../../../shared/catalog.ts"
@@ -22,6 +24,43 @@ export async function control(app: Studio, body: Record<string, unknown>) {
   }
   const deadline = AbortSignal.timeout(55000)
   switch (op) {
+    case "previewStop":
+      h.send({ type: "previewStop" })
+      app.endPreview()
+      break
+    case "preview": {
+      if (!h.game || !app.sim || app.output.state !== "Off")
+        throw new InputError("Gunakan simulasi dengan Godot aktif dan perekaman berhenti")
+      const variant = z.enum(variants).parse(body.variant)
+      const story = catalogById[variant]
+      const mode = z.enum(["story", "camera", "seat", "location"]).parse(body.mode)
+      const avatarSeed = z.int().min(0).max(4294967295).parse(body.avatarSeed)
+      const debug = z.boolean().parse(body.debug)
+      const shot = z.enum(shots).parse(body.shot)
+      const scene = z.enum(scenes).parse(body.scene)
+      const key = randomUUID()
+      const bundle = {
+        ...timeline(s.cfg, variant),
+        variant,
+        action: story.action,
+        avatarSeed,
+        outcome: story.outcomes[0],
+        diagnosisLabel: story.label,
+        username: "pratinjau",
+        id: 1,
+        safe: false,
+      }
+      const duration = mode === "story" ? bundle.duration + bundle.result : 6
+      if (!app.rehearsal) app.pausedAt = Date.now()
+      app.rehearsal = {
+        key,
+        label: mode === "story" ? story.label : mode,
+        duration,
+        until: Date.now() + duration * 1000 + 3200,
+      }
+      h.send({ type: "rehearse", mode, bundle, debug, key, shot, scene, duration })
+      return app.rehearsal
+    }
     case "add": {
       const name = guest.parse(body.username)
       return {
@@ -184,6 +223,7 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       break
     case "connect":
       confirm()
+      if (app.rehearsal) throw new InputError("Akhiri pratinjau dulu")
       app.input.connect(guest.parse(body.username))
       break
     case "offline":
@@ -193,6 +233,7 @@ export async function control(app: Studio, body: Record<string, unknown>) {
     case "stream":
       if (op === "stream") confirm()
       if (!h.game || !h.metrics.rate) throw new InputError("Tunggu renderer terhubung")
+      if (app.rehearsal) throw new InputError("Akhiri pratinjau dulu")
       app.output.start(op === "stream")
       app.sync()
       break

@@ -1,0 +1,92 @@
+extends "res://scenes/set.gd"
+
+func build():
+	b(0,-.107,0,30,.188,22,"7192a9")
+	for i in range(-7,8):
+		b(i*1.79,.001,1.52,.906,.013,.101,"fff7d4")
+		b(i*1.12,.026,-1.883,1.115,.079,.296,"ffe788" if i%2 else W)
+		b(i*1.12,.001,-3.867,1.114,.047,3.77,"f0dcc4")
+	for j in [-1,1]:
+		b(.374+j*2.287,0,-.851,.077,.016,1.556,"ffe69b")
+		b(j*4.03,3.47,-5.472,3.584,6.91,.876,"6acbc8",.117)
+		for i in 2:
+			for k in 2:
+				var x=j*(3.239+i*1.631)
+				b(x,1.887+2.998*k,-4.949,1.352,2.061,.161,W,.054)
+				b(x,1.887+2.998*k,-4.859,1.228,1.912,.066,"4da7d4")
+				b(x,2.195+2.998*k,-4.807,1.29,.077,.035,W)
+		tree(j*3.736,-2.716,1.0)
+		tree(j*5.25,-3.404,.718)
+		for i in 4:P.ball(shell,Vector3(j*(3.368+.492*i),.427,-2.334),Vector3(.956,.894,.96),"85d565" if i%2 else "4fbd77")
+	b(0,3.678,-4.951,5.379,7.351,.582,"fff4dc")
+	b(0,5.206,-4.526,4.68,1.019,.288,TEAL,.147)
+	P.cross3(shell,Vector3(-1.807,5.218,-4.342),.643,"ff6b65")
+	P.label3(shell,Vector3(.424,5.191,-4.322),"RS. SEHAT KAGAK",.37,W)
+	b(0,3.901,-4.025,5.236,.351,1.398,RED,.093)
+	b(0,3.727,-4.011,5.129,.163,1.258,"ffce6c")
+	for j in [-1,1]:
+		b(2.246*j,1.837,-3.642,.315,3.657,.343,W,.043)
+		b(.947*j,1.816,-4.592,1.879,3.611,.239,BLUE)
+		b(.947*j,1.848,-4.427,1.701,3.249,.146,"76ceec")
+		b(.939*j,1.479,-4.331,1.73,.241,.08,"d2f8f8")
+		b(.188*j,1.665,-4.239,.092,.677,.109,GOLD,.035)
+	P.cyl(shell,Vector3(-2.747,1.023,-1.939),.046,2.056,INK)
+	b(-2.747,2.213,-1.934,.711,.724,.096,"3375ba",.064)
+	P.label3(shell,Vector3(-2.747,2.227,-1.874),"P",.516,W)
+	mark("DoorExitAnchor",Vector3(-.919,.023,-3.215),-.479)
+	mark("TreatmentAnchor",Vector3(.566,0,-.328))
+	make_van()
+	var saucer=P.group(self)
+	moving.ufo=saucer
+	P.ball(saucer,Vector3(0,.193,0),Vector3(1.875,1.116,1.568),"73daf4")
+	P.ball(saucer,Vector3.ZERO,Vector3(3.152,.574,2.427),"7760c8")
+	for j in 7:
+		var a=j*PI/6
+		P.ball(saucer,Vector3(1.361*cos(a),0,1.157*sin(a)),Vector3.ONE*.187,"ffd952" if j%2 else "f4fef6")
+	P.cyl(saucer,Vector3(0,-1.938,0),1.137,3.595,"7cfff473",.411)
+	P.batch(saucer)
+	saucer.visible=false
+
+func tree(x,z,sc):
+	var trunk=P.group(shell,Vector3(x,0,z))
+	trunk.scale=Vector3.ONE*sc
+	P.cyl(trunk,Vector3(0,1.241,0),.158,2.455,"976449")
+	for j in 3:
+		P.ball(trunk,Vector3((j-1)*.584,2.262+j%2*.586,.084*j),Vector3(1.436,1.762,1.45),["4eb87f","85d65e","67ce77"][j])
+
+func make_van():
+	var van=P.group(self)
+	moving.van=van
+	var body=P.group(van)
+	P.shadow(body,0,0,4.74,2.55)
+	P.box(body,Vector3(-.561,1.34,0),Vector3(3.006,2.022,1.654),W,.178)
+	P.box(body,Vector3(1.137,1.001,0),Vector3(1.485,1.348,1.615),W,.132)
+	P.box(body,Vector3(1.796,.834,0),Vector3(.776,.954,1.556),W,.143)
+	P.box(body,Vector3(1.121,1.67,0),Vector3(1.239,1.026,1.492),W,.13)
+	P.box(body,Vector3(1.23,1.686,0),Vector3(1.121,.787,1.531),BLUE,.119)
+	P.box(body,Vector3(1.221,1.676,.764),Vector3(.132,.837,.066),W,.029)
+	P.box(body,Vector3(-.009,.964,.815),Vector3(4.101,.263,.104),RED,.025)
+	P.box(body,Vector3(2.142,.531,0),Vector3(.236,.192,1.613),INK,.068)
+	P.box(body,Vector3(2.132,1.033,.606),Vector3(.227,.29,.411),GOLD,.069)
+	P.box(body,Vector3(-1.473,1.557,.838),Vector3(.913,1.423,.061),INK,.026)
+	P.cross3(body,Vector3(-.266,1.712,.869),.83,RED)
+	P.label3(body,Vector3(-.266,1.212,.877),"AMBULANS",.194,BLUE)
+	for i in [-1,1]:
+		for side in [-1,1]:
+			var center=Vector3(i*1.362,.423,.749*side)
+			P.cyl(body,center,.417,.284,INK).rotation.x=PI/2
+			P.cyl(body,center+Vector3(0,0,side*.159),.251,.067,W).rotation.x=PI/2
+			P.cyl(body,center+Vector3(0,0,side*.211),.104,.035,BLUE).rotation.x=PI/2
+	P.batch(body)
+	var hatch=P.group(van)
+	moving.hatch=hatch
+	P.box(hatch,Vector3.ZERO,Vector3(.961,1.479,.069),W,.03)
+	P.box(hatch,Vector3(0,-.586,.04),Vector3(.961,.263,.062),RED)
+	P.box(hatch,Vector3(0,.278,.04),Vector3(.739,.589,.066),"77bede",.032)
+	P.box(hatch,Vector3(-.338,-.185,.071),Vector3(.082,.232,.062),INK)
+	P.batch(hatch)
+	P.box(van,Vector3(.363,2.342,0),Vector3(1.06,.13,.467),BLUE,.052)
+	for j in [-1,1]:
+		moving["beacon"+str(j)]=P.box(van,Vector3(.363+j*.237,2.507,0),Vector3(.467,.243,.41),RED if j==-1 else "2983ff",.094)
+	mark("AmbulanceDoor",Vector3(-1.473,0,.962),0,van)
+	van.visible=false

@@ -1,0 +1,914 @@
+{
+  "summary": {
+    "total": 100,
+    "gifted": 2,
+    "repeats": 0,
+    "drift": 0.14613056182861328,
+    "nodes": [
+      1984,
+      1984
+    ]
+  },
+  "samples": [
+    {
+      "count": 1,
+      "variant": "MINI_VAN",
+      "nodes": 1984,
+      "staticMiB": 76.57021617889404,
+      "rssMiB": 95.11328125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 2,
+      "variant": "BED_RUNAWAY",
+      "nodes": 1984,
+      "staticMiB": 76.65015316009521,
+      "rssMiB": 96.55078125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 3,
+      "variant": "DOOR_JAM",
+      "nodes": 1984,
+      "staticMiB": 76.70254802703857,
+      "rssMiB": 98.203125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 4,
+      "variant": "GOLD_CHAIR",
+      "nodes": 1984,
+      "staticMiB": 76.76151180267334,
+      "rssMiB": 99.6171875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 5,
+      "variant": "PAPER_STORM",
+      "nodes": 1984,
+      "staticMiB": 76.78431034088135,
+      "rssMiB": 101.42578125,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 6,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 76.82480525970459,
+      "rssMiB": 102.9375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 7,
+      "variant": "BED_PUSH",
+      "nodes": 1984,
+      "staticMiB": 76.84354496002197,
+      "rssMiB": 104.16015625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 8,
+      "variant": "GAME",
+      "nodes": 1984,
+      "staticMiB": 76.87196063995361,
+      "rssMiB": 105.7734375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 9,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 76.87901210784912,
+      "rssMiB": 108.046875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 10,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 76.8780927658081,
+      "rssMiB": 108.70703125,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 11,
+      "variant": "MINI_VAN",
+      "nodes": 1984,
+      "staticMiB": 76.91314220428467,
+      "rssMiB": 111.61328125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 12,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 76.90562534332275,
+      "rssMiB": 112.8125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 13,
+      "variant": "CIRCUS",
+      "nodes": 1984,
+      "staticMiB": 76.91958522796631,
+      "rssMiB": 114.46875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 14,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 76.9357500076294,
+      "rssMiB": 96.77734375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 15,
+      "variant": "SPRINT",
+      "nodes": 1984,
+      "staticMiB": 76.95399951934814,
+      "rssMiB": 98.8671875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 16,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 76.96164035797119,
+      "rssMiB": 99.890625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 17,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 76.96944332122803,
+      "rssMiB": 101.2421875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 18,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 76.99568462371826,
+      "rssMiB": 101.78515625,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 19,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 76.97212505340576,
+      "rssMiB": 103.34375,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 20,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 76.98319149017334,
+      "rssMiB": 104.078125,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 21,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 76.97136974334717,
+      "rssMiB": 105.828125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 22,
+      "variant": "GOLD_CHAIR",
+      "nodes": 1984,
+      "staticMiB": 76.97467708587646,
+      "rssMiB": 107.05859375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 23,
+      "variant": "WALLET",
+      "nodes": 1984,
+      "staticMiB": 76.98709201812744,
+      "rssMiB": 108.8359375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 24,
+      "variant": "VACATION",
+      "nodes": 1984,
+      "staticMiB": 76.98379421234131,
+      "rssMiB": 111.01171875,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 25,
+      "variant": "DRIZZLE",
+      "nodes": 1984,
+      "staticMiB": 76.99623584747314,
+      "rssMiB": 112.2890625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 26,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.01257991790771,
+      "rssMiB": 112.94921875,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 27,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.00273036956787,
+      "rssMiB": 114.26171875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 28,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 77.00552654266357,
+      "rssMiB": 115.6875,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 29,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.02403926849365,
+      "rssMiB": 117.10546875,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 30,
+      "variant": "PLAZA_DANCE",
+      "nodes": 1984,
+      "staticMiB": 77.01874446868896,
+      "rssMiB": 98.48046875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 31,
+      "variant": "SHIFT_SWAP",
+      "nodes": 1984,
+      "staticMiB": 77.02470111846924,
+      "rssMiB": 97.40234375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 32,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 77.04130840301514,
+      "rssMiB": 99.24609375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 33,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 77.0271806716919,
+      "rssMiB": 98.3515625,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 34,
+      "variant": "PLAZA_DANCE",
+      "nodes": 1984,
+      "staticMiB": 77.04184055328369,
+      "rssMiB": 98.64453125,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 35,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.04513454437256,
+      "rssMiB": 98.515625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 36,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.03915882110596,
+      "rssMiB": 98.984375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 37,
+      "variant": "PAPER_TRAIL",
+      "nodes": 1984,
+      "staticMiB": 77.04944896697998,
+      "rssMiB": 98.31640625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 38,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.05258846282959,
+      "rssMiB": 98.953125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 39,
+      "variant": "HEART",
+      "nodes": 1984,
+      "staticMiB": 77.06246089935303,
+      "rssMiB": 98.171875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 40,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 77.05632877349854,
+      "rssMiB": 98.81640625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 41,
+      "variant": "WALLET",
+      "nodes": 1984,
+      "staticMiB": 77.06603527069092,
+      "rssMiB": 98.8046875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 42,
+      "variant": "VIP_CALL",
+      "nodes": 1984,
+      "staticMiB": 77.07090854644775,
+      "rssMiB": 99.41796875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 43,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 77.06592655181885,
+      "rssMiB": 98.42578125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 44,
+      "variant": "VIP_CALL",
+      "nodes": 1984,
+      "staticMiB": 77.08224201202393,
+      "rssMiB": 99.3828125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 45,
+      "variant": "GOLD_CHAIR",
+      "nodes": 1984,
+      "staticMiB": 77.07265567779541,
+      "rssMiB": 86.9453125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 46,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.07966709136963,
+      "rssMiB": 88.25,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 47,
+      "variant": "BED_PUSH",
+      "nodes": 1984,
+      "staticMiB": 77.09067440032959,
+      "rssMiB": 87.21484375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 48,
+      "variant": "GAME",
+      "nodes": 1984,
+      "staticMiB": 77.09079265594482,
+      "rssMiB": 88.0234375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 49,
+      "variant": "PAPER_TRAIL",
+      "nodes": 1984,
+      "staticMiB": 77.09884357452393,
+      "rssMiB": 87.00390625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 50,
+      "variant": "PAPER_TRAIL",
+      "nodes": 1984,
+      "staticMiB": 77.11330699920654,
+      "rssMiB": 87.69140625,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 51,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.09568881988525,
+      "rssMiB": 87.46875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 52,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.0861291885376,
+      "rssMiB": 87.796875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 53,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.09305477142334,
+      "rssMiB": 87.44140625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 54,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.09946537017822,
+      "rssMiB": 86.2578125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 55,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 77.1033411026001,
+      "rssMiB": 87.4765625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 56,
+      "variant": "HEART",
+      "nodes": 1984,
+      "staticMiB": 77.1076078414917,
+      "rssMiB": 88.44140625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 57,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 77.11975574493408,
+      "rssMiB": 87.6640625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 58,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 77.12246036529541,
+      "rssMiB": 88.51171875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 59,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 77.12744426727295,
+      "rssMiB": 87.68359375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 60,
+      "variant": "UFO",
+      "nodes": 1984,
+      "staticMiB": 77.1268892288208,
+      "rssMiB": 88.47265625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 61,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 77.12701511383057,
+      "rssMiB": 88.1875,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 62,
+      "variant": "BED_PUSH",
+      "nodes": 1984,
+      "staticMiB": 77.13116931915283,
+      "rssMiB": 87.56640625,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 63,
+      "variant": "VIP_CALL",
+      "nodes": 1984,
+      "staticMiB": 77.13694095611572,
+      "rssMiB": 87.89453125,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 64,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 77.13499927520752,
+      "rssMiB": 87.88671875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 65,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.14888286590576,
+      "rssMiB": 88.01953125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 66,
+      "variant": "VACATION",
+      "nodes": 1984,
+      "staticMiB": 77.1398458480835,
+      "rssMiB": 87.65625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 67,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 77.13245105743408,
+      "rssMiB": 88.109375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 68,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 77.14227962493896,
+      "rssMiB": 88.01953125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 69,
+      "variant": "SPRINT",
+      "nodes": 1984,
+      "staticMiB": 77.1374979019165,
+      "rssMiB": 88.328125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 70,
+      "variant": "PAPER_TRAIL",
+      "nodes": 1984,
+      "staticMiB": 77.15541934967041,
+      "rssMiB": 87.484375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 71,
+      "variant": "HEART",
+      "nodes": 1984,
+      "staticMiB": 77.14090251922607,
+      "rssMiB": 87.89453125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 72,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.14011096954346,
+      "rssMiB": 87.3671875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 73,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 77.14923000335693,
+      "rssMiB": 87.4921875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 74,
+      "variant": "GOLD_CHAIR",
+      "nodes": 1984,
+      "staticMiB": 77.15075206756592,
+      "rssMiB": 87.19921875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 75,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 77.1482400894165,
+      "rssMiB": 86.74609375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 76,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.1478853225708,
+      "rssMiB": 87.4453125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 77,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.14419651031494,
+      "rssMiB": 86.8671875,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 78,
+      "variant": "PAPER_TRAIL",
+      "nodes": 1984,
+      "staticMiB": 77.14703273773193,
+      "rssMiB": 87.6328125,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 79,
+      "variant": "SPRINT",
+      "nodes": 1984,
+      "staticMiB": 77.14903545379639,
+      "rssMiB": 88.34765625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 80,
+      "variant": "VICTORY_POSE",
+      "nodes": 1984,
+      "staticMiB": 77.14340114593506,
+      "rssMiB": 89.1484375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 81,
+      "variant": "GOLD_CHAIR",
+      "nodes": 1984,
+      "staticMiB": 77.14870738983154,
+      "rssMiB": 88.13671875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 82,
+      "variant": "CHICKEN",
+      "nodes": 1984,
+      "staticMiB": 77.15430545806885,
+      "rssMiB": 89,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 83,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.1364221572876,
+      "rssMiB": 88.8046875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 84,
+      "variant": "GAME",
+      "nodes": 1984,
+      "staticMiB": 77.13877391815186,
+      "rssMiB": 89.81640625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 85,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.13887691497803,
+      "rssMiB": 88.484375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 86,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 77.13741397857666,
+      "rssMiB": 89.4765625,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 87,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.13493633270264,
+      "rssMiB": 89.0234375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 88,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.13574695587158,
+      "rssMiB": 89.68359375,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 89,
+      "variant": "HOTLINE",
+      "nodes": 1984,
+      "staticMiB": 77.13855075836182,
+      "rssMiB": 89.1796875,
+      "prepared": 3,
+      "ready": 3
+    },
+    {
+      "count": 90,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 77.146409034729,
+      "rssMiB": 89.8671875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 91,
+      "variant": "FACEPALM",
+      "nodes": 1984,
+      "staticMiB": 77.14896488189697,
+      "rssMiB": 89.34375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 92,
+      "variant": "SPRINT",
+      "nodes": 1984,
+      "staticMiB": 77.14565944671631,
+      "rssMiB": 89.796875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 93,
+      "variant": "PLAZA_DANCE",
+      "nodes": 1984,
+      "staticMiB": 77.14573383331299,
+      "rssMiB": 89.6484375,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 94,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 77.14852046966553,
+      "rssMiB": 90.4453125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 95,
+      "variant": "VAN",
+      "nodes": 1984,
+      "staticMiB": 77.14665508270264,
+      "rssMiB": 89.08203125,
+      "prepared": 3,
+      "ready": 2
+    },
+    {
+      "count": 96,
+      "variant": "GOLD_CHAIR",
+      "nodes": 1984,
+      "staticMiB": 77.1546049118042,
+      "rssMiB": 89.19140625,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 97,
+      "variant": "HAPPY_WALK",
+      "nodes": 1984,
+      "staticMiB": 77.15422534942627,
+      "rssMiB": 89.52734375,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 98,
+      "variant": "BED_SLEEP",
+      "nodes": 1984,
+      "staticMiB": 77.15219211578369,
+      "rssMiB": 89.0703125,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 99,
+      "variant": "VACATION",
+      "nodes": 1984,
+      "staticMiB": 77.15837574005127,
+      "rssMiB": 88.76171875,
+      "prepared": 2,
+      "ready": 3
+    },
+    {
+      "count": 100,
+      "variant": "VIP_CALL",
+      "nodes": 1984,
+      "staticMiB": 77.15647411346436,
+      "rssMiB": 87.4765625,
+      "prepared": 2,
+      "ready": 3
+    }
+  ]
+}

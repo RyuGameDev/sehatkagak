@@ -58,7 +58,7 @@ export function gift(q: Queue, g: Guest, raw: Gift, live = false) {
       now,
     )
     if (!act) return
-    const p = s.get("SELECT id FROM patients WHERE userId=? AND " + pending, g.userId)
+    const p = s.get("SELECT id,event,forced FROM patients WHERE userId=? AND " + pending, g.userId)
     const run = pick.stack ? tiers : [pick]
     for (const r of run) {
       if (p) {
@@ -76,11 +76,24 @@ export function gift(q: Queue, g: Guest, raw: Gift, live = false) {
         })
       }
     }
+    const combo =
+      (p?.event === "VIP" && pick.animation === "DIRECTOR_CALL") ||
+      (p?.forced === "DIRECTOR_CALL" && act === "VIP")
+    const animation = combo ? "DIRECTOR_CALL" : pick.animation
+    if (p && animation) {
+      // Rebuild the doctor/audio pair together. Pure priority moves retain their cache.
+      s.run(
+        "UPDATE patients SET status='WAITING',bundle=NULL,reason='Sinkronisasi cerita gift' WHERE id=? AND safe=0 AND (forced IS NULL OR forced<>? OR ?)",
+        p.id,
+        animation,
+        +combo,
+      )
+    }
     if (p)
       s.run(
         "UPDATE patients SET forced=coalesce(?,forced),event=? WHERE id=? AND safe=0",
-        pick.animation,
-        act,
+        animation,
+        combo ? "VIP" : act,
         p.id,
       )
     s.log("Gift", act + " +" + diff + (p ? " #" + p.id : " • tanpa antrean"))

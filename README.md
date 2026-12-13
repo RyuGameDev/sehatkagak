@@ -9,7 +9,13 @@ Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyi
 3. Pada **Ringkasan**, periksa status Godot dan tampilan kamera. Klik **Tambah pasien**, masukkan username dan komentar, lalu **Masuk antrean**. Demo memasukkan delapan pasien jika antrean kosong. Setiap pasien otomatis diganti seusai episode. Tidak ada koneksi TikTok atau siaran publik otomatis.
 4. Pilih **Rekam lokal** dan **Hentikan output** untuk menyimpan MP4 di `data/`. Tunggu log selesai sebelum menutup server. Tutup dengan **Hentikan.cmd** atau Ctrl+C pada terminal. Menutup jendela Godot saja meninggalkan server aktif.
 
-Pada mesin pengembangan ini tersedia [klip demo dua episode](data/demo.mp4), [galeri 12 tindakan](docs/preview/tindakan.png) dan [tangkapan dashboard](docs/preview/dashboard.png). MP4 demo tersedia terpisah dari ZIP sumber.
+## Studio sinematik
+
+Buka **Studio sinematik** untuk memilih salah satu dari 18 avatar, 12 tindakan dan 26 varian cerita. **Putar adegan** mengikuti lokasi yang terikat pada cerita. **Lihat lokasi** memeriksa set yang dipilih. **Uji duduk** dan **Uji kamera** dimulai di ruang pemeriksaan. Centang **Tampilkan anchor saat uji** untuk melihat penanda rig dan properti. Pengaturan debug dalam tab Karakter juga memengaruhi tampilan utama.
+
+Pratinjau tersedia pada simulasi saat perekaman berhenti. Studio menyimpan perubahan pengaturan sebelum uji, menjeda gambar dan suara episode aktif, lalu melanjutkan episode tersebut saat selesai. Gunakan **Akhiri uji** untuk kembali lebih awal.
+
+Lihat [perbandingan gambar](docs/preview/phase2/comparison.png), [galeri kamera](docs/preview/phase2/cameras.png), [galeri tindakan](docs/preview/phase2/stories.png) dan [panduan teknis](docs/CINEMATIC.md). [Demo MP4 lokal](data/phase2-demo.mp4) disimpan terpisah dari Git dan ZIP sumber.
 
 ### PowerShell 7
 

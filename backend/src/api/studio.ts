@@ -41,6 +41,11 @@ export class Studio {
   lastRole = ""
   lastInfo = ""
   lastMode = ""
+  lastPlan = ""
+  prepared = new Set<string>()
+  expected = new Map<string, string>()
+  rehearsal?: { key: string; until: number; label: string; duration: number }
+  pausedAt = 0
   frame?: Buffer
   gameKey = token()
   ticket = token()
@@ -66,18 +71,28 @@ export class Studio {
     h.onGame = () => {
       this.lastInfo = this.lastMode = this.lastRole = ""
       this.frame = undefined
+      this.prepared.clear()
+      this.expected.clear()
+      this.lastPlan = ""
+      this.lastVersion = -1
       this.configure()
       this.sync()
       s.log("Game", "Renderer terhubung")
     }
     h.onLost = () => {
+      this.prepared.clear()
+      this.expected.clear()
       if (this.boot) {
+        this.rehearsal = undefined
         q.recover()
         this.output.stop()
         s.log("Game", "Renderer terputus")
       }
     }
     h.onMessage = (m) => {
+      if (m.type === "prepared" && this.expected.get(m.visualId) === m.episodeId)
+        this.prepared.add(m.visualId)
+      if (m.type === "previewDone" && this.rehearsal?.key === m.key) this.endPreview()
       if (m.type === "done") q.done(m.episodeId)
       if (m.type === "phase") s.log("Scene", m.phase + " • " + m.camera)
     }
@@ -97,9 +112,15 @@ export class Studio {
     return this.input.status !== "Online"
   }
   configure() {
-    const { game, tts, perf } = this.s.cfg
+    const {
+      game,
+      tts,
+      perf,
+      cinematic: { variants, scenes, ...cinematic },
+    } = this.s.cfg
     this.hub.send({
       type: "config",
+      cinematic,
       perf,
       legend: game.legend,
       mock: tts.provider === "mock",
@@ -166,10 +187,44 @@ export class Studio {
       h.send(mode)
     }
   }
+  endPreview() {
+    if (this.rehearsal && this.q.active)
+      this.s.run(
+        "UPDATE patients SET started=started+? WHERE status='PLAYING'",
+        Date.now() - this.pausedAt,
+      )
+    this.rehearsal = undefined
+  }
+  warm() {
+    if (!this.hub.game) return
+    const list = this.q
+      .list(this.s.cfg.perf.prefetch)
+      .filter((r) => r.status === "READY")
+      .map((r) => {
+        const { visualId, episodeId, scene, variant, avatarSeed, nextScene } = this.p.packet(
+          this.q.row(r.id)!,
+        )
+        return { visualId, episodeId, scene, variant, avatarSeed, nextScene }
+      })
+    const signature = JSON.stringify(list)
+    if (this.lastPlan !== signature) {
+      this.lastPlan = signature
+      this.expected = new Map(list.map((r) => [r.visualId, r.episodeId]))
+      for (const id of this.prepared) if (!list.some((r) => r.visualId === id)) this.prepared.delete(id)
+      this.hub.send({ type: "preload", list })
+    }
+  }
   tick() {
+    if (this.rehearsal && Date.now() > this.rehearsal.until) {
+      this.hub.send({ type: "previewStop" })
+      this.endPreview()
+    }
     const { q, p, hub: h } = this
     const active = q.active
-    if (h.game && (Date.now() - h.last > 10000 || (active && Date.now() - active.started > 120000))) {
+    if (
+      h.game &&
+      (Date.now() - h.last > 10000 || (!this.rehearsal && active && Date.now() - active.started > 120000))
+    ) {
       h.game.terminate()
       return
     }
@@ -181,12 +236,19 @@ export class Studio {
           const url = q.row(row.id)?.profilePictureUrl
           if (url) void photo(url)
         }
+      this.warm()
       this.sync()
     }
-    if (h.game && !active) {
+    if (h.game && !active && !this.rehearsal) {
+      const first = q.list(1)[0]
+      if (first?.status !== "READY" || !this.prepared.has(p.packet(q.row(first.id)!).visualId)) return
       const row = q.play()
-      if (row)
-        h.send({ type: "episode", bundle: p.packet(row), picture: cachedPhoto(row.profilePictureUrl) })
+      if (row) {
+        const bundle = p.packet(row)
+        this.prepared.delete(bundle.visualId)
+        this.expected.delete(bundle.visualId)
+        h.send({ type: "episode", bundle, picture: cachedPhoto(row.profilePictureUrl) })
+      }
     }
   }
   meter() {
@@ -215,7 +277,17 @@ export class Studio {
       now: Date.now(),
       game: !!h.game,
       phase: h.phase,
-      camera: h.camera,
+      camera: m.shot || h.camera,
+      scene: m.scene,
+      sceneMs: m.switchMs,
+      sceneChanges: m.transitions,
+      beat: m.beat,
+      sceneTime: m.time,
+      draws: m.draws,
+      nodes: m.nodes,
+      prepared: this.prepared.size,
+      rehearsal: this.rehearsal,
+      history: s.read("storyHistory", { used: {} }),
       fps: m.fps || 0,
       frameMs: m.frameMs || 0,
       dropped: m.dropped || 0,

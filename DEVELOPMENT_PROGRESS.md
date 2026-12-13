@@ -1,5 +1,56 @@
 # Catatan implementasi
 
+## Phase 2 · 13 Desember 2026
+
+Versi awal tersedia pada branch lokal `checkpoint/pre-cinematic-35ad128` di commit `35ad128`. Implementasi berlanjut di proyek yang sama. [Panduan teknis dan reproduksi](docs/CINEMATIC.md) memuat alur dari komentar sampai pemutaran, konfigurasi, kontrol, katalog dan cara menjalankan uji.
+
+### Audit awal dan perubahan
+
+Saya memeriksa scene utama, skrip pembangun set, rig, animasi, overlay, pemrosesan audio, koneksi game, konfigurasi dan dashboard serta frame dari [demo awal](data/demo.mp4). Tidak ada video referensi HRD di workspace.
+
+| Masalah awal | Penanganan |
+|---|---|
+| Dinding dekat meja, lantai terhalang panel dan tanda RS ganda | Dinding belakang berpindah dari sekitar z −2 ke −4. Area konsultasi diputar terhadap meja dan jalur masuk dipisahkan. Panel menyesuaikan panjang teks. |
+| Dua kursi menghadap penonton dan paha menembus bantalan | Titik duduk lokal, kursi bergeser, kaki bersegmen, lengan dan telapak terarah, blend berjalan ke duduk. Bentuk wajah dan pakaian memakai panggul yang sama. |
+| Empat kamera ortografis, lawan bicara disembunyikan, kamera kembali ke wide setiap state | Satu rig perspektif per panggung, 19 target, interpolasi posisi, rotasi dan FOV, komposisi bahu serta tracking. |
+| Properti muncul di satu lokasi tanpa konteks | Tujuh set, 12 tindakan dan 26 varian. Setup, reaksi, punchline dan keluar dikendalikan timeline. Properti serta efek ringan dipakai kembali. |
+| Pilihan rambut dan baju terbatas, tubuh hampir statis | 18 gaya dari seed pengguna, aksesori dan proporsi kepala modular, tatapan, kedip, gestur, catatan dokter dan gerak bibir berbasis audio. |
+| Aksi gift dapat berbeda dengan dialog yang sudah siap | Pemilihan hasil dan cerita di backend, validasi pasangan dan petunjuk dialog, pemesanan varian bersama prefetch, antrean persiapan visual terpisah dan konfirmasi ID oleh Godot. |
+| Uji aksi sebelumnya menambah pasien | Studio sinematik dapat memutar adegan terisolasi, menguji posisi, mengubah parameter, menyimpan preferensi dan melihat waktu frame. |
+
+### Bukti visual
+
+- [Sebelum dan sesudah](docs/preview/phase2/comparison.png), [enam sudut kamera](docs/preview/phase2/cameras.png), [18 gaya avatar](docs/preview/phase2/avatars.png), [12 tindakan](docs/preview/phase2/stories.png).
+- [Studio sinematik](docs/preview/phase2/cinema.png), [visualisasi Marker3D](docs/preview/phase2/anchors.png) dan [tampilan ponsel](docs/preview/phase2/cinema-mobile.png).
+- [Demo 12 episode](data/phase2-demo.mp4) tersimpan secara lokal di luar Git. Godot merender sesi antrean dengan dialog mock dan eSpeak NG. Urutan pasien dan varian diatur di database uji untuk memastikan cakupan. Seluruh dialog dan gerak dimainkan waktu nyata. FFprobe membaca H.264 720×1280, 3.658 frame selama 146,320 detik dan AAC selama 146,286 detik.
+- Perkiraan waktu aksi pada MP4 mengikuti jam audio. Lihat sekitar detik 10 untuk serah terima, 21 untuk ambulans, 35 untuk ranjang tanpa rem, 47 untuk lift VIP, 61 untuk awan ikut berteduh, 73 untuk dompet, 85 untuk kostum badut, 97 untuk telepon, 110 untuk kepala jumbo, 120 untuk cuti, 132 untuk suster dan 143 untuk tepok jidat. Adegan rawat inap terpisah juga masuk pengujian galeri.
+- Saat memeriksa rekaman pertama ditemukan skala direktur berubah ketika menerima peran. Pembaruan penampilan sekarang mempertahankan transform peran. Demo direkam ulang sesudah perbaikan. Pemeriksaan FFmpeg pada seluruh MP4 hasil akhir yang diperkecil ke 160×284 tidak menemukan segmen hitam pada ambang 94% piksel gelap selama 20 ms. Detektor frame diam 0,7 detik hanya menandai 0,84 detik pembuka. Pemeriksaan sampel transisi memperlihatkan kedua tokoh tetap dalam dunia saat sudut pandang berubah.
+
+### Pengukuran
+
+Host Windows 6 vCPU, renderer Godot 4.8 Compatibility melalui ANGLE Microsoft Basic Render Driver. Render internal 360×640, target 25 FPS, HUD 720×1280 dan bayangan dinamis nonaktif. CPU dashboard memakai selisih penghitung waktu idle dan waktu total dari node:os untuk seluruh mesin. RAM host berasal dari totalmem dikurangi freemem. Nilai memori statis Godot berbeda dari working set proses.
+
+| Sesi | FPS rata-rata | ms/frame | CPU host rata-rata | RAM host | Memori statis Godot |
+|---|---:|---:|---:|---:|---:|
+| [Sebelum revisi, 16 sampel tanpa encoder](docs/benchmarks/phase1-before.json) | 25,00 | 40,00 | 67,88% | 6,65 GiB | 71,19 MiB |
+| [Uji antara Phase 2, 22 sampel tanpa encoder](docs/benchmarks/phase2-no-encoder.json) | 25,00 | 40,00 | 60,27% | 6,63 GiB | 76,45 MiB |
+| [Demo 12 episode, FFmpeg ultrafast](docs/benchmarks/phase2-demo.json) | 24,94 | 40,11 | 75,23% | 6,71 GiB | 84,12 MiB |
+
+Sampel dashboard demo diambil sekitar tiap 400 ms, sedangkan heartbeat diperbarui setiap detik. Rata-rata RSS Node 137,47 MiB. FPS terendah 20, CPU p95 92% dan maksimum 99%. Pada akhir sesi penghitung frame Godot yang terlambat menunjukkan 10, penghitung kehilangan encoder 0. Encoder menyelaraskan video ke jam audio dengan memakai ulang frame terakhir bila perlu. Ini tidak menjamin setiap frame keluaran unik. Data pembanding singkat dipengaruhi proses lain pada host.
+
+Selama rekaman, 14 perubahan lokasi memerlukan rata-rata 17,51 ms, rentang 9,55–30,57 ms dari aktivasi set hingga frame_post_draw. Pengukuran mengecualikan startup dan tidak mencakup keterlambatan layar maupun streaming. Rentang antar-entri pasien berdasarkan sampel backend 10,38–13,25 detik. Ketiga visual dan paket berikutnya siap selama tindakan jika antrean masih mencukupi. Seluruh 24 klip melaporkan sinyal selesai. Data mentah meliputi durasi WAV, fase, konfirmasi visual, FPS, CPU, RAM dan waktu pergantian set.
+
+### Regresi dan batas verifikasi
+
+- `npm test` lulus 15/15. Pengujian mencakup migrasi konfigurasi, kompatibilitas cerita, bobot dan cooldown, pengulangan, penolakan ID lama, jeda pratinjau, perubahan prioritas, gift, pemulihan, keamanan admin, kontrak provider HTTP dan antrean 3.000 entri. `npm run build` lulus dengan peringatan direktif use client dari lucide-react.
+- Godot grafis melalui ANGLE menghasilkan 18 pose dan 104 tangkapan aksi dari 26 varian. RS_VERIFY melaporkan 18 dan 26 sampel kelompok dengan nol kesalahan pada pemeriksaan masing-masing. Pemeriksaan mengukur panggul terhadap kursi, jarak pijak, tekukan lutut, grip telepon dan botol saat kontak, anchor kursi roda serta visibilitas satu set. Pemeriksaan visual sampel melengkapi uji koordinat. Belum ada pembuktian bebas clipping untuk setiap frame dan semua kemungkinan seed.
+- Chrome headless pada 1360×990 serta 390×860 lulus uji navigasi sembilan halaman. Skenario menguji tiket, input pasien, pemindahan, gift, HARD, AI/TTS mock, pembandingan takes, pratinjau, replay, debug anchor, inspeksi lokasi, uji kamera, simpan dan reload. Sambungan renderer juga pulih setelah disconnect.
+- [Uji 100 episode dipercepat](docs/benchmarks/phase2-soak.json) menggunakan Godot grafis dengan fallback subtitle. Dua promosi gift tidak mengganggu pasien aktif. Tidak ada pengulangan yang terdeteksi saat alternatif valid tersedia. Setelah 20 episode pemanasan, jumlah node stabil di 1.984. Rata-rata memori statis 12 sampel terakhir naik 0,146 MiB dari 12 sampel awal setelah pemanasan. Belum dilakukan soak 24 jam atau uji memori jangka panjang dengan Laras.
+- Demo menggunakan enam lokasi. Galeri mencakup ketujuhnya. Setelah rekaman, lintasan scanner dipindahkan ke AnimationPlayer dan pemeriksaan ID serta dialog diperketat. Galeri, uji antrean dan build dijalankan kembali. Pencatatan performa menggunakan sesi rekaman tersebut.
+- Provider AI eksternal, Laras jarak jauh, TikTok LIVE, gift uang nyata dan RTMP publik tidak diaktifkan. Pada beban tinggi, pertimbangkan profil ULTRA_LOW atau Laras di server kedua. Uji ulang beban nyata sebelum siaran.
+
+## Phase 1 · Arsip awal
+
 ## 1 · Lingkungan
 
 - Host Windows 6 vCPU, Microsoft Basic Display Adapter, 1024×768. Node 26.15.0, npm 11.21.3, FFmpeg 9.1, Godot 4.8 stable.

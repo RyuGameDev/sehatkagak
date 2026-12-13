@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
-import { actions, type Action, type Outcome } from "../../../shared/catalog.ts"
+import { plan, eligible, timeline, type History, type Plan } from "./stories.ts"
+import type { Variant } from "../../../shared/stories.ts"
+import { type Outcome } from "../../../shared/catalog.ts"
 import type { Config } from "../../../config/settings.ts"
 import { Queue, pending, type Patient } from "../queue/queue.ts"
 import { Pool, Breaker, type Secrets } from "./jobs.ts"
@@ -16,6 +18,7 @@ export class Pipeline {
   tts = new Breaker()
   aiJobs: Pool
   ttsJobs: Pool
+  reserved = new Map<number, Variant>()
   live = new Map<number, AbortController>()
   protectedClips = new Map<AbortSignal, Set<string>>()
   fault = { ai: false, tts: false }
@@ -29,7 +32,7 @@ export class Pipeline {
     this.ttsJobs = new Pool(q.s.cfg.tts.concurrency)
     for (const row of q.s.all("SELECT id,bundle FROM patients WHERE status='READY'")) {
       const b = JSON.parse(row.bundle)
-      if ([b.a, b.b].some((c) => c && !this.exists(c)))
+      if (!b.visualId || [b.a, b.b].some((c) => c && !this.exists(c)))
         q.s.run("UPDATE patients SET status='WAITING',bundle=NULL WHERE id=?", row.id)
     }
   }
@@ -46,8 +49,16 @@ export class Pipeline {
     signal: AbortSignal,
     c = this.q.s.cfg,
     preview = false,
+    choice?: Plan,
   ): Promise<Reply> {
-    const input = { text, outcome, cfg: c, secrets: this.k }
+    const input = {
+      text,
+      outcome,
+      cfg: c,
+      secrets: this.k,
+      plan: choice ?? plan(c, { text, outcome }, { used: {} }),
+    }
+    if (!input.plan.selected) return fallback(input)
     return this.aiJobs.add(id, signal, async () => {
       try {
         const response = await this.ai.run(signal, c.ai.timeout, async (s) => {
@@ -100,7 +111,7 @@ export class Pipeline {
       }
     })
   }
-  async build(p: Patient, controller: AbortController) {
+  async build(p: Patient, controller: AbortController, choice?: Plan) {
     const { signal } = controller,
       { s } = this.q,
       c = s.cfg
@@ -110,7 +121,7 @@ export class Pipeline {
     try {
       const ai = p.safe
         ? Promise.resolve(safety)
-        : this.doctor(p.id, p.moderatedComment, p.outcome, signal, c)
+        : this.doctor(p.id, p.moderatedComment, p.outcome, signal, c, false, choice)
       const [a, [reply, b]] = await Promise.all([
         this.say(p.id, p.originalComment, voice, signal, c),
         ai.then(async (reply) => {
@@ -132,6 +143,11 @@ export class Pipeline {
       }
       const bundle = {
         ...reply,
+        action: reply.variant ? reply.action : "NONE",
+        variant: reply.variant || "",
+        ...timeline(c, reply.variant),
+        visualId: [p.episodeId, reply.variant || "NONE", c.cinematic.variety].join("/"),
+        subtitles: [p.originalComment, reply.dialogue],
         id: p.id,
         episodeId: p.episodeId,
         username: p.username,
@@ -159,7 +175,10 @@ export class Pipeline {
       }
     } finally {
       this.protectedClips.delete(signal)
-      if (this.live.get(p.id) === controller) this.live.delete(p.id)
+      if (this.live.get(p.id) === controller) {
+        this.live.delete(p.id)
+        this.reserved.delete(p.id)
+      }
       this.q.version++
     }
   }
@@ -175,9 +194,32 @@ export class Pipeline {
       if (q.row(id)?.status !== "PREPARING") {
         ctrl.abort()
         this.live.delete(id)
+        this.reserved.delete(id)
       }
     // Never discard an in-flight bundle merely because it moved. Pending pool jobs are re-ranked.
+    const history = q.s.read<History>("storyHistory", { used: {} })
     for (const row of rows) {
+      const full = q.row(row.id)!
+      const match = {
+        text: full.moderatedComment,
+        forced: full.forced,
+        outcome: full.outcome,
+        event: full.event,
+      }
+      const booked = this.reserved.get(row.id) || (full.bundle && JSON.parse(full.bundle).variant)
+      if (booked && full.episodeId !== history.episode) {
+        const options = eligible(c, match, history)
+        if (row.id === order[0] && options.length && !options.includes(booked)) {
+          this.live.get(row.id)?.abort()
+          this.live.delete(row.id)
+          this.reserved.delete(row.id)
+          q.s.run("UPDATE patients SET status='WAITING',bundle=NULL WHERE id=? AND " + pending, row.id)
+          row.status = "WAITING"
+        } else {
+          history.last = booked
+          history.used[history.last!] = Date.now()
+        }
+      }
       const promotion =
         row.id === order[0] && Array.from(this.live.keys()).some((id) => !order.includes(id))
       if (row.status !== "WAITING" || this.live.size >= c.perf.workers + (promotion ? 1 : 0)) continue
@@ -185,7 +227,13 @@ export class Pipeline {
       if (p) {
         const ctrl = new AbortController()
         this.live.set(row.id, ctrl)
-        void this.build(p, ctrl)
+        const choice = p.safe ? undefined : plan(c, { ...match, outcome: p.outcome }, history)
+        if (choice?.selected) {
+          history.last = choice.selected
+          history.used[history.last] = Date.now()
+          this.reserved.set(row.id, history.last)
+        }
+        void this.build(p, ctrl, choice)
       }
     }
     if (c.game.idle && rows.length && !this.idleAbort && !this.idle && !this.fault.tts) {
@@ -198,22 +246,12 @@ export class Pipeline {
     }
   }
   packet(p: Patient) {
-    const b = JSON.parse(p.bundle),
-      c = this.q.s.cfg.game
-    const action: Action = p.forced || b.action
-    const usable = !p.safe && c.actions.includes(action)
-    return {
-      ...b,
-      action: usable ? action : "NONE",
-      event: p.event,
-      entry: c.entry,
-      result: c.result,
-      duration: p.safe ? 0.5 : usable ? Math.max(2, Math.min(4, actions[action][0] / c.actionSpeed)) : 2,
-    }
+    return { ...JSON.parse(p.bundle), event: p.event }
   }
   stop() {
     for (const c of this.live.values()) c.abort()
     this.live.clear()
+    this.reserved.clear()
     this.idleAbort?.abort()
     this.idleAbort = undefined
     this.idle = undefined
@@ -239,6 +277,16 @@ export class Pipeline {
           old.game.humor,
           old.game.maxDialogue,
           old.game.actions,
+          old.cinematic.variants,
+          old.cinematic.scenes,
+          old.cinematic.rare,
+          old.cinematic.prevent,
+          old.cinematic.variety,
+          old.cinematic.special,
+          old.cinematic.normal,
+          old.game.entry,
+          old.game.result,
+          old.game.actionSpeed,
           this.k.aiKey,
           this.k.larasToken,
         ],
@@ -256,6 +304,16 @@ export class Pipeline {
           c.game.humor,
           c.game.maxDialogue,
           c.game.actions,
+          c.cinematic.variants,
+          c.cinematic.scenes,
+          c.cinematic.rare,
+          c.cinematic.prevent,
+          c.cinematic.variety,
+          c.cinematic.special,
+          c.cinematic.normal,
+          c.game.entry,
+          c.game.result,
+          c.game.actionSpeed,
           k.aiKey,
           k.larasToken,
         ],

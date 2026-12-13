@@ -1,0 +1,82 @@
+import catalog from "../game/assets/stories.json" with { type: "json" }
+import type { Action, Outcome } from "./catalog.ts"
+
+export const scenes = [
+  "ConsultationRoom",
+  "HospitalCorridor",
+  "HospitalExterior",
+  "VIPEntrance",
+  "XRayRoom",
+  "TreatmentRoom",
+  "InpatientRoom",
+] as const
+export type Scene = (typeof scenes)[number]
+export const tags = ["money", "game", "heart", "food", "other"] as const
+export type Tag = (typeof tags)[number]
+export type Variant = keyof typeof catalog
+export interface Story {
+  action: Action
+  scene: Scene
+  outcomes: Outcome[]
+  weight: number
+  cue: string
+  label: string
+  tags: Tag[]
+  rarity: "NORMAL" | "RARE"
+  cooldown: number
+  max: number
+  special: boolean
+  entry: string
+  shots: [number, string][]
+  sfx: number[]
+  notes: Scene | ""
+}
+export const catalogById = catalog as unknown as Record<Variant, Story>
+export const variants = Object.keys(catalog) as Variant[]
+export const avatarNames = [
+  "Hoodie",
+  "Jas & kumis",
+  "Pekerja proyek",
+  "Topi santai",
+  "Atlet 07",
+  "Piyama",
+  "Kupluk",
+  "Pelajar",
+  "Montir",
+  "Headphone",
+  "Atlet 10",
+  "Pahlawan",
+  "Pesulap",
+  "Koki",
+  "Badut",
+  "Kelinci",
+  "Jenggot",
+  "Mohawk",
+]
+export const shots = [
+  "ESTABLISHING_WIDE",
+  "ROOM_WIDE",
+  "PATIENT_MEDIUM",
+  "PATIENT_CLOSEUP",
+  "DOCTOR_MEDIUM",
+  "DOCTOR_CLOSEUP",
+  "OVER_SHOULDER_PATIENT",
+  "OVER_SHOULDER_DOCTOR",
+  "SIDE_TWO_SHOT",
+  "PHONE_INSERT",
+  "DOOR_TRACKING",
+  "TREATMENT_WIDE",
+  "TREATMENT_CLOSEUP",
+  "EXTERIOR_WIDE",
+  "EXIT_TRACKING",
+  "CORRIDOR",
+  "VIP",
+  "XRAY",
+  "WARD",
+] as const
+export const defaultsById = Object.fromEntries(
+  variants.map((id) => {
+    const { weight, cooldown, rarity, max, outcomes, tags } = catalogById[id]
+    return [id, { weight, cooldown, rarity, max, outcomes, tags, enabled: true }]
+  }),
+)

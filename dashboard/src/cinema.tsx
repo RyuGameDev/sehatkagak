@@ -1,0 +1,349 @@
+import { useState } from "react"
+import {
+  Clapperboard,
+  Play,
+  Film,
+  Camera,
+  Armchair,
+  Save,
+  MonitorPlay,
+  Square,
+  SlidersHorizontal,
+} from "lucide-react"
+import { Card, type Props } from "./ui.tsx"
+import { Preview } from "./operations.tsx"
+import {
+  scenes,
+  variants,
+  catalogById,
+  avatarNames,
+  shots,
+  tags,
+  type Variant,
+} from "../../shared/stories.ts"
+import { actions, ids, type Action } from "../../shared/catalog.ts"
+
+const locations = [
+  "Ruang periksa",
+  "Koridor",
+  "Halaman RS",
+  "Lift VIP",
+  "Rontgen",
+  "Ruang tindakan",
+  "Rawat inap",
+]
+const locationName = (id: string) => locations[scenes.indexOf(id as any)] || id
+export function Cinema({ s, cfg, call }: Props) {
+  const [config, set] = useState(() => structuredClone(cfg.config))
+  const [dirty, mark] = useState(false)
+  const [variant, pick] = useState<Variant>("GOLD_CHAIR")
+  const [avatarSeed, dress] = useState(3)
+  const [scene, locate] = useState<string>("VIPEntrance")
+  const [debug, guides] = useState(false)
+  const [shot, angle] = useState<string>("OVER_SHOULDER_DOCTOR")
+  const [tab, select] = useState(0)
+  const [busy, lock] = useState(false)
+  const f = config.cinematic,
+    story = catalogById[variant],
+    v = f.variants[variant],
+    action = story.action
+  const related = (a: Action) => variants.filter((id) => catalogById[id].action === a)
+  function choose(id: Variant) {
+    pick(id)
+    locate(catalogById[id].scene)
+  }
+  function put(obj: any, k: string, val: any) {
+    obj[k] = val
+    set({ ...config })
+    mark(true)
+  }
+  async function save() {
+    lock(true)
+    try {
+      const ok = await call("config", { config }, "Pengaturan sinematik disimpan")
+      if (ok) mark(false)
+      return !!ok
+    } finally {
+      lock(false)
+    }
+  }
+  const play = async (mode: string) => {
+    if (dirty && !(await save())) return
+    await call("preview", {
+      variant,
+      avatarSeed,
+      debug,
+      scene: mode === "camera" ? "ConsultationRoom" : scene,
+      shot,
+      mode,
+    })
+  }
+  const enabled = s.game && s.sim && s.stream === "Off" && !busy
+  const toggle = (obj: any, key: string, label: string) => (
+    <label className="check" key={key}>
+      <input type="checkbox" checked={obj[key]} onChange={(e) => put(obj, key, e.target.checked)} />
+      {label}
+    </label>
+  )
+  const num = (obj: any, key: string, label: string, min: number, max: number, step = 1) => (
+    <label key={key}>
+      {label}
+      <div className="cin-range">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={obj[key]}
+          onChange={(e) => put(obj, key, +e.target.value)}
+        />
+        <output>{obj[key]}</output>
+      </div>
+    </label>
+  )
+  const many = (obj: any, key: string, choices: readonly string[], title = (s: string) => s) => (
+    <div className="cin-options">
+      {choices.map((id) => (
+        <label key={id} className="check">
+          <input
+            type="checkbox"
+            disabled={
+              id === "ConsultationRoom" ||
+              (obj[key].length === 1 && obj[key].includes(id) && key !== "tags")
+            }
+            checked={obj[key].includes(id)}
+            onChange={(e) =>
+              put(
+                obj,
+                key,
+                e.target.checked ? [...obj[key], id] : obj[key].filter((item: string) => item !== id),
+              )
+            }
+          />
+          {title(id)}
+        </label>
+      ))}
+    </div>
+  )
+  const last = s.history?.used?.[variant]
+  const duration = Math.max(
+    2.5,
+    Math.min(v.max, (story.special ? f.special : f.normal) / config.game.actionSpeed),
+  )
+  return (
+    <>
+      <div className="save">
+        <span>
+          {dirty
+            ? "Ada perubahan. Putar untuk menyimpan dan menguji."
+            : "Preferensi studio tersimpan di server lokal."}
+        </span>
+        <button disabled={!dirty || busy} onClick={save} className="primary">
+          <Save />
+          Simpan
+        </button>
+      </div>
+      <div className="cinema">
+        <div className="cin-monitor">
+          <Preview s={s} fast />
+          <div className="cin-readout">
+            <b>
+              {s.rehearsal ? "PRATINJAU" : s.active ? "EPISODE" : "SIAGA"} ·{" "}
+              {locationName(s.scene || "—")}
+            </b>
+            <p>
+              {s.camera?.replaceAll("_", " ")} {s.beat && " / " + s.beat}
+            </p>
+            <div>
+              <span>{s.fps || 0} FPS</span>
+              <span>{s.frameMs?.toFixed(1)} ms</span>
+              <span>{s.sceneMs?.toFixed(1) || "–"} ms pindah</span>
+            </div>
+            <p>
+              {s.prepared || 0} visual siap · {s.ready} paket siap · {s.draws || 0} draw call
+            </p>
+          </div>
+        </div>
+        <div className="cin-controls">
+          <Card
+            title="Pratinjau adegan"
+            icon={<Clapperboard />}
+            tools={<span className="badge mint">{duration.toFixed(2)} dtk</span>}
+          >
+            <div className="formgrid">
+              <label>
+                Tindakan
+                <select value={action} onChange={(e) => choose(related(e.target.value as Action)[0])}>
+                  {ids.map((id) => (
+                    <option key={id} value={id}>
+                      {actions[id][1]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Varian akhir
+                <select value={variant} onChange={(e) => choose(e.target.value as Variant)}>
+                  {related(action).map((id) => (
+                    <option value={id} key={id}>
+                      {catalogById[id].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Avatar pasien
+                <select value={avatarSeed} onChange={(e) => dress(+e.target.value)}>
+                  {avatarNames.map((name, i) => (
+                    <option key={name} value={i}>
+                      {String(i + 1).padStart(2, "0")} · {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Lokasi untuk inspeksi
+                <select value={scene} onChange={(e) => locate(e.target.value)}>
+                  {scenes.map((id, i) => (
+                    <option key={id} value={id}>
+                      {locations[i]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Transisi dari ruang periksa
+                <select value={shot} onChange={(e) => angle(e.target.value)}>
+                  {shots.map((id) => (
+                    <option value={id} key={id}>
+                      {id.replaceAll("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={debug} onChange={(e) => guides(e.target.checked)} />
+                Tampilkan anchor saat uji
+              </label>
+            </div>
+            <div className="cin-cue">
+              <b>
+                {locationName(story.scene)}
+                {story.notes ? " → " + locationName(story.notes) : ""}
+              </b>
+              <p>“{story.cue}”</p>
+            </div>
+            <div className="cin-buttons">
+              <button className="primary" disabled={!enabled} onClick={() => play("story")}>
+                <Play />
+                {s.rehearsal ? "Putar ulang" : "Putar adegan"}
+              </button>
+              <button disabled={!enabled} onClick={() => play("seat")}>
+                <Armchair />
+                Uji duduk
+              </button>
+              <button disabled={!enabled} onClick={() => play("camera")}>
+                <Camera />
+                Uji kamera
+              </button>
+              <button disabled={!enabled} onClick={() => play("location")}>
+                <MonitorPlay />
+                Lihat lokasi
+              </button>
+              {s.rehearsal && (
+                <button onClick={() => call("previewStop")}>
+                  <Square />
+                  Akhiri uji
+                </button>
+              )}
+            </div>
+            <p>
+              {enabled
+                ? "Uji menghentikan sementara gambar dan audio simulasi. Urutan pasien tetap sama."
+                : "Buka Godot dalam mode simulasi dan hentikan perekaman untuk menguji."}
+            </p>
+          </Card>
+          <Card title="Pengaturan sinematik" icon={<SlidersHorizontal />}>
+            <div className="cin-buttons">
+              {["Kamera", "Cerita", "Karakter", "Varian", "Lokasi & aksi"].map((v, i) => (
+                <button key={v} className={i === tab ? "active" : ""} onClick={() => select(i)}>
+                  {v}
+                </button>
+              ))}
+            </div>
+            <div className="formgrid">
+              {tab === 0 && (
+                <>
+                  {toggle(f, "enabled", "Kamera sinematik")}
+                  {toggle(f, "closeup", "Close-up dinamis")}
+                  <label>
+                    Preset kamera
+                    <select value={f.preset} onChange={(e) => put(f, "preset", e.target.value)}>
+                      {["STORY", "WIDE", "SHOULDER", "PORTRAIT"].map((id) => (
+                        <option key={id}>{id}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {num(f, "blend", "Transisi (detik)", 0.25, 0.5, 0.01)}
+                  {num(f, "motion", "Intensitas gerak", 0, 1.3, 0.05)}
+                  {num(f, "shake", "Getaran komedi", 0, 1, 0.01)}
+                </>
+              )}
+              {tab === 1 && (
+                <>
+                  {num(f, "normal", "Normal (detik)", 2.5, 4, 0.05)}
+                  {num(f, "special", "Spesial (detik)", 2.5, 6, 0.05)}
+                  {num(f, "rare", "Peluang langka (%)", 0, 100)}
+                  {toggle(f, "prevent", "Cegah pengulangan")}
+                </>
+              )}
+              {tab === 2 && (
+                <>
+                  {num(f, "variety", "Kombinasi avatar", 1, 18)}
+                  {num(f, "speed", "Kecepatan animasi", 0.65, 1.5, 0.05)}
+                  {num(f, "expression", "Intensitas ekspresi", 0, 1.6, 0.05)}
+                  {num(config.perf, "visible", "Batas karakter", 2, 4)}
+                  {toggle(f, "gestures", "Gestur percakapan")}
+                  {toggle(f, "debug", "Debug anchor di game")}
+                </>
+              )}
+              {tab === 3 && (
+                <>
+                  <div className="full">
+                    <b>{variant.replaceAll("_", " ")}</b>
+                    <p>
+                      {last
+                        ? "Terakhir diputar " + new Date(last).toLocaleString("id-ID")
+                        : "Belum diputar dalam antrean"}
+                    </p>
+                  </div>
+                  {toggle(v, "enabled", "Aktif di antrean")}
+                  <label>
+                    Kelangkaan
+                    <select value={v.rarity} onChange={(e) => put(v, "rarity", e.target.value)}>
+                      <option>NORMAL</option>
+                      <option>RARE</option>
+                    </select>
+                  </label>
+                  {num(v, "weight", "Bobot relatif", 0, 100)}
+                  {num(v, "max", "Durasi maksimum (detik)", 2.5, story.max, 0.05)}
+                  {num(v, "cooldown", "Jeda pemutaran (detik)", 0, 600)}
+                  <div className="full">Hasil yang sesuai{many(v, "outcomes", story.outcomes)}</div>
+                  <div className="full">Tag keluhan · kosong untuk semua{many(v, "tags", tags)}</div>
+                </>
+              )}
+              {tab === 4 && (
+                <>
+                  <div className="full">Lokasi aktif{many(f, "scenes", scenes, locationName)}</div>
+                  <div className="full">
+                    Tindakan aktif{many(config.game, "actions", ids, (id) => actions[id as Action][1])}
+                  </div>
+                </>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </>
+  )
+}

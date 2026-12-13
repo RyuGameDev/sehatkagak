@@ -10,6 +10,7 @@
     "moduleResolution": "NodeNext",
     "jsx": "react-jsx",
     "noEmit": true,
+    "resolveJsonModule":true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "strict": true,

@@ -1,5 +1,41 @@
 extends "res://scripts/stage.gd"
 
+var warm
+var rehearsal
+var story_done=false
+var blend_paused=false
+
+func is_preview():
+	return rehearsal!=null and rehearsal.active
+
+func start_preview(m):
+	if capture:return
+	if !rehearsal:
+		rehearsal=preload("res://scripts/rehearsal.gd").new()
+		rehearsal.host=self
+		add_child(rehearsal)
+		Engine.max_fps=int(config.perf.fps)
+	if !is_preview():
+		if voice.playing:voice.stream_paused=true
+		blend_paused=room.camera.blend and room.camera.blend.is_running()
+		if blend_paused:room.camera.blend.pause()
+	world.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	display.visible=false
+	hud.visible=false
+	rehearsal.play(m)
+	next_preview=0
+
+func end_preview():
+	if !is_preview():return
+	send({"type":"previewDone","key":rehearsal.request.key})
+	rehearsal.stop()
+	world.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	display.visible=true
+	hud.visible=true
+	if blend_paused and room.camera.blend and room.camera.blend.is_valid():room.camera.blend.play()
+	voice.stream_paused=false
+	next_preview=0
+
 var peer=WebSocketPeer.new()
 var connected=false
 var retry=0.0
@@ -45,7 +81,11 @@ func _ready():
 	super()
 	gallery="--gallery" in OS.get_cmdline_user_args()
 	fx=preload("res://animations/actions.gd").new(self)
+	fx.completed.connect(func():story_done=true)
+	warm=preload("res://scripts/preload.gd").new(room)
 	if testing and !gallery:
+		add_child(voice)
+		add_child(effects)
 		return
 	add_child(voice)
 	add_child(effects)
@@ -89,18 +129,18 @@ func change(next):
 		room.doctor.mood={"amused":"friendly","tired":"shocked","laughing":"friendly"}.get(ep.emotion,ep.emotion)
 		talk(ep.b,room.doctor,ep.dialogue)
 	if state=="TREATMENT" and fx:
+		story_done=false
 		fx.begin(ep.action,ep.get("event"),max_people)
-		camera_id=fx.camera_id
+
 	if state=="RESULT":
-		if fx:
-			fx.stop()
 		room.director.visible=max_people>=4 and !room.photo.visible
 		if !ep.safe:
-			room.patient.mood={"SEMBUH":"laughing","RAWAT_INAP":"shocked","DIRUJUK":"crying"}[ep.outcome]
+			hud.stamp=0.0
 			chime(740)
 	report()
 
 func chime(freq):
+	if testing and DisplayServer.get_name()=="headless":return
 	var stream=AudioStreamWAV.new()
 	var bytes=PackedByteArray()
 	bytes.resize(8000)
@@ -125,6 +165,7 @@ func talk(audio,actor,text):
 			if wav:
 				voice.stream=wav
 				voice.play()
+				print("RS_AUDIO ",state," ",wav.get_length())
 				subtitle_timeout=wav.get_length()+2.0
 				actor.speaking=true
 				return
@@ -153,6 +194,7 @@ func image_from(data):
 
 func set_config(c):
 	config=c
+	room.configure(c.get("cinematic",{}))
 	var p=c.perf
 	var w=int(round(float(p.width)*p.scale))
 	world.size=Vector2i(w,ceil(w*16/9.0))
@@ -171,6 +213,9 @@ func set_config(c):
 func receive(m):
 	match m.type:
 		"config":set_config(m)
+		"preload":warm.replace(m.list,int(config.perf.prefetch))
+		"rehearse":start_preview(m)
+		"previewStop":end_preview()
 		"stats":
 			hud.stats=m.stats
 			hud.demo=m.demo
@@ -183,6 +228,7 @@ func receive(m):
 		"roles":
 			room.doctor.customize(m.doctor)
 			room.director.customize(m.director)
+			assert(room.director.scale.x<.25)
 			room.director_name.text=m.label.left(10).to_upper()
 			room.photo.texture=image_from(m.picture)
 			room.photo.visible=room.photo.texture!=null
@@ -190,9 +236,10 @@ func receive(m):
 			room.director.visible=!room.photo.visible and max_people>=4
 		"episode":
 			voice.stop()
+			fx.stop()
 			ep=m.bundle
 			run_id=ep.episodeId
-			room.patient.customize(ep.avatarSeed)
+			warm.activate(ep)
 			hud.pic=image_from(m.get("picture"))
 			hud.mock=config.get("mock",true) or (ep.a!=null and ep.a.mock) or (ep.b!=null and ep.b.mock)
 			idle_clock=0.0
@@ -226,7 +273,8 @@ func network(dt):
 			dropped+=int(round(dt*Engine.max_fps))-1
 		sample+=dt
 		if sample>=1.0:
-			send({"type":"heartbeat","fps":Engine.get_frames_per_second(),"frameMs":1000*sample/max(1,frames),"dropped":dropped,"memory":OS.get_static_memory_usage(),"rate":AudioServer.get_mix_rate(),"renderer":RenderingServer.get_video_adapter_name()})
+			var view=rehearsal if is_preview() else self
+			send({"type":"heartbeat","scene":view.room.current,"shot":view.room.camera.shot,"time":view.timer,"beat":view.fx.phase,"switchMs":view.room.latency,"transitions":view.room.transitions,"draws":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"nodes":Performance.get_monitor(Performance.OBJECT_NODE_COUNT),"fps":Engine.get_frames_per_second(),"frameMs":1000*sample/max(1,frames),"dropped":dropped,"memory":OS.get_static_memory_usage(),"rate":AudioServer.get_mix_rate(),"renderer":RenderingServer.get_video_adapter_name()})
 			frames=0
 			sample=0.0
 		if capture:
@@ -244,7 +292,7 @@ func network(dt):
 				peer.send(encoded)
 		next_preview-=dt
 		if jpg_task==-1 and (capture or preview) and next_preview<=0.001 and peer.get_current_outbound_buffered_amount()<360000 and DisplayServer.get_name()!="headless":
-			next_preview=max(0.0,next_preview+1.0/capture_fps) if capture else 0.65
+			next_preview=max(0.0,next_preview+1.0/capture_fps) if capture else (.1 if is_preview() else .65)
 			var img=get_viewport().get_texture().get_image()
 			if !capture:
 				img.resize(360,640,Image.INTERPOLATE_BILINEAR)
@@ -255,6 +303,8 @@ func network(dt):
 		if connected:
 			connected=false
 			capture=false
+			end_preview()
+			warm.replace([],3)
 			if fx:
 				fx.stop()
 			voice.stop()
@@ -265,33 +315,107 @@ func network(dt):
 			retry=2.0
 			connect_socket()
 
-func start_gallery():
-	ep.action=fx.registry.keys()[gallery_index]
-	ep.diagnosisLabel=ep.action.replace("_"," ")
-	change("TREATMENT")
+var gallery_warmup=4
+var gallery_times=[.15,.451,.697,.885]
+var gallery_key=""
+var gallery_step=0
+var loops=1
+var anchor_errors=0
+var gallery_ids=[]
 
-func _process(dt):
-	if gallery:
-		timer+=dt
-		fx.tick(timer)
-		pose(dt)
-		if timer>.618 and !snapshots.has(ep.action):
-			snapshots[ep.action]=true
-			get_viewport().get_texture().get_image().save_png(folder.path_join("gallery/"+ep.action+".png"))
-		if timer>.86:
-			fx.stop()
+func start_gallery():
+	if gallery_ids.is_empty():
+		gallery_ids=fx.stories.keys()
+		if "--seats" in OS.get_cmdline_user_args():
+			gallery_ids=range(18)
+		if "--soak" in OS.get_cmdline_user_args():
+			loops=5
+			gallery_times=[.176,.356,.564,.779,.934]
+	fx.stop()
+	gallery_step=0
+	var code=gallery_ids[gallery_index%gallery_ids.size()]
+	gallery_key=str(code)
+	room.patient.customize(gallery_index%18)
+	room.consult()
+	ep.entry=.9
+	if code is int:
+		state="SEAT"
+		hud.set_state("PATIENT_ENTER",ep)
+		room.camera.go("SIDE_TWO_SHOT",true)
+		gallery_times=[.22]
+	else:
+		ep.action=fx.stories[code].action
+		ep.variant=code
+		ep.duration=1.39
+		ep.outcome=fx.stories[code].outcomes[0]
+		ep.diagnosisLabel=fx.stories[code].label
+		room.camera.go("ROOM_WIDE",true)
+		change("TREATMENT")
+	timer=0
+
+func check_seat(a,key):
+	var ref=room.sets.ConsultationRoom.anchors[key]
+	if a.hip.global_position.distance_to(ref.global_position)>.002:
+		anchor_errors+=1
+	for leg in a.legs:
+		if abs(leg[2].global_position.y-.138)>.001:anchor_errors+=1
+		if leg[1].position.z<.32:anchor_errors+=1
+
+func gallery_frame(dt):
+	if gallery_warmup>0:
+		gallery_warmup-=1
+		return
+	var soak="--soak" in OS.get_cmdline_user_args()
+	timer+=dt
+	var step=gallery_times[gallery_step]
+	if state=="TREATMENT":
+		if soak:
+			fx.tick(step)
+		else:
+			fx.tick(timer/ep.duration)
+	pose(dt)
+	if soak or timer/ep.duration>step:
+		if state=="SEAT":
+			check_seat(room.patient,"SeatAnchor")
+			check_seat(room.doctor,"DoctorSeatAnchor")
+		if state=="TREATMENT":
+			var main=room.sets.ConsultationRoom
+			if gallery_key=="HOTLINE" and gallery_step in [1,2]:
+				var grip=main.anchors.PhoneGripAnchor.global_position+Vector3(.154,-.015,.078)
+				if room.doctor.hands[0].global_position.distance_to(grip)>.021:anchor_errors+=1
+			if gallery_key=="HAPPY_WALK" and gallery_step==2:
+				if room.patient.hands[1].global_position.distance_to(main.anchors.AcceptGrip.global_position)>.004:anchor_errors+=1
+			if gallery_key=="GOLD_CHAIR" and gallery_step==2:
+				var chair=fx.pool.props.chair.get_node("WheelchairAnchor")
+				if room.patient.hip.global_position.distance_to(chair.global_position)>.004:anchor_errors+=1
+			if room.active.name!=room.current or !room.active.visible:anchor_errors+=1
+			for loc in room.sets:
+				if loc!=room.current and room.sets[loc].visible:anchor_errors+=1
+		if !soak:
+			snap("gallery/"+gallery_key+"-"+str(gallery_step))
+		gallery_step+=1
+		if gallery_step>=gallery_times.size():
 			gallery_index+=1
-			if gallery_index==fx.registry.size():
+			if gallery_index%gallery_ids.size()==0:
+				print("RS_VERIFY ",gallery_index," errors=",anchor_errors," bytes=",OS.get_static_memory_usage()," nodes=",Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+			if gallery_index>=gallery_ids.size()*loops:
+				fx.stop()
 				get_tree().quit()
 			else:
 				start_gallery()
+
+func _process(dt):
+	if gallery:
+		gallery_frame(dt)
 		return
 	if testing:
 		super(dt)
 		return
+	network(dt)
+	if connected:warm.warm(self)
+	if is_preview():return
 	timer+=dt
 	elapsed+=dt
-	network(dt)
 	sync_lips(dt)
 	if flash_timer>0:
 		flash_timer-=dt
@@ -306,28 +430,29 @@ func _process(dt):
 				talk(idle_audio,room.doctor,"")
 				idle_clock=0
 		"PATIENT_ENTER":
-			room.patient.scale=Vector3.ONE*(1.0+sin(min(1.0,timer/ep.entry)*PI)*0.04)
 			if timer>=ep.entry:
 				change("PATIENT_TALKING")
 		"PATIENT_TALKING","DOCTOR_TALKING":
-			if finished or (timer>=subtitle_timeout and (!clip or !voice.playing or timer>clip.duration+4.0)):
+			if finished or (timer>=subtitle_timeout and (!clip or !voice.playing)):
+				print("RS_SPOKEN ",state," ",timer," ",finished)
 				voice.stop()
 				change("DOCTOR_TALKING" if state=="PATIENT_TALKING" else "TREATMENT")
 		"TREATMENT":
-			if fx:
-				fx.tick(timer/ep.duration)
-			if timer>=ep.duration:
+			fx.advance(dt,timer)
+			if story_done:
 				change("RESULT")
 		"RESULT":
 			if timer>=ep.result:
 				change("PATIENT_EXIT")
 		"PATIENT_EXIT":
-			room.patient.scale=Vector3.ONE*max(0.01,1.0-timer*4.5)
-			if timer>=0.23:
-				room.patient.scale=Vector3.ONE
+			if timer>=0.08:
 				change("NEXT_PATIENT")
 		"NEXT_PATIENT":
-			send({"type":"done","episodeId":run_id})
-			run_id=""
-			change("IDLE")
+			if run_id!="":
+				send({"type":"done","episodeId":run_id})
+				run_id=""
+			# Hold the ending until the next bundle arrives, avoiding an idle flash.
+			if timer>.56:
+				fx.stop()
+				change("IDLE")
 	pose(dt)

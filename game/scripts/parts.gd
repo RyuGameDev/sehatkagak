@@ -84,8 +84,8 @@ static func box(p,pos,s,c,r=0.0):
 static func ball(p,pos,s,c):
 	if not shapes.has("ball"):
 		var mesh = SphereMesh.new()
-		mesh.radial_segments = 16
-		mesh.rings = 9
+		mesh.radial_segments = 12
+		mesh.rings = 7
 		shapes.ball = mesh
 	return part(p,pos,s,c,shapes.ball)
 
@@ -93,7 +93,7 @@ static func cyl(p,pos,r,h,c,top=1.0):
 	var k = str("c",top)
 	if not shapes.has(k):
 		var mesh = CylinderMesh.new()
-		mesh.radial_segments = 20
+		mesh.radial_segments = 14
 		mesh.rings = 1
 		mesh.height = 1.0
 		mesh.bottom_radius = 1.0
@@ -112,7 +112,7 @@ static func ring(p,pos,r,t,c):
 		var mesh = TorusMesh.new()
 		mesh.inner_radius = r-t
 		mesh.outer_radius = r+t
-		mesh.rings = 24
+		mesh.rings = 20
 		mesh.ring_segments = 6
 		shapes[k] = mesh
 	var n = part(p,pos,Vector3.ONE,c,shapes[k])
@@ -136,7 +136,7 @@ static func cross3(p,pos,r,c):
 	box(p,pos,Vector3(r,r*0.36,r*0.14),c,r*0.06)
 
 static func shadow(p,x,z,w,d):
-	ball(p,Vector3(x,0.016,z),Vector3(w,0.008,d),"153c522c")
+	return ball(p,Vector3(x,0.016,z),Vector3(w,0.008,d),"153c522c")
 
 static func bottle(p,pos,c):
 	var b = group(p,pos)
@@ -147,18 +147,75 @@ static func bottle(p,pos,c):
 	cross3(b,Vector3(0,0.12,0.096),0.075,"e94a57")
 	return b
 
-# Merge static meshes by surface material once. Labels and movable objects live separately.
+
+static func anchor(parent,id,pos,yaw=0.0):
+	var m=Marker3D.new()
+	m.name=id
+	parent.add_child(m)
+	m.position=pos
+	m.rotation.y=yaw
+	return m
+
+static func debug(root,enabled):
+	for a in root.find_children("*","Marker3D",true,false):
+		if !a.has_node("Guide") and enabled:
+			var g=group(a)
+			g.name="Guide"
+			for i in 3:
+				rod(g,Vector3.ZERO,Basis.IDENTITY[i]*0.25,0.014,["ff2859","7cf53a","398bff"][i])
+			var tag=label3(g,Vector3(0,.27,0),a.name,.085,"ffffff")
+			tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			tag.outline_size=16
+			tag.no_depth_test=true
+		if a.has_node("Guide"):
+			a.get_node("Guide").visible=enabled
+
+# One coloured, opaque surface per static group. Movable nodes never enter this batch.
+static var atlas
 static func batch(root):
-	var packs = {}
-	var parts = root.find_children("*","MeshInstance3D",true,false)
-	for n in parts:
-		var m = n.material_override
-		if not m or m.transparency!=0:
+	var verts=PackedVector3Array()
+	var normals=PackedVector3Array()
+	var colors=PackedColorArray()
+	var indices=PackedInt32Array()
+	var inv=root.global_transform.affine_inverse()
+	for n in root.find_children("*","MeshInstance3D",true,false):
+		var m=n.material_override
+		if !m or m.transparency!=0 or m==atlas:
 			continue
-		if not packs.has(m):
-			packs[m]=SurfaceTool.new()
-			packs[m].begin(Mesh.PRIMITIVE_TRIANGLES)
-		packs[m].append_from(n.mesh,0,root.global_transform.affine_inverse()*n.global_transform)
+		var tf=inv*n.global_transform
+		var a=n.mesh.surface_get_arrays(0)
+		var offset=verts.size()
+		var local:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var ns:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+		var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+		for j in ix.size():
+			ix[j]+=offset
+		indices.append_array(ix)
+		verts.append_array(tf*local)
+		var mat=tf.basis.inverse().transposed()
+		var tint=PackedColorArray()
+		tint.resize(local.size())
+		tint.fill(m.albedo_color)
+		colors.append_array(tint)
+		for j in ns.size():
+			ns[j]=(mat*ns[j]).normalized()
+		normals.append_array(ns)
+		n.visible=false
 		n.queue_free()
-	for m in packs:
-		part(root,Vector3.ZERO,Vector3.ONE,m.albedo_color,packs[m].commit())
+	if verts.is_empty():return
+	var arr=[]
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX]=verts
+	arr[Mesh.ARRAY_NORMAL]=normals
+	arr[Mesh.ARRAY_COLOR]=colors
+	arr[Mesh.ARRAY_INDEX]=indices
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
+	if !atlas:
+		atlas=paint("ffffff").duplicate()
+		atlas.vertex_color_use_as_albedo=true
+		atlas.vertex_color_is_srgb=true
+	var piece=MeshInstance3D.new()
+	piece.mesh=mesh
+	piece.material_override=atlas
+	root.add_child(piece)
