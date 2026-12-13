@@ -1,0 +1,164 @@
+extends RefCounted
+
+# Shared geometry and paint. A bevelled cuboid uses six 4x4 grids.
+static var shapes := {}
+static var paints := {}
+static var fonts := {}
+
+static func font(weight=850):
+	if fonts.has(weight):
+		return fonts[weight]
+	var file = FontFile.new()
+	file.load_dynamic_font("res://assets/nunito.ttf")
+	var f = FontVariation.new()
+	f.base_font = file
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"):weight}
+	fonts[weight] = f
+	return f
+
+static func group(parent,pos=Vector3.ZERO):
+	var n = Node3D.new()
+	parent.add_child(n)
+	n.position = pos
+	return n
+
+static func paint(color):
+	if paints.has(color):
+		return paints[color]
+	var m = StandardMaterial3D.new()
+	m.albedo_color = Color(color)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	if m.albedo_color.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paints[color] = m
+	return m
+
+static func part(p,pos,s,c,mesh):
+	var n = MeshInstance3D.new()
+	n.mesh = mesh
+	n.material_override = paint(c)
+	p.add_child(n)
+	n.position = pos
+	n.scale = s
+	return n
+
+static func bevel(size,r):
+	var h = size * 0.5
+	r = min(r,h[h.min_axis_index()]*0.99)
+	var inner = h-Vector3.ONE*r
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for axis in 3:
+		var u = (axis+1)%3
+		var v = (axis+2)%3
+		for side in [-1,1]:
+			var offset = (axis*2 + (1 if side==1 else 0))*16
+			for y in 4:
+				for x in 4:
+					var pt = Vector3.ZERO
+					pt[axis] = side*h[axis]
+					pt[u] = [-h[u],-inner[u],inner[u],h[u]][x]
+					pt[v] = [-h[v],-inner[v],inner[v],h[v]][y]
+					var base = pt.clamp(-inner,inner)
+					var normal = (pt-base).normalized()
+					st.set_normal(normal)
+					st.add_vertex(base+normal*r)
+					if x<3 and y<3:
+						for i in ([0,4,5,0,5,1] if side==1 else [0,1,5,0,5,4]):
+							st.add_index(offset+y*4+x+i)
+	return st.commit()
+
+static func box(p,pos,s,c,r=0.0):
+	if r>0.0:
+		var k = str(s,":",r)
+		if not shapes.has(k):
+			shapes[k] = bevel(s,r)
+		return part(p,pos,Vector3.ONE,c,shapes[k])
+	if not shapes.has("box"):
+		shapes.box = BoxMesh.new()
+	return part(p,pos,s,c,shapes.box)
+
+static func ball(p,pos,s,c):
+	if not shapes.has("ball"):
+		var mesh = SphereMesh.new()
+		mesh.radial_segments = 16
+		mesh.rings = 9
+		shapes.ball = mesh
+	return part(p,pos,s,c,shapes.ball)
+
+static func cyl(p,pos,r,h,c,top=1.0):
+	var k = str("c",top)
+	if not shapes.has(k):
+		var mesh = CylinderMesh.new()
+		mesh.radial_segments = 20
+		mesh.rings = 1
+		mesh.height = 1.0
+		mesh.bottom_radius = 1.0
+		mesh.top_radius = top
+		shapes[k] = mesh
+	return part(p,pos,Vector3(r,h,r),c,shapes[k])
+
+static func rod(p,a,b,r,c):
+	var n = cyl(p,(a+b)*0.5,r,a.distance_to(b),c)
+	n.quaternion = Quaternion(Vector3.UP,(b-a).normalized())
+	return n
+
+static func ring(p,pos,r,t,c):
+	var k = str("r",r,t)
+	if not shapes.has(k):
+		var mesh = TorusMesh.new()
+		mesh.inner_radius = r-t
+		mesh.outer_radius = r+t
+		mesh.rings = 24
+		mesh.ring_segments = 6
+		shapes[k] = mesh
+	var n = part(p,pos,Vector3.ONE,c,shapes[k])
+	n.rotation.x = PI/2
+	return n
+
+static func label3(p,pos,msg,size,c):
+	var n = Label3D.new()
+	n.font = font(950)
+	n.text = msg
+	n.font_size = 64
+	n.outline_size = 0
+	n.pixel_size = size/64.0
+	n.modulate = Color(c)
+	p.add_child(n)
+	n.position = pos
+	return n
+
+static func cross3(p,pos,r,c):
+	box(p,pos,Vector3(r*0.36,r,r*0.14),c,r*0.06)
+	box(p,pos,Vector3(r,r*0.36,r*0.14),c,r*0.06)
+
+static func shadow(p,x,z,w,d):
+	ball(p,Vector3(x,0.016,z),Vector3(w,0.008,d),"153c522c")
+
+static func bottle(p,pos,c):
+	var b = group(p,pos)
+	cyl(b,Vector3(0,0.12,0),0.091,0.22,c)
+	ball(b,Vector3(0,0.22,0),Vector3(0.18,0.09,0.18),c)
+	cyl(b,Vector3(0,0.28,0),0.073,0.06,"fff4df")
+	cyl(b,Vector3(0,0.12,0),0.093,0.11,"fffdf5")
+	cross3(b,Vector3(0,0.12,0.096),0.075,"e94a57")
+	return b
+
+# Merge static meshes by surface material once. Labels and movable objects live separately.
+static func batch(root):
+	var packs = {}
+	var parts = root.find_children("*","MeshInstance3D",true,false)
+	for n in parts:
+		var m = n.material_override
+		if not m or m.transparency!=0:
+			continue
+		if not packs.has(m):
+			packs[m]=SurfaceTool.new()
+			packs[m].begin(Mesh.PRIMITIVE_TRIANGLES)
+		packs[m].append_from(n.mesh,0,root.global_transform.affine_inverse()*n.global_transform)
+		n.queue_free()
+	for m in packs:
+		part(root,Vector3.ZERO,Vector3.ONE,m.albedo_color,packs[m].commit())

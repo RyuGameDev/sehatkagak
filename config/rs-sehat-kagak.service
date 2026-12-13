@@ -1,0 +1,35 @@
+[Unit]
+Description=RS Sehat Kagak studio
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=rsstudio
+Group=rsstudio
+WorkingDirectory=/opt/rs-sehat-kagak
+Environment=HOME=/var/lib/rsstudio
+Environment=XDG_RUNTIME_DIR=/run/rsstudio
+Environment=DEMO=0
+Environment=LP_NUM_THREADS=3
+RuntimeDirectory=rsstudio
+RuntimeDirectoryMode=0700
+StateDirectory=rsstudio
+UMask=0077
+ExecStart=/bin/bash /opt/rs-sehat-kagak/start-production.sh
+Restart=on-failure
+RestartSec=8
+KillMode=control-group
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/rs-sehat-kagak/data
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

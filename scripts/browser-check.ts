@@ -1,0 +1,88 @@
+import { chromium } from "playwright-core"
+import { resolve, join } from "node:path"
+import { readFileSync } from "node:fs"
+import assert from "node:assert/strict"
+const folder = resolve(process.env.RS_DATA || "data/integration"),
+  port = process.env.PORT || "3238"
+if (!folder.includes("integration")) throw Error("Requires a separate integration database")
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN || "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  headless: true,
+  args: ["--disable-gpu"],
+})
+try {
+  const page = await browser.newPage({ viewport: { width: 1360, height: 990 } }),
+    errors: string[] = []
+  page.on("pageerror", (e) => errors.push(e.message))
+  page.setDefaultTimeout(12000)
+  const origin = "http://127.0.0.1:" + port
+  const token = readFileSync(join(folder, "admin.token"), "utf8").trim()
+  const post = async (data: object) => {
+    const r = await page.request.post(origin + "/api/control", {
+      headers: { Authorization: "Bearer " + token },
+      data,
+    })
+    assert.ok(r.ok())
+  }
+  const get = (name: string) => page.getByRole("button", { name, exact: true })
+  if (process.argv.includes("--ticket")) {
+    const url = readFileSync(join(folder, "buka-dashboard.html"), "utf8").match(/url=([^"]+)/)![1]
+    await page.goto(url)
+  } else {
+    await page.goto(origin)
+    await page.locator('input[type="password"]').fill(token)
+    await get("Buka dashboard").click()
+  }
+  await page.getByText("Ruang kendali").waitFor()
+  await post({ op: "bulk", count: 10 })
+  await page.locator(".stage img").waitFor()
+  await page.waitForTimeout(1700)
+  await page.screenshot({ path: join(folder, "dashboard.png") })
+  await get("Jeda antrean").click()
+  await get("Tambah pasien").click()
+  const username = "uji" + Date.now().toString().slice(-6)
+  await page.locator(".modal input").fill(username)
+  await page.locator(".modal textarea").fill("Dok, saya alergi sama hari Senin.")
+  await get("Masuk antrean").click()
+  await page.locator("nav button").nth(1).click()
+  await page.getByPlaceholder("Cari username").fill(username)
+  await page.getByText("@" + username, { exact: true }).waitFor()
+  await get("Teratas").click()
+  await page.waitForTimeout(650)
+  await page.locator("nav button").nth(2).click()
+  await page.locator("option").filter({ hasText: username }).waitFor({ state: "attached" })
+  const id = await page.locator("option").filter({ hasText: username }).getAttribute("value")
+  await page.locator("select").first().selectOption(id!)
+  await get("Uji 30 koin").click()
+  await page.getByText("Gift simulasi diproses").waitFor()
+  await page.locator("nav button").nth(3).click()
+  await get("HARD").click()
+  await get("Simpan").click()
+  await page.getByText("Pengaturan disimpan").waitFor()
+  await page.locator("nav button").nth(4).click()
+  await get("Jalankan tes").click()
+  await page.locator(".test").waitFor()
+  await page.locator("nav button").nth(5).click()
+  await get("Jalankan tes").click()
+  await page.locator("audio").waitFor()
+  await page.waitForFunction(() => document.querySelector("audio")!.duration > 0)
+  await get("Bandingkan takes 1–3").click()
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("audio").length === 4 &&
+      Array.from(document.querySelectorAll("audio")).every((a) => a.duration > 0),
+  )
+  for (const i of [6, 7, 0]) {
+    await page.locator("nav button").nth(i).click()
+    await page.waitForTimeout(250)
+  }
+  await get("Lanjutkan").click()
+  await page.setViewportSize({ width: 390, height: 860 })
+  await page.waitForTimeout(1400)
+  await page.screenshot({ path: join(folder, "mobile.png") })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(errors, [])
+  console.log("Browser PASS • 8 views, queue, gift, HARD, AI, TTS, responsive")
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,78 @@
+import { DatabaseSync, backup, type SQLInputValue } from "node:sqlite"
+import { mkdirSync } from "node:fs"
+import { join } from "node:path"
+import { defaults, schema, type Config } from "../../../config/settings.ts"
+
+export class Store {
+  db: DatabaseSync
+  cfg: Config
+  folder: string
+  constructor(dir: string, env: NodeJS.ProcessEnv = {}) {
+    this.folder = dir
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    this.db = new DatabaseSync(join(dir, "clinic.sqlite"))
+    this.db.exec(`
+ PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA secure_delete=FAST;
+ CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS patients(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, userId TEXT, username TEXT,displayName TEXT,profilePictureUrl TEXT,originalComment TEXT, moderatedComment TEXT,
+ avatarSeed INTEGER, queuePosition INTEGER, priority INTEGER DEFAULT 0, joinedAt INTEGER,status TEXT CHECK(status IN ('WAITING','PREPARING','READY','PLAYING','COMPLETED','SKIPPED','FAILED')),
+ episodeId TEXT UNIQUE,safe INTEGER,outcome TEXT,forced TEXT,event TEXT,bundle TEXT,started INTEGER,ended INTEGER,reason TEXT);
+ CREATE UNIQUE INDEX IF NOT EXISTS unique_active ON patients(userId) WHERE status IN ('WAITING','PREPARING','READY','PLAYING');
+ CREATE UNIQUE INDEX IF NOT EXISTS only_one ON patients(status) WHERE status='PLAYING';
+ CREATE INDEX IF NOT EXISTS order_patients ON patients(queuePosition,id) WHERE status IN ('WAITING','PREPARING','READY');
+ CREATE INDEX IF NOT EXISTS by_user ON patients(userId,ended);
+ CREATE INDEX IF NOT EXISTS by_status ON patients(status);
+ CREATE TABLE IF NOT EXISTS ledger (eventId TEXT PRIMARY KEY,kind TEXT,userId TEXT,giftId TEXT,streak TEXT,coins INTEGER,seen INTEGER,applied INTEGER,event TEXT,time INTEGER);
+ CREATE INDEX IF NOT EXISTS streak_key ON ledger(userId,streak,giftId);
+ CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY,time INTEGER,category TEXT,msg TEXT);
+ UPDATE patients SET status='WAITING',reason='Pemulihan proses' WHERE status='PREPARING';
+ UPDATE patients SET status='READY',started=NULL,reason='Putar ulang setelah restart' WHERE status='PLAYING';
+ `)
+    this.cfg = schema.parse(this.read("settings", defaults(env)))
+    this.write("settings", this.cfg)
+  }
+  run(q: string, ...a: SQLInputValue[]) {
+    return this.db.prepare(q).run(...a)
+  }
+  get(q: string, ...a: SQLInputValue[]): any {
+    return this.db.prepare(q).get(...a)
+  }
+  all(q: string, ...a: SQLInputValue[]): any[] {
+    return this.db.prepare(q).all(...a)
+  }
+  tx<T>(f: () => T): T {
+    this.db.exec("BEGIN IMMEDIATE")
+    try {
+      const result = f()
+      this.db.exec("COMMIT")
+      return result
+    } catch (e) {
+      this.db.exec("ROLLBACK")
+      throw e
+    }
+  }
+  read<T>(k: string, fallback: T): T {
+    const r = this.get("SELECT v FROM kv WHERE k=?", k)
+    return r ? JSON.parse(r.v) : fallback
+  }
+  write(k: string, v: unknown) {
+    this.run("INSERT OR REPLACE INTO kv VALUES(?,?)", k, JSON.stringify(v))
+  }
+  log(category: string, msg: string) {
+    const r = this.run(
+      "INSERT INTO logs(time,category,msg) VALUES(?,?,?)",
+      Date.now(),
+      category,
+      msg.slice(0, 300),
+    )
+    if (Number(r.lastInsertRowid) % 100 === 0)
+      this.run("DELETE FROM logs WHERE id<=?", Number(r.lastInsertRowid) - 3000)
+  }
+  snapshot() {
+    return backup(this.db, join(this.folder, "backup-" + Date.now() + ".sqlite"))
+  }
+  close() {
+    this.db.close()
+  }
+}
