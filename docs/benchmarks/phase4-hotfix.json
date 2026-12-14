@@ -1,0 +1,614 @@
+{
+  "mode": "Windows ANGLE, Godot 4.8, 480 px, x264 ultrafast, mock",
+  "frames": {
+    "count": 3421,
+    "avg": 40.341,
+    "min": 12.961,
+    "p95": 41.667,
+    "max": 107.304
+  },
+  "fps": {
+    "avg": 24.8,
+    "min": 20,
+    "p95": 26,
+    "max": 26
+  },
+  "hostCpu": {
+    "avg": 88.1,
+    "min": 59,
+    "p95": 100,
+    "max": 100
+  },
+  "hostGiB": {
+    "avg": 7.35,
+    "min": 7.29,
+    "p95": 7.4,
+    "max": 7.45
+  },
+  "nodeMiB": {
+    "avg": 140.71,
+    "min": 131.29,
+    "p95": 151.25,
+    "max": 156.55
+  },
+  "godotStaticMiB": {
+    "avg": 96.59,
+    "min": 95.47,
+    "p95": 98.97,
+    "max": 98.99
+  },
+  "processSamples": 66,
+  "groupSeconds": 135.3866192,
+  "cores": 6,
+  "groups": {
+    "Codex": {
+      "cpu": {
+        "count": 66,
+        "avg": 1.115,
+        "min": 0,
+        "p95": 2.648,
+        "max": 11.781
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 493.102,
+        "min": 477.238,
+        "p95": 600.262,
+        "max": 719.672
+      }
+    },
+    "NodeServer": {
+      "cpu": {
+        "count": 66,
+        "avg": 1.492,
+        "min": 0.253,
+        "p95": 2.964,
+        "max": 4.395
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 140.122,
+        "min": 130.438,
+        "p95": 149.797,
+        "max": 155.582
+      }
+    },
+    "NodeOther": {
+      "cpu": {
+        "count": 66,
+        "avg": 0.126,
+        "min": 0,
+        "p95": 0.39,
+        "max": 0.657
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 111.52,
+        "min": 105.586,
+        "p95": 116.125,
+        "max": 130.309
+      }
+    },
+    "Godot": {
+      "cpu": {
+        "count": 66,
+        "avg": 62.604,
+        "min": 41.852,
+        "p95": 74.068,
+        "max": 79.098
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 356.221,
+        "min": 327.383,
+        "p95": 370.707,
+        "max": 375.98
+      }
+    },
+    "Browser": {
+      "cpu": {
+        "count": 66,
+        "avg": 0.048,
+        "min": 0,
+        "p95": 0.132,
+        "max": 1.514
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 1459.923,
+        "min": 1457.961,
+        "p95": 1461.738,
+        "max": 1462.523
+      }
+    },
+    "FFmpeg": {
+      "cpu": {
+        "count": 66,
+        "avg": 4.073,
+        "min": 2.476,
+        "p95": 5.144,
+        "max": 6.22
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 46.052,
+        "min": 44.281,
+        "p95": 46.98,
+        "max": 46.98
+      }
+    },
+    "Other": {
+      "cpu": {
+        "count": 66,
+        "avg": 2.171,
+        "min": 0.13,
+        "p95": 7.11,
+        "max": 7.883
+      },
+      "rssMiB": {
+        "count": 66,
+        "avg": 7473.833,
+        "min": 7425.293,
+        "p95": 7524.766,
+        "max": 7538.977
+      }
+    }
+  },
+  "lateFrames": 20,
+  "estimatedMissedFrames": 22,
+  "rendererDroppedCounter": 26,
+  "encoderBackpressure": 9,
+  "scoreStarts": 1,
+  "scoreLoops": 3,
+  "duckEvents": 30,
+  "switchMs": {
+    "count": 10,
+    "avg": 21.224,
+    "min": 8.216,
+    "p95": 34.287,
+    "max": 34.287
+  },
+  "seconds": {
+    "count": 7,
+    "avg": 18.108,
+    "min": 13.746,
+    "p95": 25.17,
+    "max": 25.17
+  },
+  "entrySeconds": {
+    "count": 7,
+    "avg": 1.38,
+    "min": 1.3,
+    "p95": 1.393,
+    "max": 1.393
+  },
+  "delayBetween": {
+    "count": 6,
+    "avg": 0.097,
+    "min": 0.035,
+    "p95": 0.175,
+    "max": 0.175
+  },
+  "ready3": 93,
+  "readySamples": 93,
+  "speakerLocks": 15,
+  "lockedFrames": 1908,
+  "lockChecks": [
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_FRONT_MEDIUM",
+      "frames": 134,
+      "finished": true,
+      "hold": 0.163
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_RIGHT_3Q",
+      "frames": 127,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_LEFT_3Q",
+      "frames": 68,
+      "finished": true,
+      "hold": 0.16
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_FRONT_MEDIUM",
+      "frames": 109,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_RIGHT_3Q",
+      "frames": 256,
+      "finished": true,
+      "hold": 0.16
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_LEFT_3Q",
+      "frames": 120,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_REACTION_CLOSE",
+      "frames": 105,
+      "finished": true,
+      "hold": 0.16
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_RIGHT_3Q",
+      "frames": 100,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_FRONT_MEDIUM",
+      "frames": 79,
+      "finished": true,
+      "hold": 0.16
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_FRONT_MEDIUM",
+      "frames": 121,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_LEFT_3Q",
+      "frames": 175,
+      "finished": true,
+      "hold": 0.16
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_LEFT_3Q",
+      "frames": 131,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "shot": "PATIENT_RIGHT_3Q",
+      "frames": 139,
+      "finished": true,
+      "hold": 0.16
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_LEFT_3Q",
+      "frames": 122,
+      "finished": true,
+      "hold": 0.28
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "shot": "DOCTOR_FRONT_CLOSE",
+      "frames": 122,
+      "finished": true,
+      "hold": 0.28
+    }
+  ],
+  "audioCompleted": 15,
+  "mockAiMs": {
+    "count": 10,
+    "avg": 1.8,
+    "min": 0,
+    "p95": 6,
+    "max": 6
+  },
+  "speech": {
+    "firstMs": 639.11077,
+    "totalMs": 3040.696340000007,
+    "seconds": 91.26258503401361,
+    "rendered": 21,
+    "rtf": 0.0333181044440801,
+    "hits": 0,
+    "misses": 21
+  },
+  "acting": [
+    "NOD_HEAD",
+    "WRITE_PRESCRIPTION",
+    "RAISE_EYEBROW",
+    "HOLD_MEDICINE",
+    "HANDOVER_MEDICINE",
+    "SHAKE_HEAD",
+    "OPEN_PATIENT_FILE",
+    "READ_PATIENT_FILE",
+    "EXHAUSTED_SIGH",
+    "SHRUG",
+    "RUB_CHIN",
+    "COVER_MOUTH_LAUGH",
+    "LEAN_BACK",
+    "CHECK_WATCH",
+    "ADJUST_GLASSES"
+  ],
+  "shots": [
+    "DOCTOR_LEFT_3Q",
+    "QUEUE_ESTABLISHING",
+    "PATIENT_FRONT_MEDIUM",
+    "DOCTOR_RIGHT_3Q",
+    "PATIENT_REACTION_CLOSE",
+    "TWO_SHOT",
+    "DOOR_TRACKING",
+    "PATIENT_LEFT_3Q",
+    "DOCTOR_FRONT_MEDIUM",
+    "XRAY",
+    "SCAN_INSERT",
+    "SCAN_REACTION",
+    "PATIENT_RIGHT_3Q",
+    "DESK_INSERT",
+    "ENTRANCE_WIDE",
+    "EXIT_TRACKING",
+    "EXTERIOR_REACTION",
+    "TREATMENT_WIDE",
+    "TREATMENT_CLOSEUP",
+    "EXIT_REACTION",
+    "PHONE_INSERT",
+    "DOCTOR_FRONT_CLOSE",
+    "VIP",
+    "VIP_LOW"
+  ],
+  "shotFrames": {
+    "DOCTOR_LEFT_3Q": 484,
+    "QUEUE_ESTABLISHING": 232,
+    "PATIENT_FRONT_MEDIUM": 213,
+    "DOCTOR_RIGHT_3Q": 227,
+    "PATIENT_REACTION_CLOSE": 295,
+    "TWO_SHOT": 125,
+    "DOOR_TRACKING": 50,
+    "PATIENT_LEFT_3Q": 243,
+    "DOCTOR_FRONT_MEDIUM": 230,
+    "XRAY": 45,
+    "SCAN_INSERT": 41,
+    "SCAN_REACTION": 41,
+    "PATIENT_RIGHT_3Q": 395,
+    "DESK_INSERT": 32,
+    "ENTRANCE_WIDE": 67,
+    "EXIT_TRACKING": 59,
+    "EXTERIOR_REACTION": 49,
+    "TREATMENT_WIDE": 147,
+    "TREATMENT_CLOSEUP": 61,
+    "EXIT_REACTION": 63,
+    "PHONE_INSERT": 15,
+    "DOCTOR_FRONT_CLOSE": 122,
+    "VIP": 75,
+    "VIP_LOW": 110
+  },
+  "cues": [
+    "step",
+    "chair",
+    "stamp",
+    "pop",
+    "scan",
+    "scan_hit",
+    "wrong",
+    "paper",
+    "sting",
+    "rain",
+    "snap",
+    "trombone",
+    "circus",
+    "boing",
+    "close",
+    "scratch",
+    "ring",
+    "pickup",
+    "lift",
+    "royal",
+    "confetti"
+  ],
+  "voices": [
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 4.92743764172336,
+      "phase": 5.41281188888889,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 4.3871201814059,
+      "phase": 4.80333333333334,
+      "completed": true
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 2.31260770975057,
+      "phase": 2.58897666666667,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 3.77011337868481,
+      "phase": 4.081579,
+      "completed": true
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 9.43043083900227,
+      "phase": 10.0456838148148,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 4.09877551020408,
+      "phase": 4.52,
+      "completed": true
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 3.71319727891156,
+      "phase": 4.03225466666667,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 3.4168253968254,
+      "phase": 3.72,
+      "completed": true
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 2.74086167800454,
+      "phase": 2.970653,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 4.24190476190476,
+      "phase": 4.55989744444445,
+      "completed": true
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 6.28784580498866,
+      "phase": 6.83030155555556,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 4.53424036281179,
+      "phase": 4.959997,
+      "completed": true
+    },
+    {
+      "speaker": "PATIENT_TALKING",
+      "duration": 4.94226757369615,
+      "phase": 5.40333333333334,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 4.21124716553288,
+      "phase": 4.6,
+      "completed": true
+    },
+    {
+      "speaker": "DOCTOR_TALKING",
+      "duration": 4.22349206349206,
+      "phase": 4.6,
+      "completed": true
+    }
+  ],
+  "places": [
+    "ConsultationRoom",
+    "XRayRoom",
+    "HospitalExterior",
+    "TreatmentRoom",
+    "VIPEntrance"
+  ],
+  "episodes": [
+    {
+      "id": 1,
+      "variant": "HAPPY_WALK",
+      "title": "Vitamin ceria",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 0,
+      "enter": 1.196,
+      "patient": 2.589,
+      "doctor": 7.883,
+      "action": 13.642,
+      "result": 12.62,
+      "end": 18.1
+    },
+    {
+      "id": 2,
+      "variant": "WALLET",
+      "title": "Dompet transparan",
+      "location": "XRayRoom",
+      "rare": false,
+      "start": 456,
+      "enter": 18.193,
+      "patient": 19.586,
+      "doctor": 22.187,
+      "action": 27.295,
+      "result": 26.273,
+      "end": 31.939
+    },
+    {
+      "id": 3,
+      "variant": "PAPER_TRAIL",
+      "title": "Riwayat tanpa ujung",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 802,
+      "enter": 32.032,
+      "patient": 33.425,
+      "doctor": 43.085,
+      "action": 48.565,
+      "result": 47.543,
+      "end": 53.023
+    },
+    {
+      "id": 4,
+      "variant": "CLOUD_SHELTER",
+      "title": "Payung berdua",
+      "location": "HospitalExterior",
+      "rare": true,
+      "start": 1329,
+      "enter": 53.116,
+      "patient": 54.509,
+      "doctor": 58.41,
+      "action": 63.054,
+      "result": 62.125,
+      "end": 69.555
+    },
+    {
+      "id": 5,
+      "variant": "CIRCUS",
+      "title": "Lulusan sirkus",
+      "location": "TreatmentRoom",
+      "rare": true,
+      "start": 1743,
+      "enter": 69.648,
+      "patient": 71.041,
+      "doctor": 73.944,
+      "action": 79.494,
+      "result": 78.565,
+      "end": 84.474
+    },
+    {
+      "id": 6,
+      "variant": "DOOR_JAM",
+      "title": "Kepala jumbo",
+      "location": "TreatmentRoom",
+      "rare": true,
+      "start": 2114,
+      "enter": 84.509,
+      "patient": 85.809,
+      "doctor": 92.311,
+      "action": 98.162,
+      "result": 97.141,
+      "end": 103.189
+    },
+    {
+      "id": 7,
+      "variant": "VIP_CALL",
+      "title": "Panggilan VIP",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 2586,
+      "enter": 103.364,
+      "patient": 104.757,
+      "ring": 109.865,
+      "phone": 111.351,
+      "hangup": 115.902,
+      "doctor": 116.553,
+      "action": 122.125,
+      "result": 121.104,
+      "end": 128.534
+    }
+  ]
+}

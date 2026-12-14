@@ -68,6 +68,9 @@ test("Ollama, OpenAI and Laras HTTP contracts on loopback", async () => {
     assert.equal(calls[0].body.think, "low")
     assert.equal(calls[0].body.stream, false)
     assert.deepEqual(calls[3].body, { text: p.text, voice: "/audio/fixture.wav", takes: 1 })
+    const original = "Lho?! Saya dr. Bimo. Saldo Rp. 5.000, ya?"
+    await laras.synth(original, "doctor_male", cfg, secrets, signal)
+    assert.equal(calls.at(-1).body.text, original)
     for (const bad of [
       { action: "XYZ" },
       { action: "AMBULANCE" },

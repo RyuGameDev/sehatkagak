@@ -12,7 +12,6 @@ import { eligible, plan } from "../backend/src/episodes/stories.ts"
 import { fixtures } from "../scripts/phase3-cast.ts"
 import { Pipeline } from "../backend/src/episodes/pipeline.ts"
 import { Queue } from "../backend/src/queue/queue.ts"
-import { larasText } from "../backend/src/tts/providers.ts"
 const secrets = { aiKey: "", larasToken: "", streamKey: "" }
 function input() {
   return {
@@ -76,7 +75,7 @@ test("26 compatible dialogue setups, cue timing, and a restrained safety plan", 
     assert.ok(allowed.includes(id))
     const p = { text, cfg, secrets, outcome, plan: { selected: id, allowed } }
     const line = fallback(p)
-    if (id === "GOLD_CHAIR") assert.match(line.dialogue, /lift VIP/)
+    if (id === "GOLD_CHAIR") assert.doesNotMatch(line.dialogue, /lift VIP|kursi emas/i)
     assert.doesNotThrow(() => validate(JSON.stringify(line), p), id + " " + line.dialogue)
     for (const n of [0.38, 1.8, 3.95, 7.12]) {
       const result = actingPlan(cfg, text, line, { duration: n }, { duration: n + 0.1 })
@@ -104,11 +103,15 @@ test("old personalities, editable prompts and new studio settings survive databa
   delete old.cinematic.intensity
   old.game.personality = "Dokter capek shift malam"
   old.ai.prompt = previousPrompt
+  old.ai.words = 36
+  old.game.maxDialogue = 320
   db.write("settings", old)
   db.close()
   db = new Store(dir)
   assert.equal(db.cfg.game.personality, "EXHAUSTED")
   assert.equal(db.cfg.ai.prompt, defaultPrompt)
+  assert.equal(db.cfg.ai.words, 18)
+  assert.equal(db.cfg.game.maxDialogue, 130)
   db.cfg.cinematic.crowd = 2
   db.cfg.ai.prompt = "Gunakan kalimat singkat yang santai untuk setiap adegan."
   db.write("settings", db.cfg)
@@ -123,11 +126,6 @@ test("old personalities, editable prompts and new studio settings survive databa
   db.cfg.cinematic.crowd = 45
   assert.throws(() => schema.parse(db.cfg))
   db.close()
-})
-test("only the doctor gets phrase breaks, preserving abbreviations, amounts and viewer text", () => {
-  const original = "Lho?!Saya dr. Bimo. Saldo Rp. 5.000,ya?"
-  assert.equal(larasText(original, "doctor_male"), "Lho?!\nSaya dr. Bimo.\nSaldo Rp. 5.000, ya?")
-  assert.equal(larasText(original, "patient_female"), original)
 })
 test("changing acting controls reuses the READY audio and the original viewer comment", async () => {
   const db = new Store(mkdtempSync("data/integration-acting-")),

@@ -130,6 +130,7 @@ export class Studio {
       perf,
       legend: game.legend,
       mock: tts.provider === "mock",
+      mockAI: this.p.mock,
       volume: tts.volume,
       sfx: tts.sfx,
       demo: this.sim,

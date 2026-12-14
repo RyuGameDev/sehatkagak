@@ -102,22 +102,9 @@ export function actingPlan(
     : (["NOD_HEAD", "COVER_MOUTH_LAUGH", "RUB_CHIN", "ADJUST_GLASSES"] as Gesture[])[r % 4]
   const auto: Gesture[] = safe
     ? ["NOD_HEAD"]
-    : [
-        accent === response ? "LEAN_FORWARD" : accent,
-        r % 2 ? "ADJUST_GLASSES" : "RUB_CHIN",
-        response,
-      ]
-  if (!safe && second >= 8 && auto.length === 3) {
-    auto[1] =
-      id === "WALLET"
-        ? "POINT_AT_MONITOR"
-        : id === "PAPER_TRAIL"
-          ? "READ_PATIENT_FILE"
-          : id === "HAPPY_WALK"
-            ? "POINT_AT_PATIENT"
-            : auto[1]
-    if (id === "PAPER_TRAIL" || id === "HAPPY_WALK") auto[2] = "LOOK_AT_CAMERA"
-  }
+    : second < 4.8 || accent === response
+      ? [response]
+      : [accent, response]
   const phrase = (ids: Gesture[]) =>
     ids.map((key, i) => ({
       id: key,
@@ -125,10 +112,7 @@ export function actingPlan(
       intensity: i === ids.length - 1 ? 0.98 : 0.82,
     }))
   const valid = f.metadata && !safe && line.gestures?.every((g) => shortlist(c, id).includes(g.id))
-  const spoken =
-    valid && line.gestures
-      ? line.gestures
-      : phrase(second < 2.6 ? auto.filter((_, i) => i !== 1) : auto)
+  const spoken = valid && line.gestures ? line.gestures.slice(0, 2) : phrase(auto)
   const fit = (list: NonNullable<ActingHints["gestures"]>, seconds: number) => {
     let until = 0
     const next = new Map<string, number>()
@@ -169,95 +153,43 @@ export function actingPlan(
     first,
   )
   const speakKeys = fit(spoken, second)
-  const camera = (patient: boolean, seconds: number) => {
+  // Only the first shot is ever scheduled. The game can substitute an
+  // equivalent angle once, before playback, using actual playback history.
+  const camera = (patient: boolean) => {
     const n = patient ? r : (r * 17 + 13) % 100
-    const front = patient ? "PATIENT_FRONT_MEDIUM" : "DOCTOR_FRONT_MEDIUM"
-    const angle = patient
-      ? ["PATIENT_LEFT_3Q", "PATIENT_RIGHT_3Q"]
-      : ["DOCTOR_LEFT_3Q", "DOCTOR_RIGHT_3Q"]
-    const main =
-      f.preset === "PORTRAIT" || (f.preset !== "SHOULDER" && n < f.frontWeight)
-        ? front
-        : angle[n % 2]
-    if (!f.enabled || f.preset === "WIDE") return [{ at: 0, shot: "TWO_SHOT", choices: [] }]
-    const hint = !patient && f.metadata && f.dynamic && line.cameraHint
-    const firstShot = hint && (f.closeup || !hint.endsWith("CLOSEUP")) ? hint : main
-    const tracks = [
-      {
-        at: 0,
-        shot: firstShot,
-        choices:
-          hint || !f.dynamic || f.preset === "PORTRAIT"
-            ? []
-            : ([angle[1 - (n % 2)], front, angle[n % 2]] as string[]),
-      },
-    ]
-    if (safe || !f.dynamic || seconds < 3.65) return tracks
-    const add = (at: number, shot: string) => {
-      const prev = tracks.at(-1)!
-      if (at - prev.at >= 1.41 && seconds - at >= 1.12 && prev.shot !== shot)
-        tracks.push({ at, shot, choices: [] })
-    }
-    if (patient) {
-      // Only leave the guest for a meaningful listening reaction.
-      if (f.listen && seconds > 4.1 && n < f.reactionRate) {
-        const key =
-          seconds > 6 ? listenKeys.find((k) => k.id === "READ_PATIENT_FILE") : listenKeys.at(-1)
-        add(
-          Math.max(1.81, (key?.at ?? seconds * 0.64) - 0.27),
-          seconds > 6 ? "DOCTOR_SIDE_MEDIUM" : shock ? "DOCTOR_LEFT_3Q" : "DOCTOR_FRONT_MEDIUM",
-        )
-        if (seconds > 7.4) add(seconds - 1.88, f.closeup ? "PATIENT_REACTION_CLOSE" : front)
-      } else if (seconds > 6.5) {
-        add(seconds * 0.54, firstShot === front ? angle[n % 2] : front)
-      }
-    } else {
-      const last = speakKeys.at(-1)
-      if (seconds >= 7.6) {
-        const turn = speakKeys.find((k) => k.at >= 2.25)
-        const hand = turn?.id || ""
-        add(
-          turn?.at ?? seconds * 0.362,
-          /POINT|CALL|TAP|FILE|WRITE/.test(hand)
-            ? "DOCTOR_SIDE_MEDIUM"
-            : main === front
-              ? angle[n % 2]
-              : front,
-        )
-      }
-      if (
-        seconds > 10.2 &&
-        n < f.reactionRate &&
-        !/POINT|CALL|FILE|DROP_PEN|CHECK_WATCH|WRITE|TAP_DESK/.test(last?.id || "")
-      )
-        add(seconds * 0.59, f.closeup ? "PATIENT_REACTION_CLOSE" : "PATIENT_FRONT_MEDIUM")
-      const hands = last && /POINT|CALL|FILE|DROP_PEN|CHECK_WATCH|WRITE|TAP_DESK/.test(last.id)
-      if (hands)
-        add(
-          Math.max(seconds * 0.57, (last?.at ?? 0) - 0.25),
-          last?.id === "POINT_AT_MONITOR" ? "DOCTOR_SIDE_MEDIUM" : "DOCTOR_LEFT_3Q",
-        )
-      else if (f.closeup && (n * 31 + 11) % 100 < f.closeRate)
-        add(seconds - Math.min(2.66, seconds * 0.425), "DOCTOR_FRONT_CLOSE")
-      else if (n < f.reactionRate)
-        add(seconds - 1.62, f.closeup ? "PATIENT_REACTION_CLOSE" : "PATIENT_FRONT_MEDIUM")
-      if (tracks.at(-1)!.shot.startsWith("PATIENT_") && seconds > 10)
-        add(seconds - 1.96, "DOCTOR_FRONT_MEDIUM")
-    }
-    return tracks
+    const who = patient ? "PATIENT_" : "DOCTOR_"
+    const front = who + "FRONT_MEDIUM"
+    if (!f.enabled || !f.dynamic || f.preset === "WIDE" || f.preset === "PORTRAIT" || safe)
+      return [{ at: 0, shot: front, choices: [] }]
+    const angles = [who + "LEFT_3Q", who + "RIGHT_3Q"]
+    const hint = !patient && f.metadata && line.cameraHint?.startsWith("DOCTOR_") && line.cameraHint
+    const close = patient ? "PATIENT_REACTION_CLOSE" : "DOCTOR_FRONT_CLOSE"
+    const shot =
+      hint && (f.closeup || !hint.includes("CLOSE"))
+        ? hint
+        : f.preset === "SHOULDER"
+          ? angles[n % 2]
+          : f.closeup && (n * 31 + 11) % 100 < f.closeRate
+            ? close
+            : n < f.frontWeight
+              ? front
+              : angles[n % 2]
+    const choices = [angles[1 - (n % 2)], front, angles[n % 2]].filter((s) => s !== shot)
+    return [{ at: 0, shot, choices }]
   }
   return {
     energy: safe ? 0.62 : energy,
     listener: safe ? "friendly" : shock ? "confused" : expression,
-    reaction: safe
-      ? "neutral"
-      : f.metadata && line.patientReaction
-        ? line.patientReaction.toLowerCase()
-        : reaction,
+    reaction:
+      safe || r >= f.reactionRate
+        ? "neutral"
+        : f.metadata && line.patientReaction
+          ? line.patientReaction.toLowerCase()
+          : reaction,
     listen: listenKeys,
     speak: speakKeys,
-    guest: camera(true, first),
-    doctor: camera(false, second),
+    guest: camera(true),
+    doctor: camera(false),
     first,
     second,
   }

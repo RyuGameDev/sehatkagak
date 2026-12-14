@@ -6,8 +6,8 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 | --- | --- |
 | Tampilan | Pagi, Senja, Petang, warna panel dan kursi, kayu meja, intensitas cahaya dan bayangan kontak. |
 | Ruang tunggu | Tampilkan 0–5 avatar dari antrean. Pilih jalur diagonal atau lurus, pembatas, gerakan latar dan suster. Perubahan urutan selama percakapan diterapkan pada pergantian pemain. |
-| Kamera | Bobot frontal memengaruhi pilihan awal dalam mode cerita. Sudut lain mengikuti aksi tangan, reaksi, pengulangan dua sudut terakhir dan instruksi akting yang valid. Pilih Uji kamera untuk menguji posisi statis. |
-| Dialog | Target kata untuk model AI, batas karakter tanggapan, kecepatan teks, jumlah baris dan batas panjang komentar serta durasi suara pasien. |
+| Kamera | Bobot frontal dan peluang close-up berlaku saat memilih sudut awal. Riwayat menyimpan dua sudut terakhir untuk tiap pembicara. Peluang ekspresi pasien mengatur akting. Kamera tetap terkunci selama ucapan. Pilih Uji kamera untuk menguji posisi statis. |
+| Dialog | Batas kata, karakter dan baris dokter, kecepatan teks, baris dan panjang komentar pasien serta durasi suara pasien. |
 | Cerita | Cepat, Seimbang, Hiburan atau Kustom. Mode Kustom membuka durasi tindakan biasa dan spesial. Masing-masing varian memiliki batas sendiri. Pengaturan ini mengubah tindakan visual. Fase bicara menunggu pemutar suara selesai. |
 | Suara | Suara dokter dan pasien, volume efek, suasana, musik, redaman, pilihan musik, impor dan pratinjau efek. |
 
@@ -17,8 +17,16 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 2. Simpan sumber terpisah di SQLite. Teks sumber hanya diperlukan oleh pengelola dan untuk perhitungan ulang. Penghapusan identitas dan komentar berjalan setiap menit untuk riwayat yang sudah berakhir lebih dari tujuh hari. Salinan cadangan yang dibuat admin terpisah dari pembersihan ini.
 3. Ukur baris dari lebar glif Nunito 820 ukuran 28 pada kanvas 720 × 1280. Tabel bawaan dihasilkan oleh Godot. Ada cadangan ruang untuk kerning dan ukuran konservatif untuk glif di luar tabel. Karakter gabungan dipotong dengan `Intl.Segmenter`. Ketersediaan bentuk emoji tetap bergantung pada fon renderer.
 4. Default baru memakai 150 grafem termasuk elipsis, empat baris dan 16 detik. Dengan pemotongan mati, teks yang melampaui ruang ditolak. Sintesis pasien dapat diulang paling banyak tiga kali dengan teks lebih pendek bila suara terlalu panjang. Jika masih melampaui batas, gunakan subtitel pasien tanpa memutar klip terpotong.
-5. AI menerima teks terakhir yang ditampilkan. Metadata `displayedComment`, `isTruncated`, `truncationReason` dan `patientLines` berada pada paket. Alasan pemotongan dapat berupa `character_limit`, `bubble_limit` atau `audio_limit`. Nama lama `originalComment` di paket Godot hanya memuat teks tampilan. Teks dokter dibagi menjadi beberapa halaman, sementara klip diputar utuh. Kecepatan kemunculan teks diestimasi dari durasi audio, panjang baris dan tanda baca.
+5. AI menerima teks terakhir yang ditampilkan. Metadata `displayedComment`, `isTruncated`, `truncationReason` dan `patientLines` berada pada paket. Alasan pemotongan dapat berupa `character_limit`, `bubble_limit` atau `audio_limit`. Nama lama `originalComment` di paket Godot hanya memuat teks tampilan. Dokter mempunyai satu balon per giliran. Server menyiapkan baris tetap dalam `doctorLines` sebelum sintesis. Teks yang sama dipakai untuk subtitle dan suara.
 6. Pengaturan yang memengaruhi isi dialog memicu persiapan ulang entri tertunda. Perubahan kamera, warna, tempo visual dan mixer dapat menggunakan kembali audio READY. Episode yang sudah tampil menuntaskan dialognya.
+
+### Dialog dan kamera
+
+- Di tab Dialog, batas awal dokter adalah 130 karakter, 18 kata dan 4 baris. Rentang pengaturan masing-masing 85–150 karakter, 10–25 kata dan 3–4 baris. Batas kata adalah maksimum. Reaksi lebih pendek tetap sah. Lebar setiap baris mengikuti tabel Nunito 820 pada 28 piksel, dengan anggaran 541 piksel dari 552 piksel yang tersedia.
+- Jawaban yang terlalu panjang memicu satu permintaan ulang, maksimal 65 karakter dan 9 kata, dalam tenggat awal. Respons yang tetap gagal diperiksa diganti dengan reaksi lokal sebelum suara dokter dibuat. Pengaturan lama yang melewati rentang baru kembali ke nilai awal. Prompt kustom tetap disimpan.
+- Di awal giliran, Godot memilih satu sudut untuk pembicara. Gestur tidak dapat memindahkan kamera. Pemutar menunggu sinyal `finished` lalu mempertahankan balon sekitar 0,14 detik untuk pasien atau 0,26 detik untuk dokter. Jika klip tidak tersedia, game memakai durasi baca. Penjaga waktu tidak menghentikan suara yang masih diputar.
+- Penyedia saat ini memberikan WAV dan durasi. Estimasi kemunculan kata dokter memakai posisi pemutaran, panjang kata dan tanda baca. Teks awal selalu terlihat dan posisi baris tidak bergerak.
+- Urutan biasa adalah pasien → dokter → hasil → cutscene. Pada `DIRECTOR_CALL`, setelah keluhan terdengar dering. Dokter mengangkat gagang dan menjawab direktur dengan satu kalimat yang disiapkan secara lokal. Ia menutup telepon sebelum menghadap pasien untuk tanggapan berikutnya. Paket READY juga menyimpan suara, sudut dan baris percakapan telepon. Pada `VIP_CALL`, lift baru terbuka setelah hasil tampil.
 
 ### Audio
 
@@ -36,16 +44,16 @@ Jalankan dari root proyek setelah penyiapan biasa. Contoh PowerShell berikut men
 $env:RS_DATA = Join-Path (Resolve-Path data) "integration-art"
 npm.cmd test
 npm.cmd run build
-node scripts/cinematic-demo.ts --prototype
-node scripts/cinematic-demo.ts --art
+node scripts/cinematic-demo.ts --hotfix
 ```
 
 Setiap rekaman mencetak lokasi `data/integration-cinema-...` sendiri. Untuk menambahkan bab MP4 dan merangkum metrik gunakan folder yang sesuai sebagai argumen kedua.
 
 ```powershell
-node scripts/phase3-report.ts data/integration-cinema-XXXXX data/phase4 proto
-node scripts/phase3-report.ts data/integration-cinema-YYYYY data/phase4 art
+node scripts/phase3-report.ts data/integration-cinema-XXXXX data/phase4-hotfix hotfix
 ```
+
+Uji `--hotfix` merekam enam konsultasi biasa dan satu panggilan VIP berlabel MockAI dan MockTTS. Uji memeriksa urutan fase, tiga rig siap pakai, seluruh sinyal akhir audio dan 15 giliran. Pada setiap frame saat berbicara, pemeriksaan di Godot mencakup posisi dan sudut pandang kamera, jumlah pergantian, keberadaan balon, susunan baris dan kemunculan kata. Penambahan bab memakai salinan stream asli pada kecepatan normal.
 
 Untuk meregenerasi tabel fon jalankan Godot dengan `--headless --path game --script res://scripts/measure_font.gd`. Pemeriksaan gambar di Windows memakai Compatibility dan `--rendering-driver opengl3_angle` pada jendela Godot dengan argumen proyek `-- --showcase --gallery`. Opsi `--seats` memeriksa avatar dan `--acting-test` memeriksa pose. Opsi `--showcase` sendiri menangkap susunan kamera.
 
@@ -53,7 +61,7 @@ Untuk meregenerasi tabel fon jalankan Godot dengan `--headless --path game --scr
 
 [Studio dengan panel anggur dan meja walnut](preview/phase4/studio.jpg) · [Pose dokter dan antrean](preview/phase4/pose.jpg)
 
-### Perbandingan dua rekaman
+### Perbandingan dua rekaman sebelum hotfix
 
 | | |
 | --- | --- |

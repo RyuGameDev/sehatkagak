@@ -1,3 +1,4 @@
+import { doctorBubble } from "../episodes/dialogue.ts"
 import { lines, shortLines } from "./lines.ts"
 import { faces, personas, cameraHints } from "../../../shared/acting.ts"
 import { metadata, shortlist, type ActingHints } from "../episodes/acting.ts"
@@ -14,7 +15,7 @@ const reply = z.strictObject({
   emotion: z.enum([...faces, "tired", "angry", "crying", "calm"]),
   action: z.enum(ids),
   variant: z.enum(variants).optional(),
-  diagnosisLabel: z.string().trim().min(2).max(48),
+  diagnosisLabel: z.string().trim().min(2).max(48).default("Catatan dokter"),
 })
 export type Reply = z.infer<typeof reply> & ActingHints
 export type Prompt = {
@@ -34,167 +35,94 @@ export function allowed(p: Prompt) {
   ].filter((a) => compatible(a, p.outcome))
 }
 export const safety: Reply = {
-  dialogue:
-    "Segera hubungi layanan darurat setempat atau minta bantuan tenaga kesehatan. Ini hanya simulasi.",
+  dialogue: "Segera hubungi layanan darurat setempat atau minta bantuan tenaga kesehatan.",
   diagnosisLabel: "Segera cari bantuan profesional.",
   emotion: "calm",
   action: "DOCTOR_FACEPALM",
 }
 export function fallback(p: Prompt): Reply {
-  const patterns: [RegExp, string, string, Reply["action"]][] = [
-    [
-      /mantan|putus|patah hati/i,
-      "Hati kamu masih langganan kenangan, padahal paketnya sudah habis.",
-      "Langganan Kenangan",
-      "BROKEN_HEART",
-    ],
-    [
-      /saldo|gaji|dompet|uang/i,
-      "Dompetmu masuk angin. Isinya angin semua!",
-      "Sindrom Tanggal Tua",
-      "DOCTOR_FACEPALM",
-    ],
-    [
-      /senin|libur/i,
-      "Kalendermu saya beri cuti. Senin jadi Minggu bagian dua!",
-      "Alergi Senin",
-      "BIG_HEAD",
-    ],
-    [/game|rank|legends/i, "Jempolmu sudah naik pangkat jadi atlet!", "Jempol Kompetitif", "XRAY"],
-    [
-      /kucing/i,
-      "Kucingmu sudah punya manajer. Kamu masih jadi staf makanan!",
-      "Demam Meong",
-      "DIRECTOR_CALL",
-    ],
-    [
-      /ongkir|belanja/i,
-      "Keranjang belanjamu perlu tempat parkir sendiri!",
-      "Keranjang Jumbo",
-      "VIP_TREATMENT",
-    ],
-    [
-      /makan|lapar|kulkas|hujan/i,
-      "Kulkasnya sedang puasa. Bahkan es batunya ikut cuti!",
-      "Drama Dapur",
-      "CLOWN_TRANSFORM",
-    ],
-    [/bangun|tidur/i, "Bantalmu tanda tangan kontrak lembur!", "Bantal Lembur", "HOSPITAL_BED"],
-  ]
-  const [, joke, label, action] =
-    patterns.find(([re]) => re.test(p.text)) ||
-    ([
-      null,
-      "Keluhan ini bikin stetoskop saya minta cuti!",
-      "Sindrom Serba Aneh",
-      "DOCTOR_FACEPALM",
-    ] as const)
-  if (p.plan?.selected) {
-    const variant = p.plan.selected,
-      story = catalogById[variant]
-    const [pattern, context] = lines[variant]
-    const style = p.cfg.game.personality
-    let answer = new RegExp(pattern, "i").test(p.text) ? context : story.cue
-    if (variant === "VACATION" && /senin/i.test(p.text))
-      answer = "Alergi Senin? Wah, sama. Suster, pasang papan cuti dulu. Hari ini kita libur!"
-    if (variant === "GAME" && /sepuluh|10/i.test(p.text))
-      answer = "Kalah sepuluh kali? Coba lihat layar ini. Stik game kamu saja kelihatan capek."
-    if (variant === "FACEPALM" && /lembur|capek/i.test(p.text))
-      answer = "Capek kerja? Sama. Kamu bisa duduk santai, jidat saya masih kebagian lembur."
-    if (p.cutJoke) {
-      const tail = p.text.replace(/…$/, "").match(/(\p{L}{2,12})$/u)?.[1]
-      const tag =
-        tail && /^[a-z]+$/i.test(tail)
-          ? "Baru sampai ‘" + tail + "’ kok sudah habis kertasnya? "
-          : "Lho, ujung ceritamu ikut terpotong. "
-      if ((tag + answer).length <= p.cfg.game.maxDialogue && permitted(tag)) answer = tag + answer
-    }
-    const prefix = {
-      FRIENDLY: "Tenang, ya. ",
-      STRICT: "Dengar dulu. ",
-      SARCASTIC: "Hebat juga. ",
-      EXHAUSTED: "Aduh, belum ngopi. ",
-      CHAOTIC: "Waduh! ",
-      NORMAL_BIMO: "",
-      CUSTOM: "",
-    }[style]
-    if (answer.length + prefix.length <= p.cfg.game.maxDialogue) answer = prefix + answer
-    if (answer.length > p.cfg.game.maxDialogue) answer = shortLines[variant]
+  const variant = p.plan?.selected
+  if (!variant)
     return {
-      dialogue: answer,
-      diagnosisLabel: story.label,
-      action: story.action,
-      variant,
-      emotion:
-        style === "NORMAL_BIMO"
-          ? /UFO|VAN|RUNAWAY|WALLET|JAM/.test(variant)
-            ? "shocked"
-            : /HEART|CLOUD|DRIZZLE/.test(variant)
-              ? "friendly"
-              : /SHIFT|VACATION|PALM/.test(variant)
-                ? "exhausted"
-                : "amused"
-          : personas[style][4],
+      dialogue: "Waduh, sebentar. Saya catat dulu, ya.",
+      diagnosisLabel: "Catatan dokter",
+      action: allowed(p)[0] || "DOCTOR_FACEPALM",
+      emotion: "confused",
     }
+  const story = catalogById[variant],
+    style = p.cfg.game.personality
+  const [pattern, context] = lines[variant]
+  let answer = new RegExp(pattern, "i").test(p.text) ? context : shortLines[variant]
+  if (variant === "WALLET" && !/balik/i.test(p.text) && /ribu|5000/i.test(p.text))
+    answer = "Waduh, parkirnya udah bayar belum? Coba sini dompetnya."
+  if (variant === "VACATION" && /senin/i.test(p.text))
+    answer = "Sama, saya juga. Besok aja kita masuknya, ya?"
+  if (variant === "FACEPALM" && /lembur|capek/i.test(p.text))
+    answer = "Saya juga capek. Itu yang antre masih sampai mana, sih?"
+  if (p.cutJoke && story.action !== "DIRECTOR_CALL") {
+    const tail = p.text.match(/\b([a-z]{2,9})…$/i)?.[1]
+    const cut = tail
+      ? "Lho, habis “" + tail + "” kok kosong? Saya lagi serius nyimak."
+      : "Lho, udah habis? Padahal saya baru mau nyatet."
+    if (permitted(cut)) answer = cut
+    if (/pinjam tangga/i.test(p.text))
+      answer = "Sebentar, tangganya udah dibalikin belum? Saya jadi penasaran."
   }
-  const end = {
-    SEMBUH: "Stempel beres, boleh pulang!",
-    RAWAT_INAP: "Kamar VIP rebahan sudah siap!",
-    DIRUJUK: "Saya rujuk ke poli absurd!",
-  }[p.outcome]
-  const opts = allowed(p)
-  const opening =
-    joke.length + end.length + 1 <= p.cfg.game.maxDialogue ? joke : "Stetoskop saya ikut bingung!"
   return {
-    dialogue: opening + " " + end,
-    diagnosisLabel: label,
-    action: opts.includes(action) ? action : opts[0] || "DOCTOR_FACEPALM",
-    emotion: "amused",
+    dialogue: doctorBubble(answer, p.cfg) ? answer : shortLines[variant],
+    diagnosisLabel: story.label,
+    action: story.action,
+    variant,
+    emotion:
+      style !== "NORMAL_BIMO"
+        ? personas[style][4]
+        : /UFO|VAN|RUNAWAY|WALLET|JAM/.test(variant)
+          ? "shocked"
+          : /HEART|CLOUD|DRIZZLE/.test(variant)
+            ? "friendly"
+            : /SHIFT|VACATION|PALM/.test(variant)
+              ? "exhausted"
+              : "amused",
   }
 }
+
+// A phone call is a separate conversation. The generated reply is addressed
+// to the patient and is never split to populate this beat.
+export function directorLine(id?: Variant) {
+  if (id === "VIP_CALL") return "Halo, Pak? Oh, ini keponakan Bapak? Iya, siap, Pak."
+  if (id === "HOTLINE") return "Iya, Pak Direktur. Orangnya di sini. Ada pesan, Pak?"
+}
+
 export class MockAIProvider implements AIProvider {
   async generate(p: Prompt, s: AbortSignal) {
     s.throwIfAborted()
     return fallback(p)
   }
 }
-function matchesCue(text: string, id: Variant) {
-  const story = catalogById[id]
-  const cues: Partial<Record<Reply["action"], RegExp>> = {
-    NORMAL_MEDICINE: /vitamin|botol/i,
-    GIANT_INJECTION: /suntik|jumbo|lari/i,
-    XRAY: /layar|rontgen|pindai/i,
-    CLOWN_TRANSFORM: /badut|sirkus|tirai/i,
-    BIG_HEAD: /pintu|kepala|cermin/i,
-    BROKEN_HEART: /payung|hujan|awan|galau/i,
-    HOSPITAL_BED: /kamar|ranjang|rebah|bantal/i,
-    DOCTOR_FACEPALM: /jidat|berkas|tepok|pusing|formulir/i,
-    DIRECTOR_CALL: /telepon|direktur|bos/i,
-    VIP_TREATMENT: /vip|emas|karpet|lift/i,
-    AMBULANCE: id === "UFO" ? /planet|ufo|galaksi/i : /ambulans/i,
-    DOCTOR_GIVE_UP: /menyerah|cuti|gantikan|shift/i,
-  }
-  const details: Partial<Record<Variant, RegExp>> = {
-    BED_RUNAWAY: /rem|kejar|ngebut|kencang|meluncur/i,
-    BED_SLEEP: /tidur|mimpi|bantal|nyenyak/i,
-    VIP_CALL: /lift|vip|karpet/i,
-    GAME: /gim|game|stik|level|rank/i,
-    CHICKEN: /ayam|kukuruyuk/i,
-    WALLET: /dompet|saldo|uang/i,
-    HEART: /hati|mantan/i,
-    MINI_VAN: /mini|kecil|menyusut/i,
-    CLOUD_SHELTER: /payung|neduh|berteduh/i,
-    PAPER_STORM: /kertas|berkas|formulir/i,
-    PAPER_TRAIL: /berkas|panjang|kertas|dokumen/i,
-    SHIFT_SWAP: /ganti|tukar|shift/i,
-    VACATION: /cuti|libur/i,
-    PLAZA_DANCE: /joget|disko|tari/i,
-    VICTORY_POSE: /pose|juara|kemenangan/i,
-  }
-  return !!cues[story.action]?.test(text) && (details[id]?.test(text) ?? true)
+class DialogueOverflow extends InputError {}
+
+// A reaction needs no prop keywords. Reject contradictory promises and
+// explicit visual punchlines while retaining the server-selected action.
+function incompatible(text: string, id: Variant) {
+  const action = catalogById[id].action
+  const promises: [RegExp, Reply["action"]][] = [
+    [/ambulans|ambulan\b/i, "AMBULANCE"],
+    [/rontgen|sinar x/i, "XRAY"],
+    [/suntik/i, "GIANT_INJECTION"],
+    [/ranjang|kamar (?:rawat|rebahan)/i, "HOSPITAL_BED"],
+    [/vitamin/i, "NORMAL_MEDICINE"],
+  ]
+  return (
+    promises.some(([re, expected]) => re.test(text) && expected !== action) ||
+    /remnya|rem blong|ranjang (?:kabur|meluncur)|ambulans mini|kursi emas|lift vip|jadi badut|nyangkut di pintu|\bufo\b/i.test(
+      text,
+    )
+  )
 }
 export function validate(json: string, p: Prompt): Reply {
   const { gestures, patientReaction, cameraHint, ...base } = JSON.parse(json)
+  if (typeof base.dialogue === "string" && !doctorBubble(base.dialogue.trim(), p.cfg))
+    throw new DialogueOverflow("Dialog melebihi kapasitas satu balon")
   const result = reply.parse(base)
   const hints = metadata.safeParse({ gestures, patientReaction, cameraHint })
   if (
@@ -208,13 +136,12 @@ export function validate(json: string, p: Prompt): Reply {
   }
   const text = result.dialogue + " " + result.diagnosisLabel
   if (
-    result.dialogue.length > p.cfg.game.maxDialogue ||
     !allowed(p).includes(result.action) ||
     (p.plan?.selected && result.variant !== p.plan.selected) ||
     (result.variant &&
       (catalogById[result.variant].action !== result.action ||
         !(p.plan?.allowed ?? eligible(p.cfg, p)).includes(result.variant))) ||
-    (result.variant && !matchesCue(result.dialogue, result.variant)) ||
+    (result.variant && incompatible(result.dialogue, result.variant)) ||
     !permitted(text) ||
     /\b(properti|action|animation|cutscene|variant|backend|scene|gestur|json)\b|[{}<>\[\]]/i.test(
       result.dialogue,
@@ -247,22 +174,26 @@ export class OllamaCloudProvider implements AIProvider {
           (p.cutJoke
             ? ". Boleh buat lelucon ringan tentang kata yang terputus. Jangan menyimpulkan kelanjutan yang hilang. "
             : ". ") +
-          "Biasanya sekitar " +
-          Math.min(15, ai.words) +
-          "–" +
+          "Maksimal " +
           ai.words +
-          " kata, ikuti kebutuhan cerita. Gunakan konteks ini, jangan menyalin contohnya. " +
+          " kata dan " +
+          p.cfg.cinematic.doctorLines +
+          " baris, tanpa baris baru. Satu tanggapan saja, boleh lebih singkat. Jangan sebut kejutan visual atau nama tindakan. " +
+          (p.plan?.selected === "VIP_CALL"
+            ? "Kamu baru menutup telepon direktur. Pasien ini keponakannya. Tanggapi pasien sekarang, jangan ulangi telepon. "
+            : p.plan?.selected === "HOTLINE"
+              ? "Kamu baru menutup telepon direktur. Sampaikan pesannya langsung kepada pasien. "
+              : "") +
           (p.plan?.selected
             ? JSON.stringify({
                 action: catalogById[p.plan.selected].action,
                 variant: p.plan.selected,
-                acuan: catalogById[p.plan.selected].cue,
               })
             : allowed(p).slice(0, 4).join(", ")) +
-          ". Wajib isi dialogue, diagnosisLabel pendek (judul visual saja), action, variant dan emotion dari " +
+          ". diagnosisLabel opsional (judul pendek). Wajib isi dialogue, action, variant dan emotion dari " +
           faces.join(", ") +
           (p.cfg.cinematic.metadata
-            ? ". Opsional gestures (maksimal 4 objek {id,at,intensity}, at dan intensity 0–1) dari " +
+            ? ". Opsional gestures (maksimal 2 objek {id,at,intensity}, at dan intensity 0–1) dari " +
               shortlist(p.cfg, p.plan?.selected).join(", ") +
               ", patientReaction dari emotion huruf kapital, cameraHint dari " +
               cameraHints.join(", ")
@@ -279,15 +210,38 @@ export class OllamaCloudProvider implements AIProvider {
           options: { temperature: ai.temperature },
           ...(ai.effort === "off" ? {} : { think: ai.effort }),
         }
-    const body = await request(
-      url + (this.openai ? "/chat/completions" : "/api/chat"),
-      p.secrets.aiKey,
-      signal,
-      { model: ai.model, messages, stream: false, ...params },
-      256000,
-    )
-    const result = JSON.parse(body.toString())
-    return validate(this.openai ? result.choices[0].message.content : result.message.content, p)
+    const ask = async (limits = p) => {
+      const body = await request(
+        url + (this.openai ? "/chat/completions" : "/api/chat"),
+        p.secrets.aiKey,
+        signal,
+        { model: ai.model, messages, stream: false, ...params },
+        256000,
+      )
+      const result = JSON.parse(body.toString())
+      return validate(
+        this.openai ? result.choices[0].message.content : result.message.content,
+        limits,
+      )
+    }
+    try {
+      return await ask()
+    } catch (error) {
+      if (!(error instanceof DialogueOverflow)) throw error
+      signal.throwIfAborted()
+      messages[0].content +=
+        "\nRespons terlalu panjang. Buat ulang satu reaksi singkat, maksimal 65 karakter dan " +
+        Math.min(9, ai.words) +
+        " kata. Tetap gunakan JSON yang sama."
+      return ask({
+        ...p,
+        cfg: {
+          ...p.cfg,
+          ai: { ...ai, words: Math.min(9, ai.words) },
+          game: { ...game, maxDialogue: 65 },
+        },
+      })
+    }
   }
 }
 export class GenericOpenAICompatibleProvider extends OllamaCloudProvider {

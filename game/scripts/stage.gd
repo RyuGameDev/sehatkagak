@@ -60,7 +60,7 @@ func shows_cast():
 	room.crowd.commit()
 
 func switch(next):
-	if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","TREATMENT","IDLE","WAITING_FOR_READY_EPISODE"]:acting.reset()
+	if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","RESULT","TREATMENT","PHONE_RING","PHONE_DOWN","IDLE","WAITING_FOR_READY_EPISODE"]:acting.reset()
 	room.patient.acting.cue("",0)
 	room.patient.tilt=0
 	room.patient.strengths=[0.0,0.0] if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","TREATMENT"] else room.patient.strengths
@@ -70,7 +70,6 @@ func switch(next):
 	timer=0.0
 	var c=room.config
 	var cinematic=c.get("enabled",true)
-	var preset=c.get("preset","STORY")
 	var close=c.get("closeup",true)
 	var shot=""
 	var cut=false
@@ -89,9 +88,6 @@ func switch(next):
 		"PATIENT_TALKING","DOCTOR_TALKING":
 			var who=state=="PATIENT_TALKING"
 			var focus="PATIENT" if who else "DOCTOR"
-			var shoulder=preset=="SHOULDER" or (preset=="STORY" and int(ep.id)%3==(1 if who else 2))
-			shot="OVER_SHOULDER_"+("DOCTOR" if who else "PATIENT") if shoulder else focus+("_CLOSEUP" if close and (int(ep.id)%2==0)==who else "_MEDIUM")
-			if !cinematic or preset=="WIDE":shot="ROOM_WIDE"
 			if who:
 				room.entry(1.0)
 			else:
@@ -100,12 +96,20 @@ func switch(next):
 				room.doctor.lean=0
 				room.doctor.strengths=[0.0,0.0]
 			var tracks=ep.get("acting",{}).get("guest" if who else "doctor",[])
-			if !tracks.is_empty():
-				room.camera.dialogue(tracks[0].shot,tracks[0].get("choices",[]))
-				acting.shot=0
-				shot=""
+			var plan=tracks[0] if !tracks.is_empty() else {}
+			if ep.get("onPhone",false):plan=ep.call
+			if testing:room.camera.go(focus+"_FRONT_MEDIUM",true)
+			else:room.camera.lock_speaker(focus,plan)
 			room.patient.speaking=who
 			room.doctor.speaking=!who
+		"PHONE_RING":
+			shot="PHONE_INSERT"
+			cut=true
+		"RESULT":
+			shot="PATIENT_REACTION_CLOSE" if close and cinematic else "PATIENT_FRONT_MEDIUM"
+			cut=true
+			room.patient.mood=ep.get("acting",{}).get("reaction","neutral")
+			room.patient.tilt=0
 	if !cinematic and shot!="":shot="ROOM_WIDE"
 	if shot!="" and (camera_id!=shot or cut):room.camera.go(shot,cut)
 	hud.set_state(next,ep)
@@ -115,19 +119,18 @@ func pose(delta):
 	if state=="PATIENT_ENTER":
 		room.entry(clampf(timer/ep.entry,0,1))
 		if timer>=ep.entry*.564 and timer-delta<ep.entry*.564:sound("chair")
-	if state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
+	if state=="PHONE_RING":
+		acting.handset(smoothstep(.96,1.46,timer),sin(39*timer) if timer<.85 else 0.0,smoothstep(.60,.94,timer))
+	elif state=="PHONE_DOWN":
+		acting.handset(1.0-smoothstep(.015,.46,timer),0,1.0-smoothstep(.46,.68,timer))
+	elif state=="DOCTOR_TALKING" and ep.get("onPhone",false):
+		acting.handset(1.0,0.0)
+	elif state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
 		acting.play(delta,audio_time if audio_time>0 else timer,state=="PATIENT_TALKING")
 	elif state=="IDLE":acting.idle(elapsed)
 	room.tick(delta)
 	if state=="RESULT":
 		hud.stamp=timer/maxf(.01,ep.get("result",.71))
-		if ep.get("variant","") in ["VAN","MINI_VAN"] and room.camera.shot=="AMBULANCE_DEPARTURE":
-			var u=clampf(hud.stamp,0,1)
-			var a=room.nurse
-			a.look=.361-.38*smoothstep(.344,.979,u)
-			a.tilt=.085*sin(u*PI)
-			a.reach(1,a.to_global(Vector3(.817+.133*sin(u*13),1.855+.099*sin(u*12),.271)),1.0-smoothstep(.57,.968,u))
-			room.camera.track(1.833-.347*smoothstep(.0,1.0,u),0,.135*u)
 		hud.queue_redraw()
 
 func snap(path):

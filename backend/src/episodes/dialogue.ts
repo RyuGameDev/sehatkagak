@@ -81,19 +81,18 @@ export function comment(raw: string, c: Config, audioLimit?: number) {
   }
 }
 
-export function speechPages(text: string) {
-  // Keep short phrases together and allocate additional time to punctuation.
-  const all = lines(text),
-    pages: Array<{ rows: string[]; weight: number }> = []
-  for (let i = 0; i < all.length;) {
-    const size = all.length - i === 4 ? 2 : Math.min(3, all.length - i)
-    const rows = all.slice(i, i + size)
-    const weight = rows.reduce(
-      (n, line) => n + clusters(line).length + (line.match(/[.,!?]/g)?.length || 0) * 4,
-      0,
-    )
-    pages.push({ rows, weight })
-    i += size
-  }
-  return pages
+// No truncation for a doctor's line. Reject the whole turn before synthesis.
+// An unbroken token wider than the panel would split a word during reveal.
+export function doctorBubble(text: string, c: Config) {
+  if (
+    !text ||
+    text.length > c.game.maxDialogue ||
+    /[\r\n\t]| {2}|\b[12]\s*\/\s*2\b|next page/i.test(text)
+  )
+    return
+  const words = text.split(" ")
+  if (words.length > c.ai.words || words.some((word) => pixels(word) > table.pixels)) return
+  const rows = lines(text)
+  if (rows.length > c.cinematic.doctorLines || rows.join(" ") !== text) return
+  return rows
 }

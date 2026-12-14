@@ -108,6 +108,8 @@ export const phases: any = {
   IDLE: "Menunggu pasien",
   PATIENT_ENTER: "Pasien masuk",
   PATIENT_TALKING: "Pasien berbicara",
+  PHONE_RING: "Telepon direktur",
+  PHONE_DOWN: "Menutup telepon",
   DOCTOR_TALKING: "Dokter berbicara",
   TREATMENT: "Tindakan",
   RESULT: "Hasil",
@@ -240,7 +242,9 @@ export function Home(props: Props) {
             {["SEMBUH", "RAWAT_INAP", "DIRUJUK"].map((k) => (
               <i
                 key={k}
-                style={{ width: (s[k] / Math.max(1, s.SEMBUH + s.RAWAT_INAP + s.DIRUJUK)) * 100 + "%" }}
+                style={{
+                  width: (s[k] / Math.max(1, s.SEMBUH + s.RAWAT_INAP + s.DIRUJUK)) * 100 + "%",
+                }}
               />
             ))}
           </div>
@@ -374,7 +378,9 @@ function Simulation({ s, call }: Props) {
           Restart worker
         </button>
       </div>
-      <p>Gangguan berlaku pada persiapan baru. Uji adegan menambahkan pasien demo di urutan pertama.</p>
+      <p>
+        Gangguan berlaku pada persiapan baru. Uji adegan menambahkan pasien demo di urutan pertama.
+      </p>
       <div className="tools">
         {ids.map((key) => (
           <button key={key} onClick={() => call("action", { action: key }, "Adegan masuk antrean")}>
@@ -499,7 +505,9 @@ export function Logs({ s, call }: Props) {
   const rows = logs.filter((l) => !filter || l.category === filter)
   function download() {
     const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }))
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }),
+    )
     a.download = "studio-log.json"
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)

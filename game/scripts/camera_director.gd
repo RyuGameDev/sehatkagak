@@ -62,28 +62,36 @@ var offset=Vector3.ZERO
 var zoom=0.0
 var shake=0.0
 var changes=0
-var history=[]
+var history={"PATIENT":[],"DOCTOR":[]}
+var locked_shot=""
 
 func setup_axis(id):
 	if id.begins_with("DOCTOR_") or id=="OVER_SHOULDER_PATIENT":return 1
 	if id.begins_with("PATIENT_") and id!="PATIENT_EXIT_CLOSEUP" or id=="OVER_SHOULDER_DOCTOR":return 2
 	return 0
 
-func dialogue(id,choices):
-	if !config.get("repeatShots",true) or !config.get("dynamic",true) or choices.is_empty():
-		go(id)
-		return
-	if history.has(id):
-		for option in choices:
-			if !history.has(option) and setup_axis(option)==setup_axis(id):
+# The episode state machine calls this exactly once, before starting the WAV.
+func lock_speaker(who,plan):
+	if locked_shot!="":return
+	var id=plan.get("shot","")
+	var prefix=who+"_"
+	if !SHOTS.has(id) or !id.begins_with(prefix):id=prefix+"FRONT_MEDIUM"
+	var recent=history[who]
+	if config.get("repeatShots",true) and config.get("dynamic",true) and recent.has(id):
+		for option in plan.get("choices",[]):
+			if SHOTS.has(option) and option.begins_with(prefix) and !recent.has(option):
 				id=option
 				break
-	history.push_front(id)
-	if history.size()>2:history.pop_back()
-	if id!=shot:go(id)
+	recent.push_front(id)
+	if recent.size()>2:recent.pop_back()
+	go(id,true)
+	locked_shot=id
+
+func release_speaker():
+	locked_shot=""
 
 func go(id,cut=false):
-	if !SHOTS.has(id):return
+	if locked_shot!="" or !SHOTS.has(id):return
 	var choice=SHOTS[id]
 	var axis=setup_axis(id)
 	# Bits 1 and 2 belong to the foreground chair and its actor. Bit 3 is the desk monitor.
@@ -117,6 +125,7 @@ func interpolate(t):
 	apply_motion()
 
 func track(x,z=0.0,dolly=0.0,impact=0.0):
+	if locked_shot!="":return
 	offset=Vector3(x,0,z)
 	zoom=dolly
 	shake=impact

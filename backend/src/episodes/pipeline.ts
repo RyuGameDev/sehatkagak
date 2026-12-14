@@ -1,4 +1,4 @@
-import { comment, clusters, speechPages } from "./dialogue.ts"
+import { comment, clusters, doctorBubble } from "./dialogue.ts"
 import { actingPlan } from "./acting.ts"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
@@ -10,7 +10,14 @@ import type { Config } from "../../../config/settings.ts"
 import { Queue, pending, type Patient } from "../queue/queue.ts"
 import { Pool, Breaker, type Secrets } from "./jobs.ts"
 import { AudioCache, type Voice, type Clip } from "../tts/providers.ts"
-import { resolveAI, MockAIProvider, fallback, safety, type Reply } from "../ai/providers.ts"
+import {
+  resolveAI,
+  MockAIProvider,
+  directorLine,
+  fallback,
+  safety,
+  type Reply,
+} from "../ai/providers.ts"
 import { InputError } from "../moderation/index.ts"
 export class Pipeline {
   q: Queue
@@ -34,7 +41,12 @@ export class Pipeline {
     this.ttsJobs = new Pool(q.s.cfg.tts.concurrency)
     for (const row of q.s.all("SELECT id,bundle FROM patients WHERE status='READY'")) {
       const b = JSON.parse(row.bundle)
-      if (!b.visualId || !b.displayedComment || [b.a, b.b].some((c) => c && !this.exists(c)))
+      if (
+        !b.visualId ||
+        !b.doctorLines ||
+        !b.displayedComment ||
+        [b.a, b.b, b.call?.audio].some((c) => c && !this.exists(c))
+      )
         q.s.run("UPDATE patients SET status='WAITING',bundle=NULL WHERE id=?", row.id)
     }
   }
@@ -53,7 +65,7 @@ export class Pipeline {
     preview = false,
     choice?: Plan,
     cut = false,
-  ): Promise<Reply> {
+  ): Promise<Reply & { mockAI?: boolean }> {
     const input = {
       cutJoke: cut && Math.random() * 100 < c.cinematic.cutJoke,
       text,
@@ -62,7 +74,7 @@ export class Pipeline {
       secrets: this.k,
       plan: choice ?? plan(c, { text, outcome }, { used: {} }),
     }
-    if (!input.plan.selected) return fallback(input)
+    if (!input.plan.selected) return { ...fallback(input), mockAI: true }
     return this.aiJobs.add(id, signal, async () => {
       try {
         const response = await this.ai.run(signal, c.ai.timeout, async (s) => {
@@ -81,7 +93,7 @@ export class Pipeline {
         signal.throwIfAborted()
         this.q.s.log("Error", "AI fallback #" + id)
         if (preview) throw new InputError("AI gagal atau JSON ditolak")
-        return fallback(input)
+        return { ...fallback(input), mockAI: true }
       }
     })
   }
@@ -172,9 +184,22 @@ export class Pipeline {
         "UPDATE patients SET reason='Menunggu audio dokter' WHERE id=? AND status='PREPARING'",
         p.id,
       )
+      const doctorLines = doctorBubble(reply.dialogue, c)
+      const phone = directorLine(reply.variant)
+      const callRows = phone && doctorBubble(phone, c)
+      if (!doctorLines || (phone && !callRows)) throw new InputError("Dialog tidak muat")
+      const call = phone
+        ? {
+            dialogue: phone,
+            doctorLines: callRows,
+            shot: "DOCTOR_LEFT_3Q",
+            choices: ["DOCTOR_FRONT_MEDIUM"],
+            audio: await this.say(p.id, phone, c.tts.doctor, signal, c),
+          }
+        : undefined
       const b = await this.say(p.id, reply.dialogue, c.tts.doctor, signal, c)
       signal.throwIfAborted()
-      if ([a, b].some((clip) => clip && !this.exists(clip))) {
+      if ([a, b, call?.audio].some((clip) => clip && !this.exists(clip))) {
         s.run(
           "UPDATE patients SET status='WAITING', reason='Memulihkan WAV' WHERE id=? AND status='PREPARING'",
           p.id,
@@ -183,14 +208,16 @@ export class Pipeline {
       }
       const bundle = {
         ...visible,
-        doctorPages: speechPages(reply.dialogue),
+        doctorLines,
+        call,
+        mockAI: !p.safe && resolveAI(c, this.k) instanceof MockAIProvider,
         acting: actingPlan(c, text, reply, a, b, !!p.safe),
         ...reply,
         action: reply.variant ? reply.action : "NONE",
         variant: reply.variant || "",
         ...timeline(c, reply.variant),
         visualId: [p.episodeId, reply.variant || "NONE", c.cinematic.variety].join("/"),
-        subtitles: [text, reply.dialogue],
+        subtitles: [text, ...(phone ? [phone] : []), reply.dialogue],
         id: p.id,
         episodeId: p.episodeId,
         username: p.username,
@@ -204,7 +231,7 @@ export class Pipeline {
       s.run(
         "UPDATE patients SET status='READY',bundle=?,reason=? WHERE id=? AND status='PREPARING'",
         JSON.stringify(bundle),
-        a && b ? "Audio siap" : "Subtitle tanpa audio",
+        a && b && (!call || call.audio) ? "Audio siap" : "Subtitle tanpa audio",
         p.id,
       )
     } catch {
@@ -338,6 +365,7 @@ export class Pipeline {
           old.game.maxComment,
           old.cinematic.truncation,
           old.cinematic.bubbleLines,
+          old.cinematic.doctorLines,
           old.cinematic.patientSeconds,
           old.cinematic.cutJoke,
           old.game.actions,
@@ -367,6 +395,7 @@ export class Pipeline {
           c.game.maxComment,
           c.cinematic.truncation,
           c.cinematic.bubbleLines,
+          c.cinematic.doctorLines,
           c.cinematic.patientSeconds,
           c.cinematic.cutJoke,
           c.game.actions,
@@ -405,7 +434,7 @@ export class Pipeline {
       "SELECT bundle FROM patients WHERE status IN ('READY','PLAYING')",
     )) {
       const b = JSON.parse(r.bundle)
-      for (const clip of [b.a, b.b]) if (clip) pins.add(clip.key)
+      for (const clip of [b.a, b.b, b.call?.audio]) if (clip) pins.add(clip.key)
     }
     await this.audio.clean(this.q.s.cfg, pins, all)
   }

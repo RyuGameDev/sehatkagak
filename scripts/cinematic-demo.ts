@@ -4,11 +4,13 @@ import { spawn, execFileSync } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import assert from "node:assert/strict"
 import { cast, count } from "./phase4-cast.ts"
-const mode = process.argv.includes("--prototype")
-  ? "proto"
-  : process.argv.includes("--art")
-    ? "art"
-    : "phase3"
+const mode = process.argv.includes("--hotfix")
+  ? "hotfix"
+  : process.argv.includes("--prototype")
+    ? "proto"
+    : process.argv.includes("--art")
+      ? "art"
+      : "phase3"
 const all = cast(mode)
 const acting = mode !== "phase3" || process.argv.includes("--acting")
 const dir = mkdtempSync(resolve("data/integration-cinema-"))
@@ -66,10 +68,10 @@ if (acting) {
 }
 if (mode !== "phase3") {
   Object.assign(db.cfg.cinematic, {
-    pacing: "ENTERTAINMENT",
+    pacing: mode === "hotfix" ? "BALANCED" : "ENTERTAINMENT",
     cutJoke: 100,
     crowd: 5,
-    closeRate: 64,
+    closeRate: mode === "hotfix" ? 21 : 64,
     frontWeight: 45,
     rare: 35,
   })
@@ -206,8 +208,42 @@ try {
   const log = readFileSync(join(dir, "game.log"), "utf8")
   const audio = Array.from(log.matchAll(/RS_AUDIO (\w+) ([\d.]+)/g))
   const spoken = Array.from(log.matchAll(/RS_SPOKEN (\w+) ([\d.]+) (\w+)/g))
-  assert.ok(spoken.length >= 2 * timeout)
-  for (let i = 0; i < 2 * timeout; i++) {
+  const expected =
+    timeout * 2 +
+    fixtures.slice(0, timeout).filter(([v]) => catalogById[v].action === "DIRECTOR_CALL").length
+  assert.ok(spoken.length >= expected)
+  if (mode === "hotfix") {
+    const locks = Array.from(log.matchAll(/RS_LOCK_PASS (\w+) (\w+) (\d+) (\w+) ([\d.]+)/g))
+    assert.equal(locks.length, expected)
+    const cuts = readFileSync(join(dir, "cuts.jsonl"), "utf8")
+      .trim()
+      .split(/\r?\n/)
+      .map((row) => JSON.parse(row))
+    const turns = cuts.filter((row) => row.phase.endsWith("_TALKING"))
+    assert.equal(turns.length, expected)
+    for (const [i, lock] of locks.entries()) {
+      assert.equal(lock[1], spoken[i][1])
+      assert.equal(lock[2], turns[i].shot)
+      assert.ok(lock[2].startsWith(lock[1].split("_")[0] + "_"))
+      assert.ok(+lock[3] > 1 && lock[4] === "true" && +lock[5] >= 0.14)
+    }
+    for (let id = 1; id <= timeout; id++) {
+      const phases = cuts.filter((row) => row.id === id).map((row) => row.phase)
+      const phone = catalogById[fixtures[id - 1][0]].action === "DIRECTOR_CALL"
+      assert.deepEqual(phases, [
+        "PATIENT_ENTER",
+        "PATIENT_TALKING",
+        ...(phone ? ["PHONE_RING", "DOCTOR_TALKING", "PHONE_DOWN"] : []),
+        "DOCTOR_TALKING",
+        "RESULT",
+        "TREATMENT",
+        "PATIENT_EXIT",
+        "NEXT_PATIENT",
+        "done",
+      ])
+    }
+  }
+  for (let i = 0; i < expected; i++) {
     assert.equal(spoken[i][1], audio[i][1])
     assert.equal(spoken[i][3], "true")
     assert.ok(Number(spoken[i][2]) + 0.08 >= Number(audio[i][2]))
@@ -217,7 +253,7 @@ try {
     Number(m[2]),
   ]).slice(1)
   const summary = {
-    voices: spoken.slice(0, timeout * 2).map((v, i) => ({
+    voices: spoken.slice(0, expected).map((v, i) => ({
       speaker: v[1],
       duration: +audio[i][2],
       phase: +v[2],

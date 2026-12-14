@@ -83,18 +83,21 @@ test("doctor dialogue cannot select another shot, even with the same outcome", (
     cfg,
     outcome: "RAWAT_INAP" as const,
     secrets,
-    plan: { selected: "BED_RUNAWAY" as const, allowed: ["BED_PUSH" as const, "BED_RUNAWAY" as const] },
+    plan: {
+      selected: "BED_RUNAWAY" as const,
+      allowed: ["BED_PUSH" as const, "BED_RUNAWAY" as const],
+    },
   }
   const result = fallback(input)
   assert.equal(result.variant, "BED_RUNAWAY")
-  assert.match(result.dialogue, /remnya/)
+  assert.doesNotMatch(result.dialogue, /remnya|meluncur/)
   assert.deepEqual(validate(JSON.stringify(result), input), result)
   for (const item of [
     { variant: "BED_PUSH" },
     { action: "XRAY" },
     { variant: undefined },
     { dialogue: "Ambulans mini sudah tiba." },
-    { dialogue: "Kamar rebahan sudah siap." },
+    { dialogue: "Wah, ranjangnya meluncur. Remnya mana?" },
   ])
     assert.throws(() => validate(JSON.stringify({ ...result, ...item }), input))
 })
@@ -126,7 +129,7 @@ test("a gift rebuilds a READY story without interrupting PLAYING or changing the
     assert.equal(b.scene, "VIPEntrance")
     assert.equal(b.action, "VIP_TREATMENT")
     assert.deepEqual(b.subtitles, [next.originalComment, b.dialogue])
-    assert.match(b.dialogue, /lift VIP/)
+    assert.doesNotMatch(b.dialogue, /lift VIP|kursi emas/i)
     assert.equal(q.list(1)[0].id, 3)
     assert.ok(q.done(live.episodeId))
     assert.equal(q.play()?.id, 3)

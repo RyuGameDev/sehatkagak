@@ -44,6 +44,10 @@ var voice=AudioStreamPlayer.new()
 var mixer=Sound.new()
 var clip
 var finished=false
+var holding=false
+var hold_time=0.0
+var lock_frame={}
+var pickup=false
 var subtitle_timeout=0.0
 var idle_audio
 var idle_interval=0
@@ -132,7 +136,11 @@ func change(next):
 		talk(ep.a,room.patient,ep.get("displayedComment",ep.originalComment))
 	if state=="DOCTOR_TALKING":
 		room.doctor.mood={"amused":"friendly","tired":"shocked","laughing":"friendly"}.get(ep.emotion,ep.emotion)
-		talk(ep.b,room.doctor,ep.dialogue)
+		if ep.get("onPhone",false):talk(ep.call.audio,room.doctor,ep.call.dialogue)
+		else:talk(ep.b,room.doctor,ep.dialogue)
+	if state=="PHONE_RING":
+		pickup=false
+		sound("PHONE_RING")
 	if state=="TREATMENT" and fx:
 		story_done=false
 		fx.begin(ep.action,ep.get("event"),max_people)
@@ -152,6 +160,14 @@ func talk(audio,actor,text):
 	clip=audio
 	speaker=actor
 	finished=false
+	holding=false
+	hold_time=0.0
+	if profile and state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
+		lock_frame={"shot":camera_id,"changes":room.camera.changes,"pose":room.camera.transform,"fov":room.camera.fov,"words":0,"frames":0,"rows":hud.rows.duplicate()}
+		if state=="DOCTOR_TALKING" and " ".join(hud.rows)!=text:push_error("TTS and dialogue differ")
+		for row in hud.rows:
+			if hud.P.font(820).get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,28).x>552:
+				push_error("Bubble exceeds portrait width")
 	subtitle_timeout=clamp(text.length()/14.0,1.7,39.0)
 	if audio and audio.key.length()==64 and audio.key.is_valid_hex_number(false):
 		var path=folder.path_join("audio").path_join(audio.key+".wav")
@@ -167,6 +183,49 @@ func talk(audio,actor,text):
 				return
 	actor.speaking=false
 	clip=null
+
+func check_speaker():
+	var cam=room.camera
+	var prefix="PATIENT_" if state=="PATIENT_TALKING" else "DOCTOR_"
+	if cam.changes!=lock_frame.changes or cam.shot!=lock_frame.shot or cam.locked_shot!=cam.shot or !cam.shot.begins_with(prefix) or cam.transform!=lock_frame.pose or cam.fov!=lock_frame.fov:
+		push_error("Speaker camera changed during speech")
+	if !hud.visible or hud.state!=state or hud.rows.is_empty() or hud.rows!=lock_frame.rows or hud.words_visible<lock_frame.words:
+		push_error("Speaker bubble changed during speech")
+	if state=="DOCTOR_TALKING" and (hud.words_visible<1 or (holding and hud.words_visible!=hud.word_starts.size())):
+		push_error("Incomplete word reveal")
+	if ep.get("onPhone",false):
+		var grip=room.sets.ConsultationRoom.anchors.PhoneGripAnchor.global_position+Vector3(.154,-.015,.078)
+		if room.doctor.hands[0].global_position.distance_to(grip)>.021:
+			push_error("Hand detached from receiver")
+	lock_frame.words=hud.words_visible
+	lock_frame.frames+=1
+
+func advance_speech(dt):
+	# A timeout cannot cut a playing voice. Only silent fallback or a lost
+	# playback signal on an already stopped player may take the failure path.
+	var failed=!finished and !voice.playing and timer>=subtitle_timeout
+	if state=="DOCTOR_TALKING":
+		var fraction=audio_time/maxf(.01,clip.duration) if clip else timer/subtitle_timeout
+		hud.reveal(1.0 if finished or failed else fraction)
+	if !holding:
+		if !finished and !failed:return
+		if failed:push_warning("Speech fallback "+state)
+		print("RS_SPOKEN ",state," ",timer," ",finished)
+		holding=true
+		speaker.speaking=false
+		return
+	hold_time+=dt
+	if hold_time<(.26 if state=="DOCTOR_TALKING" else .14):return
+	if profile:
+		print("RS_LOCK_PASS ",state," ",camera_id," ",lock_frame.frames," ",finished," ",hold_time)
+	room.camera.release_speaker()
+	speaker=null
+	if state=="PATIENT_TALKING":
+		change("PHONE_RING" if ep.has("call") else "DOCTOR_TALKING")
+	elif ep.get("onPhone",false):
+		change("PHONE_DOWN")
+	else:
+		change("RESULT")
 
 func sync_lips(dt):
 	if !speaker:
@@ -206,6 +265,7 @@ func set_config(c):
 	hud.legend=c.legend
 	hud.demo=c.demo
 	hud.mock=c.mock
+	hud.mock_ai=c.get("mockAI",false)
 	idle_interval=c.idle
 	voice.volume_db=linear_to_db(c.volume/100.0)
 	mixer.configure(c)
@@ -243,6 +303,7 @@ func receive(m):
 			room.director.visible=!room.photo.visible and max_people>=4
 		"episode":
 			voice.stop()
+			room.camera.release_speaker()
 			mixer.clear()
 			fx.stop()
 			ep=m.bundle
@@ -250,7 +311,8 @@ func receive(m):
 			warm.activate(ep)
 			room.crowd.commit(ep.id)
 			hud.pic=image_from(m.get("picture"))
-			hud.mock=config.get("mock",true) or (ep.a!=null and ep.a.mock) or (ep.b!=null and ep.b.mock)
+			hud.mock=config.get("mock",true) or (ep.a!=null and ep.a.mock) or (ep.b!=null and ep.b.mock) or (ep.has("call") and ep.call.audio!=null and ep.call.audio.mock)
+			hud.mock_ai=ep.get("mockAI",false)
 			idle_clock=0.0
 			change("PATIENT_ENTER")
 		"gift":
@@ -318,6 +380,8 @@ func network(dt):
 			if fx:
 				fx.stop()
 			voice.stop()
+			room.camera.release_speaker()
+			speaker=null
 			run_id=""
 			switch("IDLE")
 		retry-=dt
@@ -453,17 +517,31 @@ func _process(dt):
 			if timer>=ep.entry:
 				change("PATIENT_TALKING")
 		"PATIENT_TALKING","DOCTOR_TALKING":
-			if finished and state=="DOCTOR_TALKING":hud.subtitle_page(1.0)
-			if finished or (timer>=subtitle_timeout and (!clip or !voice.playing)):
-				print("RS_SPOKEN ",state," ",timer," ",finished)
-				voice.stop()
-				change("DOCTOR_TALKING" if state=="PATIENT_TALKING" else "TREATMENT")
+			advance_speech(dt)
+		"PHONE_RING":
+			# Move out of the insert before the hand reaches the receiver.
+			# This lock continues through the entire first doctor turn.
+			if timer>=.59 and room.camera.locked_shot=="":
+				room.camera.lock_speaker("DOCTOR",ep.call)
+			if timer>=.98 and !pickup:
+				sound("pickup")
+				pickup=true
+			if timer>=1.49:
+				ep.onPhone=true
+				change("DOCTOR_TALKING")
+		"PHONE_DOWN":
+			if timer>=.46 and pickup:
+				sound("close")
+				pickup=false
+			if timer>=.69:
+				ep.onPhone=false
+				change("DOCTOR_TALKING")
+		"RESULT":
+			if timer>=ep.result:
+				change("TREATMENT")
 		"TREATMENT":
 			fx.advance(dt,timer)
 			if story_done:
-				change("RESULT")
-		"RESULT":
-			if timer>=ep.result:
 				change("PATIENT_EXIT")
 		"PATIENT_EXIT":
 			if timer>=0.08:
@@ -477,3 +555,4 @@ func _process(dt):
 				fx.stop()
 				change("IDLE")
 	pose(dt)
+	if profile and state in ["PATIENT_TALKING","DOCTOR_TALKING"]:check_speaker()

@@ -1,5 +1,23 @@
 # Catatan implementasi
 
+## Phase 4 Hotfix · 14 Desember 2026
+
+[Pengaturan dan cara mengulang uji](docs/DIRECTION.md) · [Profil rekaman dan pemeriksaan tiap giliran](docs/benchmarks/phase4-hotfix.json)
+
+### Acuan dan implementasi
+
+- Berkas bernama `1001475660.mp4` tidak ditemukan. Acuan HRD yang tersedia adalah `hrdcontohlive.mp4` dari pengguna. Pada 00:10–00:12 pelamar tampak sendiri. Pada 00:14–00:22 serta 01:18–01:28 sudut pewawancara tetap stabil. Sekitar 01:45–02:08 dering mendahului dua percakapan terpisah dan hasil VIP. Pada demo fase 4 lama sekitar detik 6 dan 16, pembicara dan sudut kamera tidak cocok.
+- Kamera memilih satu sudut sebelum suara mulai dan menyimpan dua sudut terakhir masing-masing pembicara. State percakapan menahan kamera dan balon sampai suara selesai dan jeda baca berakhir. Hasil tampil sebelum aksi. Animasi yang mengiringi dialog tidak mengendalikan kamera.
+- Prompt bawaan diperbarui, prompt suntingan dipertahankan. Semua 26 variasi mendapat respons mock singkat. Pemeriksaan kata, panjang dan lebar baris berlangsung sebelum TTS. Permintaan ulang dibatasi sekali. AI dan Laras diuji dengan server HTTP lokal. Demo menggunakan MockAI dan MockTTS eSpeak NG, sehingga kualitas GPT-OSS dan Laras belum diukur.
+- Panggilan direktur memiliki dua audio dokter dengan dua tujuan percakapan. Uji gambar pertama memperlihatkan gagang terangkat di luar jangkauan tangan yang terlihat. Sudut kini beralih dari meja ke dokter sebelum ia meraih gagang. Tangan tetap memegang gagang selama berbicara. Setelah gagang diletakkan, dokter berbicara kepada pasien.
+
+### Hasil verifikasi
+
+- `npm test` lulus 28 tes dan `npm run build` berhasil. Chrome melewati sembilan tampilan, uji pratinjau, simpan dan muat ulang, antrean, gift, HARD serta AI/TTS dalam simulasi. Galeri Godot Windows ANGLE memeriksa 26 variasi dengan nol kesalahan posisi.
+- Video lokal `RS Sehat Kagak - Phase 4 Hotfix/RS-Sehat-Kagak-Phase4-Hotfix.mp4` berisi 6 pasien biasa dan 1 panggilan VIP. Ketujuh bab memakai H.264 dan AAC pada 720 × 1280, 25 fps, kecepatan asli. Durasi episode 13.746–25.17 detik. Panggilan dimulai pada detik 109.865 dan aksi VIP pada detik 122.125.
+- Semua 15 suara selesai melalui sinyal pemutar. Sepanjang 1908 frame dalam 15 giliran, setiap kunci mempertahankan sudut, transformasi, bidang pandang dan baris balon. Pemeriksaan mencakup ukuran teks dengan fon Godot, kemunculan kata dan titik pegangan telepon. Tiga avatar siap dalam 93 dari 93 sampel saat aksi berlangsung. Musik dimulai 1 kali dan berulang 3 kali, dengan 30 transisi redaman.
+- Pada renderer perangkat lunak ANGLE, rata-rata 24.8 fps, terendah 20 fps. Penghitung frame terlambat 26, hambatan enkoder 9. FFmpeg tidak mendeteksi layar hitam atau gambar membeku selama 0,65 detik ke atas. Audio terukur −17,8 LUFS dan puncak −2,0 dBFS. Satu percobaan rekam ulang terhenti di episode pertama. Pengambilan terakhir selesai dalam satu sesi.
+
 ## Phase 4 · 14 Desember 2026
 
 Checkpoint lokal awal `checkpoint/pre-art-010e685`. Kode fase 3 berada di `010e685`. [Panduan studio dan perbandingan](docs/DIRECTION.md) · [Data rekaman](docs/benchmarks/phase4.json)

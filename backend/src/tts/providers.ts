@@ -115,15 +115,6 @@ function reference(c: Config, id: Voice) {
     c.tts.style === "expressive" || (c.tts.style === "auto" && personas[c.game.personality][6])
   return (id.startsWith("doctor") && expressive && c.tts.expressive) || c.tts.registry[id].path
 }
-// Keep one WAV per turn. A line break marks a breath without adding SSML or a second request.
-export function larasText(text: string, id: Voice) {
-  if (!id.startsWith("doctor")) return text
-  return text
-    .replace(/([.!?,])(?=[A-Za-z])/g, "$1 ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/(?<!\b(?:dr|drg|rs|rp|no|prof)\.)(?<=[.!?]) (?=[A-Za-z])/gi, "\n")
-}
 export class LarasTTSProvider implements TTSProvider {
   async health(c: Config, k: Secrets, s: AbortSignal) {
     const buf = await request(endpoint("tts", c) + "/health", k.larasToken, s)
@@ -131,7 +122,6 @@ export class LarasTTSProvider implements TTSProvider {
   }
   async synth(text: string, id: Voice, c: Config, k: Secrets, s: AbortSignal) {
     const voice = reference(c, id)
-    text = larasText(text, id)
     return request(
       endpoint("tts", c) + "/tts",
       k.larasToken,
@@ -162,7 +152,7 @@ export class AudioCache {
     const key = digest(
       JSON.stringify([
         "v3",
-        isMock ? text : larasText(text, id),
+        text,
         id,
         c.tts.registry[id],
         reference(c, id),

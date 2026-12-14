@@ -83,6 +83,22 @@ const episodes: Cast = [
   ["GAME", 13, "ino", "Dok, habis mabar jempol saya gerak sendiri."],
 ]
 export function cast(mode?: string): Cast {
+  if (mode === "hotfix")
+    return [
+      episodes[0],
+      ["WALLET", 1, "bayu", "Dok, saldo saya tinggal lima ribu."],
+      episodes[1],
+      ["CLOUD_SHELTER", 11, "kiki", "Dok, saya sampai pindah kota biar bisa lupa sama mantan."],
+      ["CIRCUS", 16, "doni", "Dok, kucing saya lebih terkenal dari saya."],
+      episodes[8],
+      [
+        "VIP_CALL",
+        12,
+        "wulan",
+        "Dok, saya disuruh langsung masuk sama om saya. Katanya udah kenal dokter.",
+      ],
+      ...episodes.slice(9),
+    ]
   return mode === "proto"
     ? [...open, ...episodes.slice(3, 9)]
     : mode === "art"
@@ -90,5 +106,5 @@ export function cast(mode?: string): Cast {
       : fixtures
 }
 export function count(mode?: string) {
-  return mode === "proto" ? 3 : mode === "art" ? 10 : fixtures.length
+  return mode === "hotfix" ? 7 : mode === "proto" ? 3 : mode === "art" ? 10 : fixtures.length
 }

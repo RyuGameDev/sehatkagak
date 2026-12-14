@@ -5,7 +5,7 @@ import { defaults } from "../config/settings.ts"
 import { Store } from "../backend/src/database/db.ts"
 import { Queue } from "../backend/src/queue/queue.ts"
 import { Pipeline } from "../backend/src/episodes/pipeline.ts"
-import { clusters, comment, lines, pixels, speechPages } from "../backend/src/episodes/dialogue.ts"
+import { clusters, comment, lines, pixels, doctorBubble } from "../backend/src/episodes/dialogue.ts"
 import { actingPlan } from "../backend/src/episodes/acting.ts"
 import { beatDuration } from "../shared/pacing.ts"
 import { cues } from "../shared/acting.ts"
@@ -27,7 +27,7 @@ test("moderate hidden suffix before truncating, never split a grapheme", () => {
   assert.throws(() => comment(raw, c))
   assert.equal(comment(raw + " saya sesak napas", c).safe, true)
 })
-test("measured font, line wrapping, bubble limit and complete multi-page response", () => {
+test("measured font, line wrapping, bubble limit and single complete response", () => {
   const c = defaults()
   c.cinematic.bubbleLines = 2
   const thin = "ilili ".repeat(16).trim(),
@@ -40,9 +40,16 @@ test("measured font, line wrapping, bubble limit and complete multi-page respons
   assert.ok(shown.patientLines.length <= 2)
   assert.ok(shown.patientLines.every((row) => pixels(row) <= 552))
   const story = "Tunggu sebentar, ini baru daftar isi. ".repeat(10).trim()
-  const pages = speechPages(story)
-  assert.ok(pages.length > 1)
-  assert.equal(pages.flatMap((page) => page.rows).join(" "), story)
+  assert.equal(doctorBubble(story, c), undefined)
+  assert.equal(doctorBubble(wide, c), undefined)
+  assert.equal(doctorBubble("Ya, tunggu sebentar. 1/2", c), undefined)
+  assert.equal(doctorBubble("Ya, sebentar. 2 / 2", c), undefined)
+  assert.equal(doctorBubble("Ya ".repeat(19).trim(), c), undefined)
+  const short = "Jangan dibalik dulu. Kalau jatuh, habis semua tabungan kamu."
+  assert.equal(doctorBubble(short, c)?.join(" "), short)
+  assert.ok(doctorBubble(thin, c))
+  const hud = readFileSync("game/ui/overlay.gd", "utf8")
+  assert.doesNotMatch(hud, /doctorPages|subtitle_page|pages\[|Next page/i)
 })
 test("patient audio limits apply before AI, truncated source stays in SQLite only", async () => {
   const db = new Store(mkdtempSync("data/integration-limit-")),
@@ -73,7 +80,7 @@ test("patient audio limits apply before AI, truncated source stays in SQLite onl
     assert.equal(b.isTruncated, true)
     assert.ok(b.a.duration <= 3)
     assert.deepEqual(sent, [b.displayedComment])
-    assert.equal(said.at(-2), b.displayedComment)
+    assert.deepEqual(said.slice(-b.subtitles.length), b.subtitles)
     assert.ok(!JSON.stringify(b).includes("rahasia"))
     assert.equal(b.subtitles[0], b.displayedComment)
     q.add({ userId: "sim:help", username: "help" }, raw + " saya sesak napas", undefined, "XRAY")
@@ -88,7 +95,7 @@ test("patient audio limits apply before AI, truncated source stays in SQLite onl
     db.close()
   }
 })
-test("pacing leaves speech intact, supports long reactions and avoids hiding desk actions", () => {
+test("pacing preserves one speaker shot even for long audio and frequent reactions", () => {
   const cfg = defaults(),
     first = { duration: 9 },
     second = { duration: 13 }
@@ -113,8 +120,18 @@ test("pacing leaves speech intact, supports long reactions and avoids hiding des
   const track = actingPlan(cfg, args.text, reply, first, second)
   assert.equal(track.first, 9)
   assert.equal(track.second, 13)
-  assert.ok(track.guest.some((k) => k.shot === "DOCTOR_SIDE_MEDIUM"))
-  assert.ok(track.doctor.some((k) => k.shot === "DOCTOR_SIDE_MEDIUM"))
+  for (const [keys, prefix] of [
+    [track.guest, "PATIENT_"],
+    [track.doctor, "DOCTOR_"],
+  ] as const) {
+    assert.equal(keys.length, 1)
+    assert.equal(keys[0].at, 0)
+    assert.ok([keys[0].shot, ...keys[0].choices].every((s) => s.startsWith(prefix)))
+  }
+  assert.doesNotMatch(
+    readFileSync("game/animations/dialogue.gd", "utf8"),
+    /camera\.(track|go|dialogue|lock_speaker)\(/,
+  )
   for (const [id, , , raw] of cast("art")) {
     const inp = {
       ...args,

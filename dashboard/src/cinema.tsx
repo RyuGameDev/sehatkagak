@@ -340,7 +340,7 @@ export function Cinema({ s, cfg, call }: Props) {
                   {toggle(f, "repeatShots", "Hindari sudut berulang")}
                   {num(f, "frontWeight", "Bobot frontal (%)", 0, 100)}
                   {num(f, "closeRate", "Frekuensi close-up (%)", 0, 100)}
-                  {num(f, "reactionRate", "Peluang reaksi (%)", 0, 100)}
+                  {num(f, "reactionRate", "Peluang ekspresi pasien (%)", 0, 100)}
                   {toggle(f, "closeup", "Close-up dinamis")}
                   <label>
                     Preset kamera
@@ -515,8 +515,9 @@ export function Cinema({ s, cfg, call }: Props) {
                   {num(f, "bubbleLines", "Baris balon pasien", 2, 5)}
                   {num(f, "patientSeconds", "Maks. suara pasien (detik)", 3, 35)}
                   {num(f, "cutJoke", "Lelucon potongan (%)", 0, 100)}
-                  {num(config.game, "maxDialogue", "Batas karakter dokter", 85, 480)}
-                  {num(config.ai, "words", "Target kata AI", 10, 65)}
+                  {num(f, "doctorLines", "Baris balon dokter", 3, 4)}
+                  {num(config.game, "maxDialogue", "Batas karakter dokter", 85, 150)}
+                  {num(config.ai, "words", "Batas kata dokter", 10, 25)}
                   {num(f, "reveal", "Kecepatan teks", 0.75, 1.7, 0.05)}
                   <p className="full">
                     Jika pemotongan mati, komentar yang terlalu panjang ditolak. Audio yang sedang

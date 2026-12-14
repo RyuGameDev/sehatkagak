@@ -79,7 +79,13 @@ export function timeline(c: Config, id?: Variant) {
     }
   const s = catalogById[id],
     v = f.variants[id]
-  const duration = beatDuration(c, id)
+  // Phone dialogue has its own clock. Only the payoff runs after the stamp.
+  const duration =
+    id === "VIP_CALL"
+      ? Math.min(v.max, beatDuration(c, "GOLD_CHAIR"))
+      : id === "HOTLINE"
+        ? 0.92
+        : beatDuration(c, id)
   return {
     scene: s.scene,
     nextScene: s.notes,

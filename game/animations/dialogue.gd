@@ -4,8 +4,6 @@ var stage
 var room
 var desk
 var index=-1
-var shot=-1
-var previous=""
 var pen_home
 var pad_home
 var phone_home
@@ -34,9 +32,7 @@ func reset():
 	desk.cover.rotation.y=0
 	desk.pad.visible=true
 	desk.pen.visible=true
-	previous=""
 	index=-1
-	shot=-1
 
 func props(key,u,w):
 	var d=room.doctor
@@ -111,11 +107,22 @@ func apply(key,u,amount):
 	desk.bottle.transform=bottle_home
 	k.cue(key,u,amount)
 	if key=="" or k.weight<=0:return
-	if previous!=key:
-		if key in ["OPEN_PATIENT_FILE","READ_PATIENT_FILE","WRITE_PRESCRIPTION","DROP_PEN"]:
-			stage.sound("pen" if key in ["WRITE_PRESCRIPTION","DROP_PEN"] else "paper")
-		previous=key
 	props(key,u,clampf(k.weight,0,1))
+
+# Lift, hold and put down the same receiver across three episode states.
+func handset(lift,ring,grip=1.0):
+	apply("",0,0)
+	var d=room.doctor
+	var receiver=desk.phone
+	var anchor=room.sets.ConsultationRoom.anchors.PhoneGripAnchor
+	d.look=-.375-.268*lift
+	d.tilt=.09*lift
+	d.mood="suspicious" if lift<.8 else "shocked"
+	receiver.position=phone_home.origin.lerp(d.head.get_node("EarGrip").global_position,lift)
+	receiver.position.y+=sin(lift*PI)*.183+abs(ring)*.036
+	receiver.rotation.z=-1.415*lift+.14*ring
+	d.reach(0,anchor.global_position+Vector3(.154,-.015,.078),grip)
+	room.patient.mood="curious"
 
 func play(dt,t,who):
 	var d=room.doctor
@@ -127,12 +134,6 @@ func play(dt,t,who):
 	var enabled=f.get("gestures",true) and f.get("intensity",1.0)>0
 	var span=plan.get("first" if who else "second",3.0)
 	var pct=clampf(t/span,0,1)
-	stage.hud.subtitle_page(pct)
-	var tracks=plan.get("guest" if who else "doctor",[])
-	for j in tracks.size():
-		if j>shot and tracks[j].at<=t:
-			shot=j
-			room.camera.dialogue(tracks[j].shot,tracks[j].get("choices",[]))
 	var keys=plan.get("listen" if who else "speak",[])
 	var active=""
 	var u=0.0
@@ -163,14 +164,12 @@ func play(dt,t,who):
 		p.acting.cue("LEAN_FORWARD",pct,.58*strength)
 		p.tilt=.041*sin(pct*TAU*1.7)
 		p.look=.16+.07*sin(pct*TAU*1.36)
-		if room.camera.shot.begins_with("PATIENT"):room.camera.track(0,0,.108*smoothstep(.03,.92,pct))
 	else:
 		p.mood=reaction if v>.22 else "curious"
 		var shy=reaction in ["embarrassed","sad"]
 		p.acting.cue("LEAN_BACK" if reaction in ["panic","shocked"] else ("SHRUG" if shy else "NOD_HEAD"),smoothstep(.24,.997,pct),strength*.85)
 		p.tilt=.289*v if shy else -.063*v
 		p.look=.167+(.561*v if reaction=="panic" else 0.0)
-		if room.camera.shot.begins_with("DOCTOR"):room.camera.track(0,0,.085*smoothstep(.35,.9,pct))
 		if ep.get("variant")=="SPRINT" and pct>.83:
 			var entry=room.active.anchors.StaffAnchor.position
 			room.nurse.visible=true

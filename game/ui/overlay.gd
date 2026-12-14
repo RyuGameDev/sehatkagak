@@ -16,29 +16,24 @@ var mock=true
 var demo=true
 var stamp=0.0
 var debug_text=""
-var pages=[]
-var page=0
+var mock_ai=false
+var rows=[]
 var reveal_speed=1.0
-var line_weight=0.0
-var total=0.0
-var progress=0.0
+var word_starts=[]
+var words_visible=0
+var weight=0.0
 
-func subtitle_page(fraction):
-	if pages.is_empty() or state!="DOCTOR_TALKING":return
-	var clock=clampf(fraction,0,1)*total
-	var dest=0
-	while dest<pages.size()-1 and clock>=pages[dest].weight:
-		clock-=pages[dest].weight
-		dest+=1
-	page=dest
-	var ratio=clock/maxf(.01,pages[page].weight)
-	# Complete every page before advancing, even at the slowest reveal setting.
-	progress=clampf(pow(ratio,1.0/reveal_speed)*1.17+.055,0,1)
-	queue_redraw()
+# The available providers return a WAV but no alignment. Estimate word onsets
+# using the audio clock, giving punctuation and longer words more time.
+func reveal(fraction):
+	if state!="DOCTOR_TALKING" or word_starts.is_empty():return
+	var clock=pow(clampf(fraction/.94,0,1),1.0/reveal_speed)*weight
+	var before=words_visible
+	while words_visible<word_starts.size() and word_starts[words_visible]<=clock:
+		words_visible+=1
+	if before!=words_visible:queue_redraw()
 
 func bubble(patient,author):
-	var content=pages[page]
-	var rows=content.rows
 	var bg="fff8e8" if patient else "192e3f"
 	var ink="1a3041" if patient else "fff6df"
 	var accent="155559" if patient else "ffcf72"
@@ -57,20 +52,17 @@ func bubble(patient,author):
 		plus(start+12,y+31,22,accent)
 		start+=38
 	txt(author,start,y+39,23,accent,394,HORIZONTAL_ALIGNMENT_LEFT,950)
-	if pages.size()>1:txt(str(page+1)+" / "+str(pages.size()),516,y+38,18,accent,83)
-	var left=content.weight*(1.0 if patient else progress)
+	var left=words_visible
+	var font=P.font(820)
 	for j in rows.size():
 		var row=rows[j]
-		var visible_row=""
-		var size=28
-		var font=P.font(820)
-		while size>12 and font.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>552:size-=1
-		for glyph in row:
-			if left<=0.0:break
-			visible_row+=glyph
-			left-=5 if glyph in [".","!","?",","] else 1
-		if patient or progress>=1.0:visible_row=row
-		txt(visible_row,54,y+80+37*j,size,ink,552,HORIZONTAL_ALIGNMENT_LEFT,820)
+		if !patient:
+			if left<=0:break
+			var words=row.split(" ",false)
+			row=" ".join(words.slice(0,mini(left,words.size())))
+			left-=words.size()
+		draw_string(font,Vector2(54,y+80+37*j),row,HORIZONTAL_ALIGNMENT_LEFT,-1,28,Color(ink))
+
 var styles={}
 
 func panel(x,y,w,h,col,r=24,border=0,stroke=NAVY):
@@ -99,16 +91,22 @@ func plus(x,y,r,c):
 func set_state(s,e):
 	state=s
 	ep=e
-	page=0
-	total=0.0
-	progress=.09
-	pages=[]
-	if s=="PATIENT_TALKING" and e.has("patientLines"):
-		pages=[{"rows":e.patientLines,"weight":1}]
-	elif s=="DOCTOR_TALKING" and e.has("doctorPages"):
-		pages=e.doctorPages
-	for item in pages:total+=item.weight
-	stamp=1.0 if state in ["PATIENT_EXIT","NEXT_PATIENT"] else 0
+	rows=[]
+	word_starts=[]
+	weight=0.0
+	words_visible=0
+	if s=="PATIENT_TALKING":
+		rows=e.get("patientLines",[])
+	elif s=="DOCTOR_TALKING":
+		var line=e.call if e.get("onPhone",false) else e
+		rows=line.get("doctorLines",[])
+		for row in rows:
+			for word in row.split(" ",false):
+				word_starts.append(weight)
+				weight+=maxi(3,word.length())+1
+				if word.right(1) in [".","!","?",","]:weight+=3
+		reveal(0.0)
+	stamp=0.0
 	queue_redraw()
 
 func _draw():
@@ -148,17 +146,18 @@ func _draw():
 	elif talking:
 		msg=ep.get("displayedComment",ep.originalComment) if who else ep.dialogue
 		nameplate="@"+ep.username+"    /    #"+str(int(ep.id)) if who else "dr. "+stats.get("doctor","Bimo")
-	elif state in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT"]:
-		msg=ep.get("diagnosisLabel","")
+	elif state in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT","PHONE_RING","PHONE_DOWN"]:
+		msg=ep.get("diagnosisLabel","") if ep.get("safe",false) or !ep.has("doctorLines") else ""
 		nameplate=""
-		if state in ["RESULT","PATIENT_EXIT","NEXT_PATIENT"] and !ep.get("safe",false):
+		if state=="RESULT" and !ep.get("safe",false):
 			var impact=smoothstep(.0,.37,stamp)
 			draw_set_transform(Vector2(328,213+10*impact),-.132+.047*stamp,Vector2.ONE*(0.805+.134*(1-impact)+.032*sin(PI*stamp)))
 			panel(-181,-44,362,89,WHITE,19,6,NAVY)
 			panel(-169,-32,338,65,MINT if ep.outcome=="SEMBUH" else YELLOW,10,3,NAVY)
 			txt(ep.outcome.replace("_"," "),-162,16,44,NAVY,324,HORIZONTAL_ALIGNMENT_CENTER,980)
 			draw_set_transform(Vector2.ZERO)
-	if talking and !pages.is_empty():
+	if talking and !rows.is_empty():
+		if ep.get("onPhone",false):nameplate+="   •   Telepon direktur"
 		bubble(who,nameplate)
 		msg=""
 		nameplate=""
@@ -188,7 +187,7 @@ func _draw():
 		txt(nameplate,94,y+32,22,NAVY,nw-68,HORIZONTAL_ALIGNMENT_LEFT)
 	panel(31,1090,588,37,"16364dea",17)
 	txt("SIMULASI KOMEDI AI  •  BUKAN LAYANAN KESEHATAN",40,1116,18,WHITE,570)
-	if mock or demo:
-		var label=("DEMO   " if demo else "")+("SUARA MOCK" if mock else "LARAS")
-		panel(192,1132,267,30,"142d43ea",12)
-		txt(label,197,1154,16,WHITE,257)
+	if mock or demo or mock_ai:
+		var label=("DEMO   •   " if demo else "")+("MockAI   •   " if mock_ai else "")+("MockTTS" if mock else "Laras")
+		panel(146,1132,360,32,"142d43ea",12)
+		txt(label,152,1155,18,WHITE,348)

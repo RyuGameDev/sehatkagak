@@ -1,4 +1,9 @@
-import { phase3Prompt, previousPrompt, defaultPrompt } from "../../../shared/catalog.ts"
+import {
+  phase4Prompt,
+  phase3Prompt,
+  previousPrompt,
+  defaultPrompt,
+} from "../../../shared/catalog.ts"
 import { DatabaseSync, backup, type SQLInputValue } from "node:sqlite"
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
@@ -30,13 +35,15 @@ export class Store {
  UPDATE patients SET status='WAITING',reason='Pemulihan proses' WHERE status='PREPARING';
  UPDATE patients SET status='READY',started=NULL,reason='Putar ulang setelah restart' WHERE status='PLAYING';
  `)
-    this.cfg = schema.parse(this.read("settings", defaults(env)))
-    if ([phase3Prompt, previousPrompt].includes(this.cfg.ai.prompt))
+    const saved = this.read("settings", defaults(env))
+    // Only migrate persisted Phase 4 limits. New settings still pass strict validation.
+    if (saved.game.maxDialogue > 150) saved.game.maxDialogue = 130
+    if (saved.ai.words > 25) saved.ai.words = 18
+    this.cfg = schema.parse(saved)
+    if ([phase4Prompt, phase3Prompt, previousPrompt].includes(this.cfg.ai.prompt))
       this.cfg.ai.prompt = defaultPrompt
     const old = this.read<Record<string, any>>("settings", {})
     if (old.cinematic && !old.cinematic.pacing) {
-      if (this.cfg.game.maxDialogue === 145) this.cfg.game.maxDialogue = 320
-      if (this.cfg.ai.words === 22) this.cfg.ai.words = 36
       if (this.cfg.cinematic.ambience === 19) this.cfg.cinematic.ambience = 8
       // Preserve an explicit mute from an existing installation.
       if (this.cfg.cinematic.music === 0) this.cfg.cinematic.bgm = false

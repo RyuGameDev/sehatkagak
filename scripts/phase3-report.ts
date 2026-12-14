@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import { DatabaseSync } from "node:sqlite"
 import { cast, count } from "./phase4-cast.ts"
 const mode = process.argv[4]
-const phase4 = mode === "proto" || mode === "art"
+const phase4 = mode === "proto" || mode === "art" || mode === "hotfix"
 const fixtures = cast(mode).slice(0, count(mode))
 import { catalogById } from "../shared/stories.ts"
 const dir = resolve(process.argv[2]),
@@ -78,7 +78,13 @@ const rows = fixtures.map(([variant], i) => {
     start: i ? Math.floor(sec("PATIENT_ENTER") * 25) + 2 : 0,
     enter: sec("PATIENT_ENTER"),
     patient: sec("PATIENT_TALKING"),
-    doctor: sec("DOCTOR_TALKING"),
+    ...(find("PHONE_RING")
+      ? { ring: sec("PHONE_RING"), phone: sec("DOCTOR_TALKING"), hangup: sec("PHONE_DOWN") }
+      : {}),
+    doctor: +cuts
+      .filter((r) => r.id === i + 1 && r.phase === "DOCTOR_TALKING")
+      .at(-1)
+      .t.toFixed(3),
     action: sec("TREATMENT"),
     result: sec("RESULT"),
     end: sec("done"),
@@ -110,6 +116,16 @@ database.close()
 const preview = history.filter(
   (v: any) => v.id <= (phase4 ? fixtures.length : 22) && v.phase === "TREATMENT",
 )
+const lockChecks = Array.from(
+  logs.matchAll(/RS_LOCK_PASS (\w+) (\w+) (\d+) (\w+) ([\d.]+)/g),
+  ([, speaker, shot, frames, finished, hold]) => ({
+    speaker,
+    shot,
+    frames: Number(frames),
+    finished: finished === "true",
+    hold: +Number(hold).toFixed(3),
+  }),
+)
 const stats = {
   mode: "Windows ANGLE, Godot 4.8, 480 px, x264 ultrafast, mock",
   frames: samples(frameTimes),
@@ -138,6 +154,9 @@ const stats = {
   delayBetween: samples(rows.slice(1).map((r, i) => r.enter - rows[i].end)),
   ready3: preview.filter((r: any) => r.prepared === 3).length,
   readySamples: preview.length,
+  speakerLocks: lockChecks.length,
+  lockedFrames: lockChecks.reduce((sum, check) => sum + check.frames, 0),
+  lockChecks,
   audioCompleted: summary.voices.filter((v: any) => v.completed).length,
   mockAiMs: aiTimes.length ? samples(aiTimes) : null,
   speech,
@@ -155,7 +174,7 @@ const filename = join(out, mode === "proto" ? "profil-prototipe.json" : "profil.
 writeFileSync(filename, JSON.stringify(stats, null, 2) + "\n")
 console.log(filename, stats.fps, stats.frames, stats.seconds)
 for (const [name, part] of phase4
-  ? ([[mode === "proto" ? "Prototipe" : "Demo", rows]] as const)
+  ? ([[mode === "hotfix" ? "Hotfix" : mode === "proto" ? "Prototipe" : "Demo", rows]] as const)
   : ([
       ["Demo", rows.slice(0, 17)],
       ["Lengkap", rows],
@@ -168,7 +187,7 @@ for (const [name, part] of phase4
   const chapters = [
     ";FFMETADATA1",
     "title=RS. Sehat Kagak · Phase " + (phase4 ? 4 : 3) + " · " + part.length + " episode",
-    "comment=Simulasi lokal · Suara mock",
+    "comment=Simulasi lokal · MockAI · MockTTS",
   ]
   part.forEach((r, i) =>
     chapters.push(

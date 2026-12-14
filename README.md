@@ -2,7 +2,7 @@
 
 [Studio dan galeri fase 4](docs/DIRECTION.md) · [Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri 26 adegan](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
 
-Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyiapkan respons dokter dan suara di muka, lalu Godot mengatur kamera, ekspresi, tindakan dan hasil secara otomatis. Seluruh hasil bersifat fiktif. Aplikasi ini bukan layanan kesehatan.
+Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyiapkan respons dokter dan suara di muka, lalu Godot mengatur kamera, ekspresi, hasil dan tindakan secara otomatis. Seluruh hasil bersifat fiktif. Aplikasi ini bukan layanan kesehatan.
 
 ## Mulai di Windows
 
@@ -58,6 +58,10 @@ Salin .env.example menjadi .env bila diperlukan. Layanan membaca .env saat start
 
 ### AI dokter
 
+Setiap giliran memakai satu sudut dan satu balon. Di **Studio sinematik → Dialog**, atur batas untuk dokter dan pasien secara terpisah. Nilai awal dokter adalah 18 kata, 130 karakter dan 4 baris. Backend memeriksa ukuran balon sebelum sintesis. Jika jawaban terlalu panjang, model mendapat satu kesempatan untuk meringkasnya. Jika masih gagal, game memakai tanggapan lokal yang singkat.
+
+Pada panggilan direktur, dokter mengangkat gagang, menjawab direktur, lalu menutup telepon sebelum menanggapi pasien. Stempel hasil mendahului aksi visual. [Cara menguji tujuh episode dan memeriksa kunci kamera](docs/DIRECTION.md#menjalankan-ulang-pemeriksaan).
+
 Ollama Cloud menjadi pilihan awal. Tanpa API key, endpoint resmi menggunakan MockAIProvider secara otomatis. Mock memakai lelucon berbasis pola dan hasil yang dipilih server. Tidak ada pengunduhan GPT-OSS.
 
 | Jalur | Base URL | Model |
@@ -72,7 +76,7 @@ Implementasi mengikuti [model GPT-OSS cloud](https://ollama.com/library/gpt-oss:
 
 ### Suara
 
-Simulasi menggunakan eSpeak NG bahasa Indonesia secara lokal lewat WASM. Suara ini terdengar sintetis dan ditandai **SUARA MOCK**. Laras dijalankan terpisah sesuai [repositori resmi Laras TTS](https://github.com/Urdemonlord/laras-tts). Tidak ada referensi suara pribadi dalam proyek.
+Simulasi menggunakan eSpeak NG bahasa Indonesia secara lokal lewat WASM. Suara ini terdengar sintetis dan ditandai **MockTTS**. Label **MockAI** menandai respons simulasi atau respons lokal cadangan. Laras dijalankan terpisah sesuai [repositori resmi Laras TTS](https://github.com/Urdemonlord/laras-tts). Tidak ada referensi suara pribadi dalam proyek.
 
 1. Siapkan rekaman bersih dengan izin pemilik, sekitar 10–15 detik bertempo natural, di mesin Laras.
 2. Di Suara & TTS pilih laras, isi URL, token serta path absolut WAV server untuk doctor_male, doctor_female, patient_male, patient_female dan nurse. Path kosong menggunakan default server. Naikkan versi saat isi rekaman berubah. Profil nurse tersedia untuk tes dan pengembangan. Dialog episode hanya berasal dari pasien dan dokter.

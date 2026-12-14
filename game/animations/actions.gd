@@ -98,6 +98,16 @@ func begin(action,event,max_people):
 			if stories[key].action==id:
 				variant=key
 				break
+	# Live director calls have already played at the desk. Rehearsals can
+	# still preview the complete silent animation from the catalog.
+	if stage.ep.has("call") and variant=="VIP_CALL":
+		variant="GOLD_CHAIR"
+		id="VIP_TREATMENT"
+	elif stage.ep.has("call") and variant=="HOTLINE":
+		variant=""
+		room.camera.go("TWO_SHOT",true)
+		doctor.mood="confused"
+		patient.mood="suspicious"
 	story=stories.get(variant,{})
 	shot_index=-1
 	var length=stage.ep.duration
@@ -354,7 +364,7 @@ func facepalm(t):
 		doctor.mood="shocked" if t<.619 else "tired"
 		doctor.acting.cue("EXHAUSTED_SIGH",smoothstep(.506,.908,t))
 		patient.acting.cue("COVER_MOUTH_LAUGH",smoothstep(.535,.987,t))
-		room.camera.track(-.19*u,0,.665*smoothstep(.326,.914,t))
+		room.camera.track(-.19*u,0,.665*smoothstep(.04,.914,t))
 	else:
 		var down=smoothstep(.684,.854,t)
 		doctor.look=-.36-.692*u
