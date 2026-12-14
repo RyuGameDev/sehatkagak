@@ -26,6 +26,12 @@ Saya memeriksa scene utama, skrip pembangun set, rig, animasi, overlay, pemroses
 - Perkiraan waktu aksi pada MP4 mengikuti jam audio. Lihat sekitar detik 10 untuk serah terima, 21 untuk ambulans, 35 untuk ranjang tanpa rem, 47 untuk lift VIP, 61 untuk awan ikut berteduh, 73 untuk dompet, 85 untuk kostum badut, 97 untuk telepon, 110 untuk kepala jumbo, 120 untuk cuti, 132 untuk suster dan 143 untuk tepok jidat. Adegan rawat inap terpisah juga masuk pengujian galeri.
 - Saat memeriksa rekaman pertama ditemukan skala direktur berubah ketika menerima peran. Pembaruan penampilan sekarang mempertahankan transform peran. Demo direkam ulang sesudah perbaikan. Pemeriksaan FFmpeg pada seluruh MP4 hasil akhir yang diperkecil ke 160×284 tidak menemukan segmen hitam pada ambang 94% piksel gelap selama 20 ms. Detektor frame diam 0,7 detik hanya menandai 0,84 detik pembuka. Pemeriksaan sampel transisi memperlihatkan kedua tokoh tetap dalam dunia saat sudut pandang berubah.
 
+### Demo lengkap 26 adegan · 13 Desember 2026
+
+Rekaman tambahan memakai antrean simulasi terpisah dengan urutan cerita yang ditentukan untuk mencakup 26 varian, 12 tindakan, tujuh lokasi dan 18 gaya pasien. Tujuh varian langka masuk dalam rekaman. Sesi ini menggunakan dialog mock dan eSpeak NG. Godot melaporkan 52 klip dialog selesai dan 26 pasien selesai. Rata-rata renderer mencapai 24,98 FPS, dengan lima frame terlambat dan nol kehilangan yang dilaporkan encoder.
+
+Paket lokal `RS-Sehat-Kagak-Demo-26-Adegan.zip` memuat dua MP4 720×1280 pada 25 FPS dan pemutar `Daftar-Adegan.html`. Versi lengkap berisi 7.819 frame selama 312,76 detik. Versi aksi berisi 3.098 frame selama 123,92 detik dengan efek suara dinaikkan 12 dB. FFmpeg berhasil mendekode keduanya. Waktu dan judul 26 bab per video diperiksa dengan FFprobe. Pemutar lokal lulus uji pencarian, filter langka, perpindahan versi dan pengulangan di Chrome dengan ukuran layar desktop dan ponsel. Video dan arsip disimpan di luar Git.
+
 ### Pengukuran
 
 Host Windows 6 vCPU, renderer Godot 4.8 Compatibility melalui ANGLE Microsoft Basic Render Driver. Render internal 360×640, target 25 FPS, HUD 720×1280 dan bayangan dinamis nonaktif. CPU dashboard memakai selisih penghitung waktu idle dan waktu total dari node:os untuk seluruh mesin. RAM host berasal dari totalmem dikurangi freemem. Nilai memori statis Godot berbeda dari working set proses.
