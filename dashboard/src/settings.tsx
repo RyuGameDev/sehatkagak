@@ -235,7 +235,10 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
                   </div>
                 )}
                 <p>
-                  {test.diagnosisLabel} · {test.emotion} · {test.action}
+                  <b>Diagnosis di kartu</b> · {test.diagnosisLabel}
+                </p>
+                <p>
+                  {test.emotion} · {test.action}
                 </p>
               </>
             ) : (
@@ -488,7 +491,7 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(g, "maxDialogue", "Batas dialog (85–150)")}
               {field(g, "maxComment", "Batas komentar (15–180)")}
               {field(g, "entry", "Masuk (0,5–1,5 dtk)")}
-              {field(g, "result", "Hasil (0,5–1,5 dtk)")}
+              {field(g, "result", "Tahan stempel (0,5–1,5 dtk)")}
               {field(g, "actionSpeed", "Kecepatan adegan (0,8–1,25)")}
               {field(g, "idle", "Jeda suara idle (0 untuk mati)")}
               {field(g, "cooldown", "Cooldown (detik)")}

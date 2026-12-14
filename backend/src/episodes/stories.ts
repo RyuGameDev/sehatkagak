@@ -1,3 +1,4 @@
+import { diagnosisLines } from "../ai/diagnosis.ts"
 import { matchesComplaint } from "../ai/lines.ts"
 import { beatDuration } from "../../../shared/pacing.ts"
 import { variants, catalogById, type Tag, type Variant } from "../../../shared/stories.ts"
@@ -71,14 +72,20 @@ export function plan(c: Config, p: Match, h: History, random = Math.random) {
   return { selected, allowed }
 }
 export type Plan = ReturnType<typeof plan>
-export function timeline(c: Config, id?: Variant) {
+export function timeline(c: Config, id?: Variant, diagnosis?: string) {
   const f = c.cinematic
+  // Give the reader a short lead before stamping, then hold the configured time.
+  const stampAt = diagnosis ? 0.48 + 0.09 * diagnosis.split(" ").length : 0
+  const timing = {
+    entry: c.game.entry,
+    result: stampAt + c.game.result,
+    ...(diagnosis ? { stampAt, diagnosisLines: diagnosisLines(diagnosis) } : {}),
+  }
   if (!id)
     return {
       scene: "ConsultationRoom",
       duration: 0.55,
-      entry: c.game.entry,
-      result: c.game.result,
+      ...timing,
       shots: [],
       sfx: [],
     }
@@ -98,8 +105,7 @@ export function timeline(c: Config, id?: Variant) {
     sfx: s.sfx,
     anchor: s.entry,
     duration,
-    entry: c.game.entry,
-    result: c.game.result,
+    ...timing,
     rarity: v.rarity,
   }
 }

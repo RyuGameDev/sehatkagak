@@ -41,6 +41,8 @@ func queue(list):
 
 func commit(skip=-1):
 	var config=room.config
+	# Move the markers and rails together with the cast, never during speech.
+	main.arrange_queue(config)
 	current=next.filter(func(r):return int(r.id)!=int(skip)).slice(0,int(config.get("crowd",4)) if config.get("waiting",true) else 0)
 	shift=0.0
 	advancing=skip!=-1 and skip!=last_skip

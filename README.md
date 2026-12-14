@@ -60,6 +60,8 @@ Salin .env.example menjadi .env bila diperlukan. Layanan membaca .env saat start
 
 Setiap giliran memakai satu sudut dan satu balon. Di **Studio sinematik → Dialog**, atur batas untuk dokter dan pasien secara terpisah. Nilai awal dokter adalah 18 kata, 130 karakter dan 4 baris. Backend memeriksa ukuran balon sebelum sintesis. Jika jawaban terlalu panjang, model mendapat satu kesempatan untuk meringkasnya. Jika masih gagal, game memakai tanggapan lokal yang singkat.
 
+Ollama mengisi `dialogue` dan `diagnosisLabel` dalam satu respons. Dokter hanya mengucapkan dialog. [Kartu pasien](docs/DIRECTION.md#kartu-pasien) menampilkan diagnosis komedi dari keluhan yang terlihat, lalu stempel dan status yang ditentukan server. Coba teks “Dok, saldo saya tinggal lima ribu” di **Provider AI → Jalankan tes**. Periksa **Diagnosis di kartu** untuk melihat hasil model. Simulasi offline menampilkan “Krisis uang stadium akhir” untuk contoh ini.
+
 Pada panggilan direktur, dokter mengangkat gagang, menjawab direktur, lalu menutup telepon sebelum menanggapi pasien. Stempel hasil mendahului aksi visual. [Cara menguji tujuh episode dan memeriksa kunci kamera](docs/DIRECTION.md#menjalankan-ulang-pemeriksaan).
 
 Ollama Cloud menjadi pilihan awal. Tanpa API key, endpoint resmi menggunakan MockAIProvider secara otomatis. Mock memakai lelucon berbasis pola dan hasil yang dipilih server. Tidak ada pengunduhan GPT-OSS.

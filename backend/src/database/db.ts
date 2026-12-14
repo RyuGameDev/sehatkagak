@@ -1,4 +1,5 @@
 import {
+  consultationPrompt,
   phase4Prompt,
   phase3Prompt,
   previousPrompt,
@@ -40,7 +41,9 @@ export class Store {
     if (saved.game.maxDialogue > 150) saved.game.maxDialogue = 130
     if (saved.ai.words > 25) saved.ai.words = 18
     this.cfg = schema.parse(saved)
-    if ([phase4Prompt, phase3Prompt, previousPrompt].includes(this.cfg.ai.prompt))
+    if (
+      [consultationPrompt, phase4Prompt, phase3Prompt, previousPrompt].includes(this.cfg.ai.prompt)
+    )
       this.cfg.ai.prompt = defaultPrompt
     const old = this.read<Record<string, any>>("settings", {})
     if (old.cinematic && !old.cinematic.pacing) {

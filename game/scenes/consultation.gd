@@ -179,13 +179,15 @@ func build_rails():
 		P.layer(rail,32)
 		rail.visible=style==0
 
-func finish(c):
+func arrange_queue(c):
 	var arrangement=c.get("arrangement","DIAGONAL")
 	if arrangement!=line_shape:
 		line_shape=arrangement
 		anchors.DoorEntryAnchor.position=spot(0)
 		build_rails()
 	for i in 2:barriers[i].visible=i==int(c.get("barrier","VELVET")=="TEAL") and c.get("waiting",true)
+
+func finish(c):
 	var shade=["TEAL","WINE","INDIGO"].find(c.get("palette","TEAL"))
 	for i in panels.size():
 		panels[i].material_override.albedo_color=Color([["24545c","2a5c60"],["753343","894759"],["263561","3c4a75"]][shade][i])

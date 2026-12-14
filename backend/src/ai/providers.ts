@@ -1,3 +1,4 @@
+import { mockDiagnosis, validDiagnosis } from "./diagnosis.ts"
 import { doctorBubble } from "../episodes/dialogue.ts"
 import { intent, lines, matchesComplaint, shortLines } from "./lines.ts"
 import { faces, personas, cameraHints } from "../../../shared/acting.ts"
@@ -15,7 +16,11 @@ const reply = z.strictObject({
   emotion: z.enum([...faces, "tired", "angry", "crying", "calm"]),
   action: z.enum(ids),
   variant: z.enum(variants).optional(),
-  diagnosisLabel: z.string().trim().min(2).max(48).default("Catatan dokter"),
+  diagnosisLabel: z
+    .string()
+    .trim()
+    .transform((s) => s.replace(/^diagnos(?:is|a) *: */i, "").replace(/\.$/, ""))
+    .catch(""),
 })
 export type Reply = z.infer<typeof reply> & ActingHints
 export type Prompt = {
@@ -45,7 +50,7 @@ export function fallback(p: Prompt): Reply {
   if (!variant)
     return {
       dialogue: "Waduh, sebentar. Saya catat dulu, ya.",
-      diagnosisLabel: "Catatan dokter",
+      diagnosisLabel: mockDiagnosis(p.text),
       action: allowed(p)[0] || "DOCTOR_FACEPALM",
       emotion: "confused",
     }
@@ -71,7 +76,7 @@ export function fallback(p: Prompt): Reply {
   }
   return {
     dialogue: doctorBubble(answer, p.cfg) ? answer : shortLines[variant],
-    diagnosisLabel: story.label,
+    diagnosisLabel: mockDiagnosis(p.text, variant),
     action: story.action,
     variant,
     emotion:
@@ -101,6 +106,7 @@ export class MockAIProvider implements AIProvider {
   }
 }
 class DialogueOverflow extends InputError {}
+class InvalidDiagnosis extends InputError {}
 
 // A reaction needs no prop keywords. Reject contradictory promises and
 // explicit visual punchlines while retaining the server-selected action.
@@ -135,6 +141,11 @@ export function validate(json: string, p: Prompt): Reply {
     for (const [k, v] of Object.entries(hints.data))
       if (v !== undefined) Object.assign(result, { [k]: v })
   }
+  if (
+    !validDiagnosis(result.diagnosisLabel, result.dialogue) ||
+    (result.variant && incompatible(result.diagnosisLabel, result.variant))
+  )
+    throw new InvalidDiagnosis("Diagnosis komedi tidak sesuai untuk kartu")
   const text = result.dialogue + " " + result.diagnosisLabel
   if (
     !allowed(p).includes(result.action) ||
@@ -195,7 +206,10 @@ export class OllamaCloudProvider implements AIProvider {
                 variant: p.plan.selected,
               })
             : allowed(p).slice(0, 4).join(", ")) +
-          ". diagnosisLabel opsional (judul pendek). Wajib isi dialogue, action, variant dan emotion dari " +
+          ". Wajib isi diagnosisLabel untuk kartu pasien. Buat julukan komedi fiktif dari satu detail keluhan, 2–6 kata bahasa Indonesia, maksimal 32 karakter, hanya huruf dan spasi. " +
+          "Lebih-lebihkan kebiasaan pasien atau nasib benda yang ia sebut. Variasikan bentuknya, jangan selalu pakai kata sindrom. " +
+          "Tanpa awalan Diagnosis, data pribadi, istilah penyakit nyata, nama adegan, tindakan atau hasil. Jangan bocorkan lelucon kartu di dialogue. " +
+          "Wajib isi dialogue, action, variant dan emotion dari " +
           faces.join(", ") +
           (p.cfg.cinematic.metadata
             ? ". Opsional gestures (maksimal 2 objek {id,at,intensity}, at dan intensity 0–1) dari " +
@@ -232,6 +246,12 @@ export class OllamaCloudProvider implements AIProvider {
     try {
       return await ask()
     } catch (error) {
+      if (error instanceof InvalidDiagnosis) {
+        signal.throwIfAborted()
+        messages[0].content +=
+          "\nKirim ulang JSON lengkap. Isi diagnosisLabel dengan julukan lucu baru yang spesifik untuk keluhan, 2–4 kata singkat. Jangan ucapkan julukan itu dalam dialogue."
+        return ask()
+      }
       if (!(error instanceof DialogueOverflow)) throw error
       signal.throwIfAborted()
       messages[0].content +=

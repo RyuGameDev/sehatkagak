@@ -67,6 +67,8 @@ test("Ollama, OpenAI and Laras HTTP contracts on loopback", async () => {
     assert.ok(calls.every((r) => r.key === "Bearer fixture"))
     assert.equal(calls[0].body.think, "low")
     assert.equal(calls[0].body.stream, false)
+    assert.match(calls[0].body.messages[0].content, /Wajib isi diagnosisLabel/)
+    assert.deepEqual(JSON.parse(calls[0].body.messages[1].content), { keluhan: p.text })
     assert.deepEqual(calls[3].body, { text: p.text, voice: "/audio/fixture.wav", takes: 1 })
     const original = "Lho?! Saya dr. Bimo. Saldo Rp. 5.000, ya?"
     await laras.synth(original, "doctor_male", cfg, secrets, signal)
@@ -76,6 +78,21 @@ test("Ollama, OpenAI and Laras HTTP contracts on loopback", async () => {
       { action: "AMBULANCE" },
       { outcome: "DIRUJUK" },
       { dialogue: "Kirim gift sekarang" },
+      ...[
+        undefined,
+        "",
+        "Catatan dokter",
+        "Dompet transparan",
+        "Kirim gift",
+        "Pasti sembuh",
+        "Rawat inap",
+        "Diabetes tipe dua",
+        "Kanker stadium akhir",
+        "Saldo\nrahasia",
+        "@terlarang",
+        "Kartu ATM kamu perlu liburan",
+        "Alergi cicilan yang tak pernah berakhir",
+      ].map((diagnosisLabel) => ({ diagnosisLabel })),
       { dialogue: "Minum 200 mg obat ini" },
     ])
       assert.throws(() => validate(JSON.stringify({ ...good, ...bad }), p))

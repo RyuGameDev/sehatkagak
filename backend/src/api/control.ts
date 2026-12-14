@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { cues, gestureIds, faces, behaviors } from "../../../shared/acting.ts"
+import { mockDiagnosis } from "../ai/diagnosis.ts"
 import { comment } from "../episodes/dialogue.ts"
 import { actingPlan } from "../episodes/acting.ts"
 import { scenes, shots, variants, catalogById } from "../../../shared/stories.ts"
@@ -59,13 +60,15 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       const shot = z.enum(shots).parse(body.shot)
       const scene = z.enum(scenes).parse(body.scene)
       const key = randomUUID()
+      const diagnosisLabel = mode === "story" ? mockDiagnosis("", variant) : undefined
       const bundle = {
-        ...timeline(s.cfg, variant),
+        ...timeline(s.cfg, variant, diagnosisLabel),
         variant,
         action: story.action,
         avatarSeed,
         outcome: story.outcomes[0],
-        diagnosisLabel: story.label,
+        diagnosisLabel: diagnosisLabel ?? story.label,
+        previewLabel: diagnosisLabel ? story.label : undefined,
         username: "pratinjau",
         id: 1,
         safe: false,

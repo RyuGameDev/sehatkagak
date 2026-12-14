@@ -1,3 +1,4 @@
+import { validDiagnosis } from "../ai/diagnosis.ts"
 import { comment, clusters, doctorBubble } from "./dialogue.ts"
 import { actingPlan } from "./acting.ts"
 import { existsSync } from "node:fs"
@@ -45,6 +46,7 @@ export class Pipeline {
         !b.visualId ||
         !b.doctorLines ||
         !b.displayedComment ||
+        (!b.safe && !validDiagnosis(b.diagnosisLabel, b.dialogue)) ||
         [b.a, b.b, b.call?.audio].some((c) => c && !this.exists(c))
       )
         q.s.run("UPDATE patients SET status='WAITING',bundle=NULL WHERE id=?", row.id)
@@ -215,7 +217,7 @@ export class Pipeline {
         ...reply,
         action: reply.variant ? reply.action : "NONE",
         variant: reply.variant || "",
-        ...timeline(c, reply.variant),
+        ...timeline(c, reply.variant, p.safe ? undefined : reply.diagnosisLabel),
         visualId: [p.episodeId, reply.variant || "NONE", c.cinematic.variety].join("/"),
         subtitles: [text, ...(phone ? [phone] : []), reply.dialogue],
         id: p.id,
@@ -324,7 +326,7 @@ export class Pipeline {
     const cfg = this.q.s.cfg
     return {
       ...b,
-      ...timeline(cfg, b.variant || undefined),
+      ...timeline(cfg, b.variant || undefined, p.safe ? undefined : b.diagnosisLabel),
       acting: actingPlan(cfg, p.moderatedComment, b, b.a, b.b, !!p.safe),
       event: p.event,
     }

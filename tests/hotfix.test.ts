@@ -118,6 +118,7 @@ test("two HTTP attempts at most, then synthesize only the accepted line or short
     const dialogue = prompts.length === 2 ? accepted : "WWWWW ".repeat(17).trim()
     const content = JSON.stringify({
       dialogue,
+      diagnosisLabel: "Tabungan tinggal struk",
       action: "XRAY",
       variant: "WALLET",
       emotion: "amused",
@@ -153,6 +154,12 @@ test("two HTTP attempts at most, then synthesize only the accepted line or short
       assert.equal("doctorPages" in b, false)
       assert.equal("call" in b, false)
       assert.equal(b.mockAI, id === 2)
+      assert.equal(
+        b.diagnosisLabel,
+        id === 1 ? "Tabungan tinggal struk" : "Krisis uang stadium akhir",
+      )
+      assert.equal(b.diagnosisLines.join(" "), b.diagnosisLabel)
+      assert.ok(!b.subtitles.includes(b.diagnosisLabel))
       assert.equal(b.dialogue === accepted, id === 1)
       assert.deepEqual(synthesized.slice(-2), [comment, b.dialogue])
     }
@@ -191,6 +198,9 @@ test("patient cards keep each patient ID, handle and server outcome through play
         [packet.id, packet.username, packet.outcome, packet.safe],
         [id, username, patient.outcome, false],
       )
+      assert.equal(packet.diagnosisLines.join(" "), packet.diagnosisLabel)
+      assert.ok(packet.stampAt > 0.5 && packet.stampAt < packet.result)
+      assert.ok(Math.abs(packet.result - packet.stampAt - db.cfg.game.result) < 0.001)
       assert.ok(q.done(packet.episodeId))
     }
     const counts = q.counts()

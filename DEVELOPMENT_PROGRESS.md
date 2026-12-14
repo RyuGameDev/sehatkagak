@@ -1,5 +1,15 @@
 # Catatan implementasi
 
+## Diagnosis komedi di kartu pasien · 14 Desember 2026
+
+[Contoh tiga kartu](docs/preview/phase4/diagnosis.jpg) · [Profil rekaman](docs/benchmarks/diagnosis.json) · [Aturan kartu dan cara menguji](docs/DIRECTION.md#kartu-pasien)
+
+- Ollama menerima satu keluhan yang sudah disaring dan terlihat di layar. Dalam satu respons, model menulis dialog dokter dan diagnosis komedi. Diagnosis hanya muncul di kartu, maksimal dua baris. Setelah 0,66–1,02 detik stempel turun. Pengaturan durasi menentukan waktu membaca sesudah cap turun.
+- Jalur aman tetap melewati model dan kartu. Jika respons tidak lolos pemeriksaan panjang dialog atau diagnosis, server memberi satu kesempatan untuk memperbaiki seluruh respons. Judul adegan lama yang tersimpan pada paket READY diproses ulang dengan hasil permainan yang sama. Prompt kustom tetap tersimpan.
+- 34 tes Node dan build TypeScript/Vite lulus. Server HTTP uji meniru respons Ollama untuk memeriksa label yang dihasilkan, satu koreksi, kegagalan berulang, jalur aman, jumlah permintaan dan teks yang dibacakan. Kunci Ollama Cloud belum tersedia di lingkungan ini, sehingga belum ada penilaian kualitas keluaran model cloud.
+- Uji grafis Godot dengan ANGLE lulus untuk tiga hasil, nama panjang, foto profil dan jalur aman. Uji dashboard menemukan perubahan susunan antrean di tengah dialog. Setelah posisi dan pembatas dipindahkan bersamaan saat pergantian antrean, uji sembilan tampilan di Chrome dan pemeriksaan Godot lulus.
+- Demo lokal MockAI dan MockTTS berdurasi 137,16 detik dengan tujuh pasien. Kasus saldo lima ribu dimulai sekitar menit pertama dan tersedia juga dalam cuplikan 14,72 detik. Semua 15 giliran suara selesai. Kamera diperiksa selama 1.805 frame dialog. Rata-rata renderer 24,99 fps, penghitung frame terlewat 4, dan avatar siap 99 dari 99 sampel saat tindakan. FFmpeg tidak menemukan layar hitam atau gambar beku selama 0,65 detik atau lebih.
+
 ## Stempel kartu pasien · 14 Desember 2026
 
 [Ketiga hasil dalam rekaman game](docs/preview/phase4/kartu-pasien.jpg) · [Profil demo](docs/benchmarks/kartu-pasien.json) · [Cara menguji](docs/DIRECTION.md#memeriksa-kartu)

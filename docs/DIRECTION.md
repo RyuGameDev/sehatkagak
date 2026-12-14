@@ -5,7 +5,7 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 | Tab | Pengaturan yang bisa diperiksa |
 | --- | --- |
 | Tampilan | Pagi, Senja, Petang, warna panel dan kursi, kayu meja, intensitas cahaya dan bayangan kontak. |
-| Ruang tunggu | Tampilkan 0–5 avatar dari antrean. Pilih jalur diagonal atau lurus, pembatas dan tempo napas serta kedipan. Orang yang menunggu tetap di tempat selama konsultasi. Antrean maju saat pasien berikutnya dipanggil. |
+| Ruang tunggu | Tampilkan 0–5 avatar dari antrean. Pilih jalur diagonal atau lurus, pembatas dan tempo napas serta kedipan. Orang yang menunggu tetap di tempat selama konsultasi. Antrean maju saat pasien berikutnya dipanggil. Jika susunan antrean diubah saat percakapan, posisi dan pembatas berganti bersamaan dengan pergantian antrean. |
 | Kamera | Bobot frontal dan peluang close-up berlaku saat memilih sudut awal. Riwayat menyimpan dua sudut terakhir untuk tiap pembicara. Peluang ekspresi pasien mengatur akting. Kamera tetap terkunci selama ucapan. Pilih Uji kamera untuk menguji posisi statis. |
 | Dialog | Batas kata, karakter dan baris dokter, kecepatan teks, baris dan panjang komentar pasien serta durasi suara pasien. |
 | Cerita | Cepat, Seimbang, Hiburan atau Kustom. Mode Kustom membuka durasi tindakan biasa dan spesial. Masing-masing varian memiliki batas sendiri. Pengaturan ini mengubah tindakan visual. Fase bicara menunggu pemutar suara selesai. |
@@ -32,6 +32,10 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 
 ### Kartu pasien
 
+Ollama membuat `dialogue` dan `diagnosisLabel` dalam satu respons dari keluhan yang sudah melalui moderasi dan pemotongan. Diagnosis berupa julukan komedi fiktif sepanjang 2–6 kata, maksimal 32 karakter. Hanya dialog yang masuk ke balon dan sintesis suara. Hasil permainan tetap ditentukan server.
+
+Jika diagnosis kosong, memuat judul adegan, mengulang dialog atau melampaui batas kartu, server meminta satu koreksi. Batasnya dua permintaan untuk seluruh respons, termasuk koreksi panjang dialog. Dalam siaran, kegagalan memakai respons lokal berlabel MockAI. Di **Provider AI**, tombol **Jalankan tes** menampilkan diagnosis dan dialog atau melaporkan kegagalan provider. Saat mode MockAI aktif, contoh saldo tinggal lima ribu menghasilkan “Krisis uang stadium akhir”. Ollama dapat membuat lelucon yang berbeda.
+
 Setelah jawaban dokter, kamera kembali ke pasien. Kartu menampilkan foto profil yang sudah tersedia, nama akun dan nomor pasien. Jika foto kosong, Godot mengambil satu potret dari adegan 3D dan melepasnya saat kartu hilang. Bila gambar tidak tersedia, kartu menggunakan inisial. Nama yang sangat panjang disingkat di tengah agar empat karakter terakhir tetap terbaca.
 
 | Hasil dari server | Status pada kartu | Stempel |
@@ -40,7 +44,7 @@ Setelah jawaban dokter, kamera kembali ke pasien. Kartu menampilkan foto profil 
 | `RAWAT_INAP` | Belum sembuh | Jingga, RAWAT INAP |
 | `DIRUJUK` | Belum sembuh | Merah, DIRUJUK |
 
-Kartu masuk tanpa cap. Status, cap miring dan bunyi ketukan muncul bersamaan. Pengaturan **Hasil** mencakup seluruh animasi selama 0,5–1,5 detik. Penghitung di atas layar tetap mengikuti episode yang telah selesai. Jalur aman melewati kartu dan bunyi stempel.
+Nama dan diagnosis muncul lebih dahulu. Server membagi diagnosis menjadi satu atau dua baris utuh. Status, cap miring dan bunyi ketukan muncul bersamaan setelah 0,66–1,02 detik, mengikuti jumlah kata. Pengaturan **Tahan stempel** menentukan berapa lama hasil tetap terlihat setelah cap mendarat, antara 0,5 dan 1,5 detik. Penghitung di atas layar tetap mengikuti episode yang telah selesai. Jalur aman melewati kartu dan bunyi stempel.
 
 ### Audio
 
@@ -73,7 +77,7 @@ Untuk meregenerasi tabel fon jalankan Godot dengan `--headless --path game --scr
 
 ### Memeriksa kartu
 
-[Bandingkan ketiga cap](preview/phase4/kartu-pasien.jpg). Dari root proyek, jalankan uji grafis berikut untuk tiga hasil, nama panjang, foto yang tersedia dan jalur aman. Gambar tersimpan di `shots` dalam folder uji.
+[Lihat tiga contoh diagnosis dan cap](preview/phase4/diagnosis.jpg). Dari root proyek, jalankan uji grafis berikut untuk tiga hasil, nama panjang, foto yang tersedia dan jalur aman. Gambar tersimpan di `shots` dalam folder uji.
 
 ```powershell
 $env:RS_DATA = (New-Item -ItemType Directory -Path data/integration-cards -Force).FullName

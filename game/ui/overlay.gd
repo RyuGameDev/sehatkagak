@@ -141,7 +141,7 @@ func _draw():
 		msg=ep.get("displayedComment",ep.originalComment) if who else ep.dialogue
 		nameplate="@"+ep.username+"    /    #"+str(int(ep.id)) if who else "dr. "+stats.get("doctor","Bimo")
 	elif state in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT","PHONE_RING","PHONE_DOWN"]:
-		msg=ep.get("diagnosisLabel","") if ep.get("safe",false) or !ep.has("doctorLines") else ""
+		msg=ep.get("previewLabel",ep.get("diagnosisLabel","")) if ep.get("safe",false) or !ep.has("doctorLines") else ""
 		nameplate=""
 		if card:
 			msg=""
