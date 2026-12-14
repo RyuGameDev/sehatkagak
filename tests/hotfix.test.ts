@@ -11,6 +11,8 @@ import { doctorBubble } from "../backend/src/episodes/dialogue.ts"
 import { actingPlan } from "../backend/src/episodes/acting.ts"
 import { directorLine, fallback, safety } from "../backend/src/ai/providers.ts"
 import { fixtures } from "../scripts/phase3-cast.ts"
+import { cast } from "../scripts/phase4-cast.ts"
+import { outcomes } from "../shared/catalog.ts"
 import { plan } from "../backend/src/episodes/stories.ts"
 import { catalogById } from "../shared/stories.ts"
 import { wav } from "../backend/src/tts/providers.ts"
@@ -161,6 +163,42 @@ test("two HTTP attempts at most, then synthesize only the accepted line or short
     if (oldTTS === undefined) delete process.env.TTS_ORIGINS
     else process.env.TTS_ORIGINS = oldTTS
     server.close()
+    p.stop()
+    db.close()
+  }
+})
+
+test("patient cards keep each patient ID, handle and server outcome through playback", async () => {
+  const db = new Store(mkdtempSync("data/integration-cards-")),
+    q = new Queue(db),
+    p = new Pipeline(q, secrets)
+  try {
+    db.cfg.ai.provider = "mock"
+    db.cfg.tts.provider = "mock"
+    for (const [i, [variant, , username, text]] of cast("cards").slice(0, 3).entries()) {
+      const id = q.add(
+        { userId: "sim:" + username, username },
+        text,
+        undefined,
+        catalogById[variant].action,
+      )!
+      const patient = q.prepare(id)!
+      assert.equal(patient.outcome, outcomes[i])
+      await p.build(patient, new AbortController(), { selected: variant, allowed: [variant] })
+      const playing = q.play()!
+      const packet = p.packet(playing)
+      assert.deepEqual(
+        [packet.id, packet.username, packet.outcome, packet.safe],
+        [id, username, patient.outcome, false],
+      )
+      assert.ok(q.done(packet.episodeId))
+    }
+    const counts = q.counts()
+    assert.deepEqual(
+      outcomes.map((key) => counts[key]),
+      [1, 1, 1],
+    )
+  } finally {
     p.stop()
     db.close()
   }

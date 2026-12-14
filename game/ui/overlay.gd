@@ -14,7 +14,8 @@ var pic
 var flash=""
 var mock=true
 var demo=true
-var stamp=0.0
+const PatientCard=preload("res://ui/patient_card.gd")
+var card
 var debug_text=""
 var mock_ai=false
 var rows=[]
@@ -99,7 +100,7 @@ func set_state(s,e):
 		rows=line.get("doctorLines",[])
 	speech.prepare(rows)
 	reveal(0.0)
-	stamp=0.0
+	card=PatientCard.new(e,pic) if s=="RESULT" and !e.get("safe",false) else null
 	queue_redraw()
 
 func _draw():
@@ -142,21 +143,9 @@ func _draw():
 	elif state in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT","PHONE_RING","PHONE_DOWN"]:
 		msg=ep.get("diagnosisLabel","") if ep.get("safe",false) or !ep.has("doctorLines") else ""
 		nameplate=""
-		if state=="RESULT" and !ep.get("safe",false):
-			var impact=smoothstep(.0,.32,stamp)
-			var color="146b65" if ep.outcome=="SEMBUH" else "94373c"
-			# A small examination slip leaves the patient's expression visible.
-			draw_set_transform(Vector2(337,902+10*impact),-.026,Vector2.ONE)
-			panel(-225,-80,450,177,"142d4355",18)
-			panel(-225,-88,450,177,WHITE,18,3)
-			plus(-187,-47,25,"cf5556")
-			txt("HASIL PEMERIKSAAN",-164,-39,20,NAVY,336,HORIZONTAL_ALIGNMENT_LEFT,940)
-			draw_line(Vector2(-192,-21),Vector2(192,-21),Color("d5c8ad"),2)
-			txt("@"+ep.username,-194,22,23,NAVY,157,HORIZONTAL_ALIGNMENT_LEFT)
-			draw_set_transform(Vector2(416,938+10*impact),-.14,Vector2.ONE*(1.15-.15*impact))
-			panel(-111,-29,222,58,WHITE,7,4,color)
-			txt(ep.outcome.replace("_"," "),-105,11,29,color,210,HORIZONTAL_ALIGNMENT_CENTER,980)
-			draw_set_transform(Vector2.ZERO)
+		if card:
+			msg=""
+			card.draw(self)
 	if talking and !rows.is_empty():
 		if ep.get("onPhone",false):nameplate+="   •   Telepon direktur"
 		bubble(who,nameplate)

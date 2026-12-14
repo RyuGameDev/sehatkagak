@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import { DatabaseSync } from "node:sqlite"
 import { cast, count } from "./phase4-cast.ts"
 const mode = process.argv[4]
-const phase4 = mode === "proto" || mode === "art" || mode === "hotfix"
+const phase4 = mode === "proto" || mode === "art" || mode === "hotfix" || mode === "cards"
 const clinic = mode === "hotfix" && process.argv.includes("--consultation")
 const fixtures = cast(mode).slice(0, count(mode))
 import { catalogById } from "../shared/stories.ts"
@@ -181,13 +181,15 @@ console.log(filename, stats.fps, stats.frames, stats.seconds)
 for (const [name, part] of phase4
   ? ([
       [
-        clinic
-          ? "Consultation"
-          : mode === "hotfix"
-            ? "Hotfix"
-            : mode === "proto"
-              ? "Prototipe"
-              : "Demo",
+        mode === "cards"
+          ? "Kartu-Pasien"
+          : clinic
+            ? "Consultation"
+            : mode === "hotfix"
+              ? "Hotfix"
+              : mode === "proto"
+                ? "Prototipe"
+                : "Demo",
         rows,
       ],
     ] as const)

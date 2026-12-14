@@ -147,9 +147,6 @@ func change(next):
 
 	if state=="RESULT":
 		room.director.visible=max_people>=4 and !room.photo.visible
-		if !ep.safe:
-			hud.stamp=0.0
-			sound("STAMP_APPROVED" if ep.outcome=="SEMBUH" else "STAMP_REJECTED")
 	report()
 
 func sound(key):

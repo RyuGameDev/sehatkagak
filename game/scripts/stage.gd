@@ -120,7 +120,26 @@ func switch(next):
 	if !cinematic and shot!="":shot="ROOM_WIDE"
 	if shot!="" and (camera_id!=shot or cut):room.camera.go(shot,cut)
 	hud.set_state(next,ep)
+	if hud.card and !hud.card.portrait and DisplayServer.get_name()!="headless":
+		RenderingServer.frame_post_draw.connect(capture_portrait.bind(hud.card),CONNECT_ONE_SHOT)
 	print("RS_SCENE ",state," ",camera_id)
+
+# Capture the first rendered patient frame after the camera cut. The 3D
+# viewport excludes the HUD. Keep the crop only for this card.
+func capture_portrait(card):
+	if hud.card!=card or !hud.visible or !room.patient.is_visible_in_tree():return
+	var cam=room.camera
+	var head=room.patient.head.global_position
+	if !cam.is_position_in_frustum(head):return
+	var center=cam.unproject_position(head+cam.global_basis.y*.08*room.patient.shape)
+	var edge=cam.unproject_position(head+cam.global_basis.x*.94*room.patient.shape)
+	var side=clampi(roundi(absf(edge.x-center.x)*2.0),1,world.size.x)
+	var corner=Vector2i(center.round())-Vector2i.ONE*(side/2)
+	corner=corner.clamp(Vector2i.ZERO,world.size-Vector2i.ONE*side)
+	var image=world.get_texture().get_image()
+	if image and !image.is_empty():
+		card.portrait=ImageTexture.create_from_image(image.get_region(Rect2i(corner,Vector2i.ONE*side)))
+		hud.queue_redraw()
 
 func pose(delta):
 	if state=="PATIENT_ENTER":
@@ -137,8 +156,9 @@ func pose(delta):
 		acting.play(delta,audio_time if audio_time>0 else timer,state=="PATIENT_TALKING")
 	elif state=="IDLE":acting.idle(elapsed)
 	room.tick(delta)
-	if state=="RESULT":
-		hud.stamp=timer/maxf(.01,ep.get("result",.71))
+	if hud.card:
+		if hud.card.advance(timer):
+			sound("STAMP_APPROVED" if ep.outcome=="SEMBUH" else "STAMP_REJECTED")
 		hud.queue_redraw()
 
 func snap(path):

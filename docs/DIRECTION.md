@@ -30,6 +30,18 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 - Penyedia saat ini memberikan WAV dan durasi. Estimasi kemunculan kata dokter memakai posisi pemutaran, panjang kata dan tanda baca. Teks awal selalu terlihat dan posisi baris tidak bergerak.
 - Urutan biasa adalah pasien → dokter → hasil → cutscene. Pada `DIRECTOR_CALL`, setelah keluhan terdengar dering. Dokter mengangkat gagang dan menjawab direktur dengan satu kalimat yang disiapkan secara lokal. Ia menutup telepon sebelum menghadap pasien untuk tanggapan berikutnya. Paket READY juga menyimpan suara, sudut dan baris percakapan telepon. Pada `VIP_CALL`, lift baru terbuka setelah hasil tampil.
 
+### Kartu pasien
+
+Setelah jawaban dokter, kamera kembali ke pasien. Kartu menampilkan foto profil yang sudah tersedia, nama akun dan nomor pasien. Jika foto kosong, Godot mengambil satu potret dari adegan 3D dan melepasnya saat kartu hilang. Bila gambar tidak tersedia, kartu menggunakan inisial. Nama yang sangat panjang disingkat di tengah agar empat karakter terakhir tetap terbaca.
+
+| Hasil dari server | Status pada kartu | Stempel |
+| --- | --- | --- |
+| `SEMBUH` | Boleh pulang | Hijau, SEMBUH |
+| `RAWAT_INAP` | Belum sembuh | Jingga, RAWAT INAP |
+| `DIRUJUK` | Belum sembuh | Merah, DIRUJUK |
+
+Kartu masuk tanpa cap. Status, cap miring dan bunyi ketukan muncul bersamaan. Pengaturan **Hasil** mencakup seluruh animasi selama 0,5–1,5 detik. Penghitung di atas layar tetap mengikuti episode yang telah selesai. Jalur aman melewati kartu dan bunyi stempel.
+
 ### Audio
 
 Dua komposisi instrumental orisinal memakai sintesis periodik 16 birama, pola bas, petikan, pukulan bilah, kunci lembut dan perkusi ringan. **Poli Pagi** berjalan pada 96 BPM selama 40 detik. **Jaga Sore** berjalan pada 90 BPM selama 42,67 detik. Berkas `.score` adalah Ogg Vorbis stereo 24 kHz. Untuk membuat ulang gunakan `node scripts/score.ts` dengan FFmpeg tersedia.
@@ -58,6 +70,22 @@ node scripts/phase3-report.ts data/integration-cinema-XXXXX data/konsultasi hotf
 Uji `--hotfix` merekam enam konsultasi biasa dan satu panggilan VIP berlabel MockAI dan MockTTS. Uji memeriksa urutan fase, tiga rig siap pakai, seluruh sinyal akhir audio dan 15 giliran. Pada setiap frame saat berbicara, pemeriksaan di Godot mencakup posisi dan sudut pandang kamera, jumlah pergantian, keberadaan balon, susunan baris, kemunculan kata, posisi antrean dan ukuran wajah. Profil mencatat lebar proyeksi wajah tanpa rambut relatif terhadap lebar frame dalam `framing`. Penambahan bab memakai salinan stream asli pada kecepatan normal.
 
 Untuk meregenerasi tabel fon jalankan Godot dengan `--headless --path game --script res://scripts/measure_font.gd`. Pemeriksaan gambar di Windows memakai Compatibility dan `--rendering-driver opengl3_angle` pada jendela Godot dengan argumen proyek `-- --showcase --gallery`. Opsi `--seats` memeriksa avatar dan `--acting-test` memeriksa pose. Opsi `--showcase` sendiri menangkap susunan kamera.
+
+### Memeriksa kartu
+
+[Bandingkan ketiga cap](preview/phase4/kartu-pasien.jpg). Dari root proyek, jalankan uji grafis berikut untuk tiga hasil, nama panjang, foto yang tersedia dan jalur aman. Gambar tersimpan di `shots` dalam folder uji.
+
+```powershell
+$env:RS_DATA = (New-Item -ItemType Directory -Path data/integration-cards -Force).FullName
+.\tools\Godot_v4.8-stable_win64_console.exe --path game --rendering-method gl_compatibility --rendering-driver opengl3_angle --audio-driver Dummy --script res://scripts/check_cards.gd
+```
+
+Untuk demo, tiga pasien pertama memperlihatkan masing-masing hasil. Pemutar memeriksa satu bunyi stempel di antara hasil dan tindakan setiap pasien. Ganti `XXXXX` dengan akhiran folder yang tercetak saat merekam.
+
+```powershell
+node scripts/cinematic-demo.ts --cards
+node scripts/phase3-report.ts data/integration-cinema-XXXXX data/kartu-pasien cards
+```
 
 ### Contoh konsultasi
 

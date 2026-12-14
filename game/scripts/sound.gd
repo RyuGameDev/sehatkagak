@@ -101,6 +101,10 @@ func synth(key):
 			"siren":
 				hz=915+242*sin(t*12.56)
 				level*=minf(1,t*6)
+			"stamp","reject":
+				# Short wooden knock, followed by the quieter release of the pad.
+				hz=spec[2]+(spec[1]-spec[2])*exp(-t*72)
+				level=minf(1.0,t*1100)*(exp(-t*32)+.31*exp(-absf(t-.078)*170))
 			"boing":hz=282+164*exp(-t*3)*sin(t*44)
 			"scratch":hz=210+470*abs(sin(t*24.5));level*=abs(sin(21*t))
 			"trombone":hz=lerpf(352,129,u)+4*sin(t*52);level*=.381+.61*abs(sin(u*12.57))
@@ -116,6 +120,8 @@ func synth(key):
 		noise=lerpf(noise,rng.randf_range(-1,1),.315 if key=="ward" else (.468 if key=="rain" else .754))
 		phase+=TAU*hz/16000.0
 		var amp=lerpf(.75*sin(phase)+.245*sin(phase*2.01),noise,spec[3])
+		if key in ["stamp","reject"]:
+			amp=lerpf(amp,noise,.71*exp(-t*170)+.52*exp(-absf(t-.078)*190))
 		pcm.encode_s16(2*i,int(amp*level*spec[4]*32760))
 	w.data=pcm
 	w.format=AudioStreamWAV.FORMAT_16_BITS

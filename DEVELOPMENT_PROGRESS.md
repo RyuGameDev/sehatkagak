@@ -1,5 +1,14 @@
 # Catatan implementasi
 
+## Stempel kartu pasien · 14 Desember 2026
+
+[Ketiga hasil dalam rekaman game](docs/preview/phase4/kartu-pasien.jpg) · [Profil demo](docs/benchmarks/kartu-pasien.json) · [Cara menguji](docs/DIRECTION.md#memeriksa-kartu)
+
+- Seperti pada bagian 00:24 dan 01:30 di video acuan pengguna, kartu menyisakan ruang untuk reaksi wajah. Nama akun, nomor dan potret muncul lebih dahulu. Stempel bundar dengan pita miring mendarat di kanan bawah dan berbunyi sekali. Hasil mengikuti server. Pasien yang belum sembuh mendapat cap Rawat Inap atau Dirujuk.
+- Uji grafis Godot 4.8 di Windows dengan ANGLE memeriksa tiga hasil, nama 32 karakter, penggunaan foto yang tersedia dan jalur aman. Enam skenario lulus. Uji antrean memeriksa kesesuaian nomor, nama, hasil dan penghitung setelah pasien selesai. Seluruh 31 tes Node dan build TypeScript/Vite lulus.
+- Rekaman simulasi MockAI dan MockTTS memuat tujuh episode selama 131,61 detik. Tiga kartu pertama muncul pada 00:12,35, 00:30,47 dan 00:49,51. Setiap kartu berbunyi sekali di antara fase hasil dan tindakan. Semua 15 giliran suara selesai. Pemutar memeriksa kunci kamera pada 1.809 frame dialog dan mencatat rata-rata 24,83 fps. Ketiga avatar berikutnya siap pada 100 dari 100 sampel selama tindakan.
+- Demo memakai pengaturan Hasil 1,08 detik. Pada tiga kartu, FFmpeg mendeteksi gerakan yang sangat kecil selama 0,68–0,76 detik ketika stempel sudah terbaca. Log renderer tetap mencatat 26–27 frame per kartu. Tidak terdeteksi layar hitam. Demo lengkap dan cuplikan 20,28 detik disimpan lokal.
+
 ## Konsultasi · 14 Desember 2026
 
 [Perbandingan rekaman](docs/preview/phase4/konsultasi.jpg) · [Data pengujian](docs/benchmarks/consultation.json) · [Cara merekam](docs/DIRECTION.md)

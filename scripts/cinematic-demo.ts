@@ -4,13 +4,16 @@ import { spawn, execFileSync } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import assert from "node:assert/strict"
 import { cast, count } from "./phase4-cast.ts"
-const mode = process.argv.includes("--hotfix")
-  ? "hotfix"
-  : process.argv.includes("--prototype")
-    ? "proto"
-    : process.argv.includes("--art")
-      ? "art"
-      : "phase3"
+const mode = process.argv.includes("--cards")
+  ? "cards"
+  : process.argv.includes("--hotfix")
+    ? "hotfix"
+    : process.argv.includes("--prototype")
+      ? "proto"
+      : process.argv.includes("--art")
+        ? "art"
+        : "phase3"
+const consultation = mode === "hotfix" || mode === "cards"
 const all = cast(mode)
 const acting = mode !== "phase3" || process.argv.includes("--acting")
 const dir = mkdtempSync(resolve("data/integration-cinema-"))
@@ -68,10 +71,10 @@ if (acting) {
 }
 if (mode !== "phase3") {
   Object.assign(db.cfg.cinematic, {
-    pacing: mode === "hotfix" ? "BALANCED" : "ENTERTAINMENT",
+    pacing: consultation ? "BALANCED" : "ENTERTAINMENT",
     cutJoke: 100,
     crowd: 5,
-    closeRate: mode === "hotfix" ? 21 : 64,
+    closeRate: consultation ? 21 : 64,
     frontWeight: 45,
     rare: 35,
   })
@@ -212,7 +215,23 @@ try {
     timeout * 2 +
     fixtures.slice(0, timeout).filter(([v]) => catalogById[v].action === "DIRECTOR_CALL").length
   assert.ok(spoken.length >= expected)
-  if (mode === "hotfix") {
+  if (mode === "cards") {
+    const sounds = Array.from(
+      log.matchAll(/RS_SCENE (RESULT|TREATMENT) |RS_FX (stamp|reject) /g),
+      (m) => m[1] || m[2],
+    )
+    assert.deepEqual(
+      sounds,
+      fixtures
+        .slice(0, timeout)
+        .flatMap(([v]) => [
+          "RESULT",
+          catalogById[v].outcomes[0] === "SEMBUH" ? "stamp" : "reject",
+          "TREATMENT",
+        ]),
+    )
+  }
+  if (consultation) {
     const locks = Array.from(log.matchAll(/RS_LOCK_PASS (\w+) (\w+) (\d+) (\w+) ([\d.]+)/g))
     assert.equal(locks.length, expected)
     const cuts = readFileSync(join(dir, "cuts.jsonl"), "utf8")
