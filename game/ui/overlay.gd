@@ -88,7 +88,17 @@ func plus(x,y,r,c):
 	panel(x-r/2.0,y-r*0.17,r,r*0.34,c,4)
 	panel(x-r*0.17,y-r/2.0,r*0.34,r,c,4)
 
+var quip=""
+var quip_actor=""
+
+func set_quip(actor,line):
+	if quip==line and quip_actor==actor:return
+	quip_actor=actor
+	quip=line
+	queue_redraw()
+
 func set_state(s,e):
+	set_quip("","")
 	state=s
 	ep=e
 	rows=[]
@@ -151,7 +161,11 @@ func _draw():
 		bubble(who,nameplate)
 		msg=""
 		nameplate=""
-	var fs=30 if talking else 25
+	if state=="TREATMENT" and quip!="" and !ep.get("safe",false):
+		who=quip_actor=="patient"
+		nameplate="@"+str(ep.get("username","Pasien")) if who else "Suster"
+		msg=quip
+	var fs=30 if talking or quip!="" else 25
 	var f=P.font(820)
 	var ht=0.0
 	if msg!="":

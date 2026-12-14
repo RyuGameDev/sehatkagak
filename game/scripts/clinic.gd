@@ -58,13 +58,13 @@ var frames=0
 var dropped=0
 var next_preview=0.0
 var capture=false
-var capture_fps=25.0
+var capture_fps=30.0
 var preview=false
+var monitoring=false
 var capture_effect=AudioEffectCapture.new()
 var flash_timer=0.0
 var config={}
 var run_id=""
-var fx
 var gallery=false
 var acting_gallery
 var gallery_index=0
@@ -73,15 +73,27 @@ var speaker
 var preview_action=""
 var event_fx=""
 var max_people=4
-var jpg_task=-1
-var encoded=PackedByteArray()
+# Readbacks can finish just before the next process tick. Give each JPEG
+# its own buffer so a busy worker never forces an every-other-frame cadence.
+class CaptureFrame:
+	var task=-1
+	var jpeg=PackedByteArray()
+	func compress(img):
+		jpeg=img.save_jpg_to_buffer(.84)
 
-func compress_frame(img):
-	encoded=img.save_jpg_to_buffer(0.84)
+var jobs=[]
+
+func drain_jpegs(discard=false):
+	while !jobs.is_empty():
+		var frame=jobs.front()
+		if !discard and !WorkerThreadPool.is_task_completed(frame.task):break
+		WorkerThreadPool.wait_for_task_completion(frame.task)
+		jobs.pop_front()
+		if !discard and (capture or monitoring) and peer.get_current_outbound_buffered_amount()<360000:
+			peer.send(frame.jpeg)
 
 func _exit_tree():
-	if jpg_task!=-1:
-		WorkerThreadPool.wait_for_task_completion(jpg_task)
+	drain_jpegs(true)
 
 func _ready():
 	super()
@@ -197,9 +209,12 @@ func check_speaker():
 	if state=="DOCTOR_TALKING" and (hud.words_visible<1 or (holding and hud.words_visible!=hud.speech.starts.size())):
 		push_error("Incomplete word reveal")
 	if ep.get("onPhone",false):
-		var grip=room.sets.ConsultationRoom.anchors.PhoneGripAnchor.global_position+Vector3(.154,-.015,.078)
+		var grip=room.sets.ConsultationRoom.anchors.PhoneGripAnchor.global_position
 		if room.doctor.hands[0].global_position.distance_to(grip)>.021:
 			push_error("Hand detached from receiver")
+		var pad=room.sets.ConsultationRoom.anchors.Earpiece.global_position
+		var ear=room.doctor.head.get_node("EarGrip").global_position
+		if absf(ear.distance_to(pad)-.095)>.003:push_error("Receiver detached from ear")
 	for i in room.crowd.current.size():
 		var extra=room.crowd.extras[i]
 		if extra.position.distance_to(room.crowd.main.spot(i))>.002 or extra.walk!=0:
@@ -328,10 +343,13 @@ func receive(m):
 			hud.queue_redraw()
 		"capture":
 			preview=m.preview
+			monitoring=m.get("monitor",false)
+			if capture!=m.record:
+				drain_jpegs(true)
+				capture_effect.clear_buffer()
 			capture=m.record
 			capture_fps=m.fps
 			next_preview=0.0
-			capture_effect.clear_buffer()
 		"stop":get_tree().quit()
 
 func network(dt):
@@ -364,24 +382,28 @@ func network(dt):
 				peer.send(bytes)
 		elif capture_effect.get_frames_available()>10000:
 			capture_effect.clear_buffer()
-		if jpg_task!=-1 and WorkerThreadPool.is_task_completed(jpg_task):
-			WorkerThreadPool.wait_for_task_completion(jpg_task)
-			jpg_task=-1
-			if capture and peer.get_current_outbound_buffered_amount()<360000:
-				peer.send(encoded)
+		drain_jpegs()
 		next_preview-=dt
-		if jpg_task==-1 and (capture or preview) and next_preview<=0.001 and peer.get_current_outbound_buffered_amount()<360000 and DisplayServer.get_name()!="headless":
-			next_preview=max(0.0,next_preview+1.0/capture_fps) if capture else (.1 if is_preview() else .65)
+		if jobs.size()<3 and (capture or preview) and next_preview<=0.001 and peer.get_current_outbound_buffered_amount()<360000 and DisplayServer.get_name()!="headless":
+			if capture:
+				next_preview=0.0 if capture_fps>=Engine.max_fps else maxf(0.0,1.0/capture_fps+next_preview)
+			else:
+				next_preview=0.0 if monitoring else .65
 			var img=get_viewport().get_texture().get_image()
 			if !capture:
 				img.resize(360,640,Image.INTERPOLATE_BILINEAR)
-				peer.send(img.save_jpg_to_buffer(0.80))
-			else:
-				jpg_task=WorkerThreadPool.add_task(compress_frame.bind(img),true)
+			if capture or monitoring:
+				drain_jpegs()
+				var frame=CaptureFrame.new()
+				frame.task=WorkerThreadPool.add_task(frame.compress.bind(img),true)
+				jobs.append(frame)
+			else:peer.send(img.save_jpg_to_buffer(.8))
 	elif socket==WebSocketPeer.STATE_CLOSED:
 		if connected:
 			connected=false
+			drain_jpegs(true)
 			capture=false
+			monitoring=false
 			end_preview()
 			warm.replace([],3)
 			if fx:
@@ -407,6 +429,15 @@ var gallery_ids=[]
 func start_gallery():
 	if gallery_ids.is_empty():
 		gallery_ids=fx.stories.keys()
+		if "--polish" in OS.get_cmdline_user_args():
+			gallery_ids=["HOTLINE","HAPPY_WALK","BED_RUNAWAY","GOLD_CHAIR","CLOUD_SHELTER","VAN","MINI_VAN","PAPER_STORM","BED_PUSH","DRIZZLE","VICTORY_POSE","PLAZA_DANCE"]
+			gallery_times=[.16,.34,.45,.556,.634,.695,.782,.914]
+		if "--fan" in OS.get_cmdline_user_args():
+			gallery_ids=["GOLD_CHAIR","PAPER_STORM"]
+			gallery_times=[.53,.613,.638,.68,.723,.765,.819,.854,.925,.97]
+		if "--pair" in OS.get_cmdline_user_args():
+			max_people=2
+			gallery_ids=["GOLD_CHAIR","PAPER_STORM"]
 		if "--seats" in OS.get_cmdline_user_args():
 			gallery_ids=range(18)
 		if "--soak" in OS.get_cmdline_user_args():
@@ -427,7 +458,7 @@ func start_gallery():
 	else:
 		ep.action=fx.stories[code].action
 		ep.variant=code
-		ep.duration=1.39
+		ep.duration=5.5 if "--fan" in OS.get_cmdline_user_args() else (2.5 if "--polish" in OS.get_cmdline_user_args() else 1.39)
 		ep.outcome=fx.stories[code].outcomes[0]
 		ep.diagnosisLabel=fx.stories[code].label
 		room.camera.go("ROOM_WIDE",true)
@@ -461,20 +492,40 @@ func gallery_frame(dt):
 			check_seat(room.doctor,"DoctorSeatAnchor")
 		if state=="TREATMENT":
 			var main=room.sets.ConsultationRoom
-			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"] and gallery_step>0:
+			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"] and step>.69:
+				var fan=fx.pool.props.fan
+				var attendant=room.aide if max_people>=3 else room.nurse
+				if !fan.visible or !attendant.visible or fan.global_position.distance_to(attendant.hands[1].global_position)>.005:anchor_errors+=1
+				var blade=room.camera.unproject_position(fan.to_global(Vector3.UP*.46))
+				var guest=room.camera.unproject_position(room.patient.head.global_position)
+				var staff=room.camera.unproject_position(attendant.head.global_position)
+				if blade.x>=lerpf(guest.x,staff.x,.59):
+					anchor_errors+=1
+					print("RS_FAN_MISS ",gallery_key," ",step," ",guest.x," ",blade.x," ",staff.x)
+			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"] and gallery_step>0 and max_people>=3:
 				for j in 2:
 					var h=fx.pool.props.chair.get_node("Handle"+str(j*2-1))
 					if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
+			if gallery_key in ["BED_RUNAWAY","BED_PUSH","BED_SLEEP"]:
+				for j in 2:
+					var hand=room.patient.hip.to_local(room.patient.hands[j].global_position)
+					if hand.x*(j*2-1)<.47:anchor_errors+=1
+			if gallery_key in ["VAN","MINI_VAN"] and step>.4 and step<.55:
+				if !fx.pool.props.jets.visible or room.patient.struggle<.85 or room.patient.basis.y.x<.5:anchor_errors+=1
+			if gallery_key=="CLOUD_SHELTER" and step>.86:
+				if !fx.pool.props.jets.visible or !fx.pool.props.umbrella.visible:anchor_errors+=1
 			if gallery_key in ["BED_RUNAWAY","BED_PUSH"] and gallery_step==1:
 				for j in 2:
 					var h=fx.pool.props.bed.get_node("Grip"+str(j*2-1))
 					if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
 			if gallery_key=="HOTLINE" and gallery_step in [1,2]:
-				var grip=main.anchors.PhoneGripAnchor.global_position+Vector3(.154,-.015,.078)
+				var grip=main.anchors.PhoneGripAnchor.global_position
 				if room.doctor.hands[0].global_position.distance_to(grip)>.021:anchor_errors+=1
-			if gallery_key=="HAPPY_WALK" and gallery_step==2:
+			if gallery_key=="HAPPY_WALK" and step>=.62 and step<=.8:
 				if room.patient.hands[1].global_position.distance_to(main.anchors.AcceptGrip.global_position)>.004:anchor_errors+=1
-			if gallery_key=="GOLD_CHAIR" and gallery_step==2:
+			if gallery_key=="GOLD_CHAIR" and step>.45:
+				for rim in fx.pool.rims:
+					if rim.basis.z.distance_to(Vector3.RIGHT)>.001:anchor_errors+=1
 				var chair=fx.pool.props.chair.get_node("WheelchairAnchor")
 				if room.patient.hip.global_position.distance_to(chair.global_position)>.004:anchor_errors+=1
 			if room.active.name!=room.current or !room.active.visible:anchor_errors+=1

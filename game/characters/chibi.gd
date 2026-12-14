@@ -43,9 +43,14 @@ var lips
 var eyes=[]
 var brows=[]
 var hands=[]
+var watch
 var legs=[]
 var tears=[]
-var blush=[]
+var lids=[]
+var quip=0.0
+var struggle=0.0
+var on_call=0.0
+var alert
 var sweat
 var skins=[]
 var shirts=[]
@@ -82,18 +87,26 @@ func build(job,id):
 		P.ball(e,Vector3(-0.021,0.043,0.034),Vector3(0.053,0.06,0.018),"ffffff")
 		P.ball(e,Vector3(0.021,-0.044,0.034),Vector3(0.04,0.025,0.012),"977479")
 		brows.append(P.ball(head,Vector3(0.238*i,0.161,0.528),Vector3(0.171,0.048,0.04),INK))
-		var cheek=P.ball(head,Vector3(0.368*i,-0.163,0.473),Vector3(0.185,0.083,0.057),"f78775")
-		cheek.rotation.y=0.47*i
-		blush.append(cheek)
+		var lid=P.group(head,Vector3(.233*i,-.047,.582))
+		for side in [-1,1]:P.rod(lid,Vector3(0,.031,0),Vector3(.092*side,-.011,-.012*i*side),.02,INK)
+		lids.append(lid)
 		tears.append(P.ball(head,Vector3(0.253*i,-0.16,0.533),Vector3(0.085,0.175,0.049),"6dddff"))
 		P.ring(glasses,Vector3(0.236*i,0,-0.01),0.18,0.021,INK)
 		P.rod(glasses,Vector3(0.42*i,0,-0.01),Vector3(0.658*i,0.058,-0.55),0.021,INK)
 		P.rod(glasses,Vector3(0.318*i,0.112,0.005),Vector3(0.35*i,0.063,0.005),0.012,WHITE)
-	sweat=P.group(head,Vector3(.512,.065,.431))
-	P.cyl(sweat,Vector3(0,.052,0),.057,.14,"75dbfd",.05)
-	P.ball(sweat,Vector3.ZERO,Vector3.ONE*.113,"75dbfd")
-	P.ball(sweat,Vector3(-.014,.026,.05),Vector3.ONE*.032,WHITE)
+	# Keep the glint on the front of the moving drop.
+	sweat=P.group(head,Vector3(.509,.116,.475))
+	P.cyl(sweat,Vector3(0,.074,0),.085,.168,"28bff9",.035)
+	P.ball(sweat,Vector3.ZERO,Vector3(.171,.18,.148),"28bff9")
+	P.ball(sweat,Vector3(-.029,.023,.064),Vector3(.052,.083,.025),"edffff")
+	P.batch(sweat)
 	sweat.visible=false
+	alert=P.group(head,Vector3(-.52,.496,.29))
+	for i in 3:
+		var direction=Vector3(-cos(.18+.54*i),sin(.18+.54*i),0)
+		P.rod(alert,direction*.184,direction*(.377 if i!=1 else .474),.043,"ffba26")
+	P.batch(alert)
+	alert.visible=false
 	mouth=P.group(head,Vector3(0,-0.233,0.554))
 	P.ball(mouth,Vector3.ZERO,Vector3(0.201,0.145,0.043),"5e2540")
 	P.ball(mouth,Vector3(0,-.032,.029),Vector3(.123,.054,.027),"fa6c7d")
@@ -166,7 +179,7 @@ func build(job,id):
 		P.cross3(rig,Vector3(0,1.115,0.329),0.204,WHITE)
 
 	P.anchor(head,"EyeTarget",Vector3(0,-.03,.576))
-	P.anchor(head,"EarGrip",Vector3(-.774,-.037,.376))
+	P.anchor(head,"EarGrip",Vector3(-.774,-.063,0))
 	for j in 2:
 		var d=j*2-1
 		var shoulder=P.group(hip,Vector3(.381*d,.591,.016))
@@ -187,7 +200,7 @@ func build(job,id):
 		P.box(ankle,Vector3(0,-.091,.059),Vector3(.348,.094,.467),"688cab",.043)
 		legs.append([thigh,knee,ankle,pants,calf])
 	if role=="doctor":
-		var watch=P.group(hands[0],Vector3(0,.085,0))
+		watch=P.group(hands[0])
 		P.cyl(watch,Vector3.ZERO,.127,.058,"1e5368")
 		P.cyl(watch,Vector3(-.022,.012,.109),.075,.045,"ffc444").rotation.x=PI/2
 	if role=="patient":wardrobe()
@@ -311,6 +324,9 @@ func customize(id):
 func reset():
 	acting.reset(clock)
 	mood="idle"
+	quip=0.0
+	struggle=0.0
+	on_call=0.0
 	grow=1.0
 	speaking=false
 	amplitude=0
@@ -354,6 +370,10 @@ func solve(j,stride,wave):
 	var d=j*2-1
 	var leg=legs[j]
 	var foot=Vector3(d*.203,.138+maxf(0,stride.y),.426*sit+stride.x*d)
+	if struggle>0:
+		var kick=d*sin(clock*17.7)
+		# Include lateral motion so the kicks read in a side view.
+		foot+=Vector3(d*(.138+.223*kick),.229-.196*kick,.213+.313*kick)*struggle
 	var end=foot-hip.position-leg[0].position
 	var len=end.length()
 	var axis=end/len
@@ -389,6 +409,11 @@ func solve(j,stride,wave):
 	hands[j].position=diff-elbow
 	segment(arm[2],elbow,.237)
 	segment(arm[3],diff-elbow,.209)
+	if j==0 and watch:
+		# The watch sits behind the palm, even with a raised wrist.
+		var wrist=(elbow-diff).normalized()
+		watch.position=wrist*.16
+		watch.quaternion=Quaternion(Vector3.UP,wrist)
 
 func animate(dt):
 	clock+=dt*speed

@@ -65,7 +65,7 @@ db.cfg.game.idle = 0
 db.cfg.cinematic.normal = 3.75
 db.cfg.cinematic.special = acting ? 5.35 : 4.85
 if (acting) {
-  db.cfg.perf.width = "480"
+  db.cfg.perf.width = mode === "cards" ? "360" : "480"
   db.cfg.stream.bitrate = 3400
   console.log(dir)
 }
@@ -272,6 +272,8 @@ try {
     Number(m[2]),
   ]).slice(1)
   const summary = {
+    renderWidth: db.cfg.perf.width,
+    outputFps: db.cfg.stream.fps,
     voices: spoken.slice(0, expected).map((v, i) => ({
       speaker: v[1],
       duration: +audio[i][2],
@@ -311,7 +313,7 @@ try {
         "-v",
         "error",
         "-show_entries",
-        "stream=codec_name,width,height,duration,nb_frames",
+        "stream=codec_name,width,height,duration,nb_frames,r_frame_rate",
         "-of",
         "json",
         f,
@@ -322,6 +324,7 @@ try {
   console.log(f, streams)
   assert.equal(streams[0].codec_name, "h264")
   assert.equal(streams[0].height, 1280)
+  assert.equal(streams[0].r_frame_rate, "30/1")
   assert.equal(streams[1].codec_name, "aac")
   assert.ok(Math.abs(Number(streams[0].duration) - Number(streams[1].duration)) < 0.25)
   assert.ok(!readFileSync(join(dir, "game.log"), "utf8").includes("ERROR"))

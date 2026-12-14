@@ -617,6 +617,7 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
                   onClick={() => {
                     put(perf, "quality", key)
                     put(perf, "fps", fps)
+                    put(stream, "fps", fps)
                     put(perf, "width", String(w))
                     put(perf, "scale", 1)
                     put(perf, "shadows", false)

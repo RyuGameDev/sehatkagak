@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import { api, Brand, Toolbar, Add, type Call, duration } from "./ui.tsx"
 import { Home, Queue, Logs } from "./operations.tsx"
+import { attachMonitor, receiveFrame } from "./monitor.ts"
 import { Cinema } from "./cinema.tsx"
 import { Clapperboard } from "lucide-react"
 import { Settings } from "./settings.tsx"
@@ -120,8 +121,11 @@ function App() {
       ws = new WebSocket("ws://" + location.host + "/ws")
       ws.onopen = () => ws.send(JSON.stringify({ role: "admin", token: sessionStorage.rs }))
       ws.onmessage = (e) => {
+        if (done) return
+        if (e.data instanceof Blob) return receiveFrame(e.data)
         const data = JSON.parse(e.data)
         if (data.type === "connected") {
+          attachMonitor(ws)
           connect(true)
           void refresh().catch(() => {})
         } else if (data.type === "status") status(data)

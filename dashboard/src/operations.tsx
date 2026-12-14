@@ -35,39 +35,28 @@ import {
   Cpu,
   Mic,
 } from "lucide-react"
-import { api, Card, Avatar, Badge, Modal, clock, media, type Props } from "./ui.tsx"
+import { api, Card, Avatar, Badge, Modal, clock, type Props } from "./ui.tsx"
+import { observeFrames } from "./monitor.ts"
 import { actions, ids } from "../../shared/catalog.ts"
-export function Preview({ s, fast = false }: any) {
+export function Preview({ s }: any) {
   const [frame, set] = useState(""),
     [large, zoom] = useState(false)
   useEffect(() => {
-    let prev = "",
-      busy = false,
-      done = false
-    const refresh = async () => {
-      if (busy || document.hidden || !s.game) return
-      busy = true
-      try {
-        const url = await media("frame")
-        if (prev) URL.revokeObjectURL(prev)
-        if (done) URL.revokeObjectURL(url)
-        else {
-          prev = url
-          set(url)
-        }
-      } catch {
-      } finally {
-        busy = false
-      }
+    if (!s.game) {
+      set("")
+      return
     }
-    refresh()
-    const timer = setInterval(refresh, fast && s.rehearsal ? 105 : 750)
+    let prev = ""
+    const stop = observeFrames((jpeg) => {
+      if (prev) URL.revokeObjectURL(prev)
+      prev = URL.createObjectURL(jpeg)
+      set(prev)
+    })
     return () => {
-      done = true
-      clearInterval(timer)
+      stop()
       if (prev) URL.revokeObjectURL(prev)
     }
-  }, [s.game, fast, !!s.rehearsal])
+  }, [s.game])
   return (
     <Card
       title="Pratinjau game"

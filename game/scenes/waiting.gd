@@ -3,6 +3,7 @@ const P=preload("res://scripts/parts.gd")
 var room
 var main
 var extras=[]
+var batches=[]
 var kits=[]
 var next=[]
 var current=[]
@@ -16,11 +17,20 @@ var last_skip=-1
 func _init(owner):
 	room=owner
 	main=owner.sets.ConsultationRoom
+	# Small accessories in the queue take only a few pixels at broadcast size.
+	# Keep the original head silhouettes and the foreground actors at full detail.
+	var detail=SphereMesh.new()
+	detail.radial_segments=8
+	detail.rings=4
 	for j in 5:
 		var n=room.actor("patient",j+9,main)
+		for piece in n.find_children("*","MeshInstance3D",true,false):
+			if piece.mesh==P.shapes.ball and piece.scale.length_squared()<1.0:
+				piece.mesh=detail
 		P.layer(n,32)
 		n.visible=false
 		extras.append(n)
+		batches.append(group_parts(n))
 		var phone=P.group(main)
 		P.box(phone,Vector3.ZERO,Vector3(.213,.396,.053),"28415b",.024)
 		P.box(phone,Vector3(0,-.013,.031),Vector3(.158,.272,.015),"64cbe6")
@@ -32,6 +42,47 @@ func _init(owner):
 		phone.visible=false
 		form.visible=false
 		kits.append([phone,form])
+
+# Keep the original skeleton and wardrobes. Repeated accessories and limbs
+# share a draw call per mesh and are refreshed only at the queue's pose rate.
+func group_parts(actor):
+	var groups={}
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if part.is_queued_for_deletion() or !part.material_override:continue
+		if part.material_override.transparency!=0:continue
+		if !(part.mesh is SphereMesh or part.mesh is CylinderMesh or part.mesh is BoxMesh):continue
+		if !groups.has(part.mesh):groups[part.mesh]=[]
+		groups[part.mesh].append(part)
+	var result=[]
+	for mesh in groups:
+		var parts=groups[mesh]
+		if parts.size()<4:continue
+		var batch=MultiMesh.new()
+		batch.transform_format=MultiMesh.TRANSFORM_3D
+		batch.use_colors=true
+		batch.mesh=mesh
+		batch.instance_count=parts.size()
+		batch.visible_instance_count=0
+		var draw=MultiMeshInstance3D.new()
+		draw.multimesh=batch
+		draw.material_override=P.atlas
+		draw.layers=32
+		actor.add_child(draw)
+		for part in parts:part.layers=0
+		result.append([batch,parts])
+	return result
+
+func update_parts(j):
+	var inv=extras[j].global_transform.affine_inverse()
+	for group in batches[j]:
+		var batch=group[0]
+		var count=0
+		for part in group[1]:
+			if !part.is_visible_in_tree():continue
+			batch.set_instance_transform(count,inv*part.global_transform)
+			batch.set_instance_color(count,part.material_override.albedo_color)
+			count+=1
+		batch.visible_instance_count=count
 
 func queue(list):
 	next=list.duplicate()
@@ -61,6 +112,7 @@ func commit(skip=-1):
 		a.rotation.y=-1.211 if j==0 else -1.546
 		a.sit=0.0
 		a.animate(0)
+		update_parts(j)
 	pause=0.0
 	main.moving.counter.text="A"+str(int(current[0].id)).pad_zeros(2).right(3) if !current.is_empty() else "—"
 
@@ -75,6 +127,7 @@ func settle():
 		a.walk=0.0
 		a.mood="neutral"
 		a.animate(0.0)
+		update_parts(j)
 
 func tick(dt):
 	if room.current!="ConsultationRoom":return
@@ -136,3 +189,4 @@ func tick(dt):
 			a.strengths=[0.0,0.0]
 			a.acting.cue("",0)
 		a.animate(delta*rate if !advancing or shift>=1.6 else delta)
+		update_parts(j)

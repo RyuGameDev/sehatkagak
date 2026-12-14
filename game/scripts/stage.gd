@@ -8,6 +8,7 @@ var display
 var elapsed=0.0
 var timer=0.0
 var acting
+var fx
 var audio_time=0.0
 const Sound=preload("res://scripts/sound.gd")
 func events_for(code,id):
@@ -25,7 +26,7 @@ var shots=[]
 var shot_index=0
 
 func _ready():
-	Engine.max_fps=25
+	Engine.max_fps=30
 	folder=OS.get_environment("RS_DATA")
 	print("RS_RENDER ",DisplayServer.get_name()," ",RenderingServer.get_video_adapter_name())
 	world=SubViewport.new()
@@ -156,6 +157,8 @@ func pose(delta):
 		acting.play(delta,audio_time if audio_time>0 else timer,state=="PATIENT_TALKING")
 	elif state=="IDLE":acting.idle(elapsed)
 	room.tick(delta)
+	acting.sync_receiver()
+	if fx:fx.pool.spray(room.patient)
 	if hud.card:
 		if hud.card.advance(timer):
 			sound("STAMP_APPROVED" if ep.outcome=="SEMBUH" else "STAMP_REJECTED")

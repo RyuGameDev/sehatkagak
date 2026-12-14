@@ -31,13 +31,18 @@ const report = z.discriminatedUnion("type", [
     episodeId: z.string().max(64),
     camera: z.string().max(30),
   }),
-  z.object({ type: z.literal("prepared"), visualId: z.string().max(128), episodeId: z.string().max(64) }),
+  z.object({
+    type: z.literal("prepared"),
+    visualId: z.string().max(128),
+    episodeId: z.string().max(64),
+  }),
   z.object({ type: z.literal("previewDone"), key: z.string().max(64) }),
   z.object({ type: z.literal("done"), episodeId: z.string().max(64) }),
 ])
 export class Hub {
   game?: WebSocket
   admins = new Set<WebSocket>()
+  monitors = new Set<WebSocket>()
   last = 0
   metrics: any = {}
   phase = "IDLE"
@@ -65,6 +70,7 @@ export class Hub {
         ws.on("close", () => {
           clearTimeout(auth)
           this.admins.delete(ws)
+          this.monitors.delete(ws)
           if (this.game === ws) {
             this.game = undefined
             this.phase = "IDLE"
@@ -76,6 +82,12 @@ export class Hub {
             const data = raw as Buffer
             if (kind === "game" && binary) {
               this.onBinary(data)
+              if (data[0] === 255 && data[1] === 216) {
+                // Keep slow viewers off the recording path. Audio never leaves the encoder.
+                for (const viewer of this.monitors)
+                  if (viewer.readyState === WebSocket.OPEN && viewer.bufferedAmount < 192000)
+                    viewer.send(data)
+              }
               return
             }
             if (binary || data.length > 2048) throw Error()
@@ -92,6 +104,11 @@ export class Hub {
                 ws.send('{"type":"connected"}')
               } else throw Error()
               clearTimeout(auth)
+              return
+            }
+            if (kind === "admin" && m.type === "monitor" && typeof m.enabled === "boolean") {
+              if (m.enabled) this.monitors.add(ws)
+              else this.monitors.delete(ws)
               return
             }
             if (kind !== "game") throw Error()
@@ -118,7 +135,8 @@ export class Hub {
   publish(msg: unknown) {
     if (!this.admins.size) return
     const data = JSON.stringify(msg)
-    for (const ws of this.admins) if (ws.readyState === 1 && ws.bufferedAmount < 512000) ws.send(data)
+    for (const ws of this.admins)
+      if (ws.readyState === 1 && ws.bufferedAmount < 512000) ws.send(data)
   }
   close() {
     for (const ws of this.server.clients) ws.terminate()

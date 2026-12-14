@@ -36,8 +36,8 @@ export const events = [
 ] as const
 export const profiles = {
   ULTRA_LOW: [320, 15],
-  LOW: [360, 25],
-  BALANCED: [480, 25],
+  LOW: [360, 30],
+  BALANCED: [480, 30],
   HIGH: [540, 30],
 }
 export const phases = [

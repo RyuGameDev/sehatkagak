@@ -190,6 +190,7 @@ export class Studio {
       type: "capture",
       fps: s.cfg.stream.fps,
       preview: h.admins.size > 0,
+      monitor: h.monitors.size > 0,
       record: this.output.state !== "Off",
     }
     if (h.game && this.lastMode !== JSON.stringify(mode)) {

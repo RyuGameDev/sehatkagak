@@ -131,7 +131,9 @@ func build():
 	P.layer(shell,16)
 	shell=wall
 	paperwork()
-	for item in [moving.pad,moving.pen,moving.bottle,moving.phone]:P.layer(item,16)
+	for item in [moving.pad,moving.pen,moving.phone]:P.layer(item,16)
+	# Patient singles hide the desk after handover, but must keep the bottle.
+	P.layer(moving.bottle,16|4)
 	build_rails()
 	for j in 4:
 		var strip=P.group(self)
@@ -271,7 +273,8 @@ func desk():
 	P.box(receiver,Vector3.ZERO,Vector3(.623,.108,.136),RED,.052)
 	for i in [-1,1]:
 		P.ball(receiver,Vector3(i*.271,-.052,0),Vector3(.186,.193,.209),RED)
-	mark("PhoneGripAnchor",Vector3(-.063,.043,0),0,receiver)
+	mark("Earpiece",Vector3(-.271,-.052,0),0,receiver)
+	mark("PhoneGripAnchor",Vector3(.014,.096,0),0,receiver)
 	var medicine=P.bottle(self,Vector3(.219,1.158,.567),"f29524")
 	medicine.visible=false
 	medicine.scale=Vector3.ONE*1.159

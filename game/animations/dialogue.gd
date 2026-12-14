@@ -9,6 +9,9 @@ var pad_home
 var phone_home
 var bottle_home
 var mark=0.0
+var lift_amount=-1.0
+var ring_shake=0.0
+var grip_amount=0.0
 
 func _init(owner):
 	stage=owner
@@ -20,6 +23,7 @@ func _init(owner):
 	bottle_home=desk.bottle.transform
 
 func reset():
+	release_phone()
 	var d=room.doctor
 	d.acting.target=null
 	d.acting.cue("",0)
@@ -70,9 +74,7 @@ func props(key,u,w):
 		"LOOK_AT_CAMERA":k.target=room.camera.global_position
 		"CALL_NURSE":k.target=grip.DoorEntryAnchor.position+Vector3.UP*2
 		"PICKUP_PHONE","PUTDOWN_PHONE":
-			desk.phone.position=phone_home.origin.lerp(d.head.get_node("EarGrip").global_position,w)
-			desk.phone.rotation.z=-1.415*w
-			d.reach(0,grip.PhoneGripAnchor.global_position,minf(1,w*1.5))
+			grasp_phone(w,0,minf(1,w*1.5))
 		"HOLD_MEDICINE","HANDOVER_MEDICINE":
 			desk.bottle.position+=Vector3(.052,.502,.015)*w
 			d.reach(0,grip.MedicineGripAnchor.global_position,minf(1,w*1.7))
@@ -97,6 +99,7 @@ func preview(key,t):
 		if s.prop=="bottle":props(key,u,grip)
 
 func apply(key,u,amount):
+	release_phone()
 	var d=room.doctor
 	var k=d.acting
 	d.strengths=[0.0,0.0]
@@ -114,18 +117,45 @@ func apply(key,u,amount):
 	props(key,u,clampf(k.weight,0,1))
 
 # Lift, hold and put down the same receiver across three episode states.
+func release_phone():
+	lift_amount=-1.0
+	room.doctor.on_call=0.0
+
+func grasp_phone(lift,ring,grip):
+	lift_amount=lift
+	ring_shake=ring
+	grip_amount=grip
+	room.doctor.on_call=lift
+
+# Resolve contact after the head has nodded and turned for this frame.
+func sync_receiver():
+	if lift_amount<0 or room.current!="ConsultationRoom":return
+	var d=room.doctor
+	var receiver=desk.phone
+	var ear=d.head.get_node("EarGrip")
+	var x=Vector3(.24,-.56,.806).normalized()
+	var y=Vector3(-1,0,0)
+	var axes=ear.global_basis.orthonormalized()
+	var basis=axes*Basis(x,y,x.cross(y)).orthonormalized()
+	var pad=ear.global_position-axes.x*.095
+	var held=Transform3D(basis,pad-basis*Vector3(-.271,-.052,0))
+	var rest=receiver.get_parent().global_transform*phone_home
+	rest.basis=rest.basis.rotated(Vector3.BACK,.14*ring_shake)
+	var lift=rest.interpolate_with(held,lift_amount)
+	# Bring it outside the cheek before settling the earpiece.
+	lift.origin+=(Vector3.UP*.236-axes.x*.232+axes.z*.114)*sin(PI*lift_amount)
+	lift.origin.y+=absf(ring_shake)*.036
+	receiver.global_transform=lift
+	d.reach(0,room.sets.ConsultationRoom.anchors.PhoneGripAnchor.global_position,grip_amount)
+	d.solve(0,Vector2.ZERO,0.0)
+
 func handset(lift,ring,grip=1.0):
 	apply("",0,0)
 	var d=room.doctor
-	var receiver=desk.phone
-	var anchor=room.sets.ConsultationRoom.anchors.PhoneGripAnchor
-	d.look=-.375-.268*lift
-	d.tilt=.09*lift
+	d.look=-.426+.255*lift
+	d.tilt=.106*lift
 	d.mood="suspicious" if lift<.8 else "shocked"
-	receiver.position=phone_home.origin.lerp(d.head.get_node("EarGrip").global_position,lift)
-	receiver.position.y+=sin(lift*PI)*.183+abs(ring)*.036
-	receiver.rotation.z=-1.415*lift+.14*ring
-	d.reach(0,anchor.global_position+Vector3(.154,-.015,.078),grip)
+	grasp_phone(lift,ring,grip)
 	room.patient.mood="curious"
 
 func answer_call(t,dt):
@@ -135,7 +165,8 @@ func answer_call(t,dt):
 	var d=room.doctor
 	stage.hud.speech.articulate(d,pct,dt)
 	# Bimo straightens when he recognises his boss, then nods in agreement.
-	d.mood="suspicious" if pct<.21 else ("shocked" if pct<.55 else "friendly")
+	d.mood="suspicious" if pct<.18 else ("shocked" if pct<.46 else ("embarrassed" if pct<.83 else "friendly"))
+	d.look=-.219+.141*sin(pct*8.4)
 	d.lean=-.11*smoothstep(.17,.29,pct)+.165*smoothstep(.48,.68,pct)
 	d.tilt=.037+.113*sin(PI*4*smoothstep(.58,.99,pct))
 

@@ -37,7 +37,17 @@ try {
   await page.getByText("Ruang kendali").waitFor()
   await post({ op: "bulk", count: 10 })
   await page.locator(".stage img").waitFor()
-  await page.waitForTimeout(1700)
+  const seen = await page.locator(".stage img").evaluate(async (img) => {
+    let frames = 0
+    const count = () => frames++
+    img.addEventListener("load", count)
+    const start = performance.now()
+    await new Promise((done) => setTimeout(done, 1700))
+    img.removeEventListener("load", count)
+    return { frames, fps: Math.round((frames * 10000) / (performance.now() - start)) / 10 }
+  })
+  console.log("Monitor", seen)
+  assert.ok(seen.frames >= 5, "Expected consecutive live JPEGs on the authenticated preview")
   await page.screenshot({ path: join(folder, "dashboard.png") })
   await get("Jeda antrean").click()
   await get("Tambah pasien").click()

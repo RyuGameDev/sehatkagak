@@ -12,6 +12,9 @@ var drops=[]
 var hearts=[]
 var casters=[]
 var rims=[]
+var canopy
+var jets=[]
+var gusts=[]
 
 func item(id):
 	var node=P.group(self)
@@ -76,24 +79,111 @@ func _ready():
 	var file=item("file")
 	P.box(file,Vector3.ZERO,Vector3(.537,1,.057),"fff5db",.025)
 	for j in 11:P.box(file,Vector3(0,.408-j*.081,.035),Vector3(.345 if j%3 else .248,.018,.012),INK)
-	var cloud=item("cloud")
-	for j in 3:
-		P.ball(cloud,Vector3((j-1)*.312,.148*(j%2),0),Vector3(.607,.496+.09*(j%2),.524),"7783b5")
-	for d in [-1,1]:
-		P.ball(cloud,Vector3(.114*d,.05,.293),Vector3(.063,.092,.044),INK)
-	var rain=item("rain")
-	for j in 11:drops.append(P.ball(rain,Vector3.ZERO,Vector3(.05,.171,.043),BLUE))
-	var umbrella=item("umbrella")
-	P.cyl(umbrella,Vector3(0,1.356,0),.036,2.726,INK)
-	P.cyl(umbrella,Vector3(0,2.687,0),1.157,.467,"ffc23c",.068)
-	P.ball(umbrella,Vector3(0,2.91,0),Vector3.ONE*.154,RED)
-	for j in 10:P.ball(umbrella,Vector3(sin(j*TAU/10)*.995,2.451,cos(j*TAU/10)*.995),Vector3(.413,.176,.414),"ff8632")
+	build_weather()
+	build_fan()
 	var sleep_tag=item("sleep")
 	var label=P.label3(sleep_tag,Vector3.ZERO,"Z z z",.429,WHITE)
 	label.outline_size=16
 	label.outline_modulate=Color(INK)
 	stretcher()
 	throne()
+
+func build_fan():
+	var fan=item("fan")
+	P.rod(fan,Vector3(0,-.137,0),Vector3(0,.275,0),.043,GOLD)
+	for j in 11:
+		var rib=P.group(fan)
+		rib.rotation.z=(j-5)*.201
+		P.box(rib,Vector3(0,.417,.001*j),Vector3(.146,.434,.022),RED if j%2==0 else "fff1b3",.012)
+		P.box(rib,Vector3(0,.598,.031),Vector3(.136,.05,.022),GOLD,.009)
+		P.rod(rib,Vector3(0,.037,.035),Vector3(0,.315,.035),.013,"cc8139")
+	P.ball(fan,Vector3(0,.078,.064),Vector3.ONE*.106,GOLD)
+	P.batch(fan)
+	# Short curved strokes travel from the fan to the passenger.
+	for j in 3:
+		var wind=item("gust"+str(j))
+		var last=Vector3.ZERO
+		for k in 6:
+			var u=(k+1)/6.0
+			var point=Vector3(-u*(.49 if j==1 else .33),.062*sin(u*4.392+j*.74),0)
+			P.rod(wind,last,point,.018 if j==1 else .014,"c3fbff" if j!=1 else "ffffff")
+			last=point
+		P.batch(wind)
+		gusts.append(wind)
+
+func build_weather():
+	var cloud=item("cloud")
+	P.ball(cloud,Vector3(0,-.016,0),Vector3(1.266,.506,.65),"6c699e")
+	for j in 3:
+		P.ball(cloud,Vector3((j-1)*.422,.054+.16*(j%2),0),Vector3(.686,.582+.132*(j%2),.638),"999bd0")
+	for d in [-1,1]:
+		P.ball(cloud,Vector3(.164*d,.047,.347),Vector3(.084,.126,.06),INK)
+		P.ball(cloud,Vector3(.164*d-.013,.074,.378),Vector3.ONE*.032,WHITE)
+		P.rod(cloud,Vector3(.104*d,.161,.335),Vector3(.207*d,.21,.341),.023,INK)
+		P.rod(cloud,Vector3(0,-.061,.344),Vector3(.072*d,-.019,.341),.018,INK)
+	P.batch(cloud)
+	var rain=item("rain")
+	for j in 15:drops.append(P.ball(rain,Vector3.ZERO,Vector3(.051,.203,.048),"44beff"))
+	var tears=item("jets")
+	for j in 2:
+		var side=[]
+		for k in 12:side.append(P.ball(tears,Vector3.ZERO,Vector3.ONE,"b2fbff" if k%4==2 else "38caff"))
+		jets.append(side)
+	var umbrella=item("umbrella")
+	P.cyl(umbrella,Vector3(0,1.427,0),.03,2.861,INK)
+	P.cyl(umbrella,Vector3.ZERO,.064,.322,RED)
+	P.rod(umbrella,Vector3(0,-.139,0),Vector3(.104,-.23,0),.057,RED)
+	P.rod(umbrella,Vector3(.104,-.23,0),Vector3(.213,-.141,0),.057,RED)
+	P.batch(umbrella)
+	canopy=P.group(umbrella,Vector3(0,2.854,0))
+	# One fabric mesh, stitched along curved ribs with a scalloped edge.
+	var fabric=ImmediateMesh.new()
+	var display=MeshInstance3D.new()
+	canopy.add_child(display)
+	display.mesh=fabric
+	var cloth=P.paint(WHITE).duplicate()
+	cloth.vertex_color_use_as_albedo=true
+	cloth.vertex_color_is_srgb=true
+	cloth.cull_mode=BaseMaterial3D.CULL_DISABLED
+	fabric.surface_begin(Mesh.PRIMITIVE_TRIANGLES,cloth)
+	for j in 10:
+		var edge=Vector3(sin(j*TAU/10),0,cos(j*TAU/10))
+		P.ball(canopy,edge*1.394-Vector3.UP*.469,Vector3.ONE*.087,RED)
+		for k in 6:
+			for row in 4:
+				for p in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ONE,Vector2.DOWN,Vector2.ZERO]:
+					var u=(k+p.x)/6.0
+					var v=(row+p.y)/4.0
+					var angle=(j+u)*TAU/10
+					var radial=Vector3(sin(angle),0,cos(angle))
+					var drop=.468*v*v+.138*pow(v,7)*sin(PI*u)
+					fabric.surface_set_color(Color("ffb41a" if j%2==0 else "ff6742"))
+					fabric.surface_set_normal((Vector3.UP+radial*v*.81).normalized())
+					fabric.surface_add_vertex(radial*1.397*v-Vector3.UP*drop)
+	fabric.surface_end()
+	P.cyl(canopy,Vector3(0,.069,0),.046,.178,INK)
+	P.ball(canopy,Vector3(0,.173,0),Vector3.ONE*.132,RED)
+
+# Use world gravity even when the patient is carried sideways.
+func spray(actor):
+	var stream=props.jets
+	stream.visible=actor.visible and actor.mood=="crying"
+	if !stream.visible:return
+	var axes=actor.head.global_basis.orthonormalized()
+	var sc=actor.global_basis.x.length()
+	for j in 2:
+		var d=j*2-1
+		var start=actor.head.to_global(Vector3(.236*d,-.065,.627))
+		var out=axes.x*d*(1.271+.124*sin(actor.clock*12))+axes.z*.456
+		for k in jets[j].size():
+			var bead=jets[j][k]
+			var time=(k+fposmod(actor.clock*19+j*.47,1.0))/12.0
+			var arc=.574*time-1.991*time*time
+			bead.global_position=start+(out*time+Vector3.UP*arc)*sc
+			var speed=out+Vector3.UP*(.574-3.982*time)
+			bead.quaternion=Quaternion(Vector3.UP,speed.normalized())
+			var width=.137-.072*time
+			bead.scale=Vector3(width,speed.length()*(.119 if k<6 else .064),width)*sc
 
 func stretcher():
 	var bed=item("bed")

@@ -1,5 +1,19 @@
 # Catatan implementasi
 
+## Gerak 30 fps, ekspresi dan aksi VIP · 14 Desember 2026
+
+[Enam cuplikan dari game](docs/preview/phase4/aksi-30fps.jpg) · [Profil tujuh episode](docs/benchmarks/aksi-30fps.json) · [Panduan pengujian](docs/DIRECTION.md#gerak-dan-rekaman)
+
+- Godot dan FFmpeg menargetkan 30 fps mulai profil LOW. Godot dapat memproses tiga JPEG sekaligus dan mengirim sesuai urutan. Server menyesuaikan jumlah frame dengan sampel audio. Monitor menerima gambar lewat WebSocket admin saat panel terlihat. Di Chrome pada Windows, 42 gambar selesai dimuat dalam 1,7 detik, sekitar 24,7 fps.
+- Blush dihapus dari semua avatar. Alis, kelopak, arah pandang, keringat dan reaksi mulut mengikuti emosi. Posisi gagang telepon dihitung sesudah kepala bergerak, lalu telapak tangan mengikuti gagang. Pemberian vitamin memakai sudut berbeda sebelum dan sesudah perpindahan botol.
+- Kamera ranjang tetap. Letak tangan pasien mengikuti sisi tubuh. Awan menyelinap di bawah payung. Tangisan memancar dari kedua mata. Pasien meronta saat diangkat dan masuk ke ambulans dengan kepala di depan. Roda kursi VIP berputar pada porosnya. Suster menghadap pasien dan mengayunkan kipas di samping pipinya. Garis angin bergerak ke arah pasien dan mahkota ikut bergoyang. Balon memakai nama pasien dan teks tetap tanpa memanggil AI atau TTS tambahan.
+- Musik bawaan 22%, efek 74%, redaman saat dialog 38%. Bunyi cap, trombon empat nada, rengekan, dorongan, sirene dan kipas disintesis di game. Musik mulai sekali untuk tujuh episode.
+- 37 tes Node, build TypeScript/Vite dan uji sembilan tampilan Chrome lulus. Godot 4.8 Compatibility dengan ANGLE di Windows memeriksa 26 varian tanpa galat posisi. Uji tambahan dua varian VIP dengan satu suster memeriksa kontak tangan dan posisi kipas di layar.
+- Demo lokal MockAI dan MockTTS memakai viewport 3D 360 × 640 dan MP4 H.264 720 × 1280 pada 30 fps. Renderer perangkat lunak rata-rata 28,01 fps, rentang 19–31. Kamera terkunci selama 2.056 frame dialog. Semua 15 giliran suara selesai. Tiga avatar siap dalam 106 dari 106 sampel saat tindakan.
+- Di tujuh adegan tindakan, encoder mengulang 6 dari 1.349 frame. Hingga episode terakhir selesai, 149 frame diulang dan 57 dilewati. Dalam lima detik mulai 0,25 detik setelah ranjang muncul, FFmpeg mempertahankan 150 dari 150 gambar, sebelumnya 56 dari 125. Perbandingan memakai filter `scale=288:512,mpdecimate=hi=480:lo=144:frac=0.025`. Hasil ini mengukur perbedaan gambar pada sampel gerak. Ekspresi dan pengambilan gambar juga berubah.
+- Video lengkap 141,73 detik, 7 bab, selisih durasi audio dan video di bawah 2 ms. FFmpeg tidak mendeteksi layar hitam atau gambar beku selama 0,65 detik. Audio terukur −18,4 LUFS dengan puncak −1,6 dBTP. Cuplikan aksi 50,33 detik dan VIP 8,07 detik memakai kecepatan asli.
+- TikTok, RTMP dan suara provider asli tidak diaktifkan selama pengujian. Video lokal berada di luar Git.
+
 ## Diagnosis komedi di kartu pasien · 14 Desember 2026
 
 [Contoh tiga kartu](docs/preview/phase4/diagnosis.jpg) · [Profil rekaman](docs/benchmarks/diagnosis.json) · [Aturan kartu dan cara menguji](docs/DIRECTION.md#kartu-pasien)

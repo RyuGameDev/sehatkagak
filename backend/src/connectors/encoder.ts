@@ -3,22 +3,60 @@ import { join, resolve } from "node:path"
 import type { Writable } from "node:stream"
 import type { Studio } from "../api/studio.ts"
 import { InputError } from "../moderation/index.ts"
+// JPEGs arrive one at a time, stereo float audio arrives in bursts. Keep
+// render order across bursts and only fill gaps after a short grace period.
+export class FramePacer {
+  pending: Buffer[] = []
+  last?: Buffer
+  written = 0
+  skipped = 0
+  repeated = 0
+  fps: number
+  rate: number
+  reserve: number
+  constructor(fps: number, rate: number) {
+    this.fps = fps
+    this.rate = rate
+    this.reserve = Math.ceil(fps * 0.1)
+  }
+  enqueue(frame: Buffer) {
+    if (this.pending.length >= this.reserve + 1) {
+      this.pending.shift()
+      this.skipped++
+    }
+    this.pending.push(frame)
+  }
+  drain(bytes: number, pipe: Writable, final = false) {
+    const due = Math.round((bytes / 8 / this.rate) * this.fps)
+    while (this.written < due && pipe.writable && (final || pipe.writableLength < 1000000)) {
+      const next = this.pending.shift()
+      if (next) this.last = next
+      else {
+        if (!this.last || (!final && due - this.written <= this.reserve)) break
+        this.repeated++
+      }
+      pipe.write(this.last)
+      this.written++
+    }
+  }
+}
+
 export class Encoder {
   app: Studio
   file = ""
   state = "Off"
   child?: ChildProcess
-  dropped = 0
-  timer?: NodeJS.Timeout
+  pacer?: FramePacer
+  get dropped() {
+    return this.pacer ? this.pacer.skipped + this.pacer.repeated : 0
+  }
   watch?: NodeJS.Timeout
   retry?: NodeJS.Timeout
-  frame?: Buffer
   failures = 0
   lastFrame = 0
   live = false
   stopping = false
   audioBytes = 0
-  written = 0
   constructor(app: Studio) {
     this.app = app
   }
@@ -27,7 +65,6 @@ export class Encoder {
     this.live = live
     this.stopping = false
     this.failures = 0
-    this.dropped = 0
     this.launch()
   }
   launch() {
@@ -43,14 +80,18 @@ export class Encoder {
           .includes(new URL(c.url).hostname)
       )
         throw new InputError("Periksa host RTMP dan stream key")
-      if (!s.read("recorded", false)) throw new InputError("Selesaikan rekaman lokal sebelum siaran")
+      if (!s.read("recorded", false))
+        throw new InputError("Selesaikan rekaman lokal sebelum siaran")
     }
     const width = Number(perf.output),
       height = (width * 16) / 9,
       rate = Number(hub.metrics.rate || 44100)
-    this.file = this.live ? "" : "rekaman-" + new Date().toISOString().replace(/[:.]/g, "-") + ".mp4"
+    this.file = this.live
+      ? ""
+      : "rekaman-" + new Date().toISOString().replace(/[:.]/g, "-") + ".mp4"
     const exe =
-      process.env.FFMPEG_BIN || (process.platform === "win32" ? resolve("tools/ffmpeg.exe") : "ffmpeg")
+      process.env.FFMPEG_BIN ||
+      (process.platform === "win32" ? resolve("tools/ffmpeg.exe") : "ffmpeg")
     const args = [
       "-hide_banner",
       "-loglevel",
@@ -117,8 +158,8 @@ export class Encoder {
       stdio: ["pipe", "ignore", "pipe", "pipe"],
     }))
     this.state = this.live ? "Streaming" : "Merekam"
-    this.audioBytes = this.written = 0
-    this.frame = undefined
+    this.audioBytes = 0
+    this.pacer = new FramePacer(c.fps, rate)
     this.lastFrame = Date.now()
     let reason = ""
     child.stderr!.on("data", (d) => {
@@ -127,23 +168,6 @@ export class Encoder {
     child.stdin!.on("error", () => {})
     child.stdio[3]!.on("error", () => {})
     child.on("error", () => s.log("Error", "FFmpeg tidak dapat dimulai"))
-    this.timer = setInterval(
-      () => {
-        const pipe = child.stdin!
-        if (!this.frame || !pipe.writable || this.stopping) return
-        if (pipe.writableLength > 1000000) {
-          this.dropped++
-          return
-        }
-        // Match the audio clock by duplicating the most recent rendered frame.
-        const due = Math.floor((this.audioBytes / 8 / rate) * c.fps) + 1
-        for (let n = 0; this.written < due && n < 3; n++) {
-          pipe.write(this.frame)
-          this.written++
-        }
-      },
-      Math.floor(1000 / c.fps),
-    )
     const started = Date.now()
     this.watch = setInterval(() => {
       if (Date.now() - this.lastFrame > 7000 || (!this.audioBytes && Date.now() - started > 7000))
@@ -151,11 +175,13 @@ export class Encoder {
     }, 1500)
     s.log("Video", this.state)
     child.once("close", (code) => {
-      clearInterval(this.timer)
       clearInterval(this.watch)
       this.child = undefined
-      this.frame = undefined
-      if (code === 0 && this.audioBytes && this.written && !this.live) {
+      if (this.pacer) {
+        this.pacer.last = undefined
+        this.pacer.pending.length = 0
+      }
+      if (code === 0 && this.audioBytes && this.pacer?.written && !this.live) {
         s.write("recorded", true)
         s.log("Video", "Selesai " + this.file)
       } else if (code !== 0) {
@@ -180,7 +206,7 @@ export class Encoder {
   push(b: Buffer) {
     if (this.stopping || !this.child) return
     if (b[0] === 255 && b[1] === 216) {
-      this.frame = b
+      this.pacer!.enqueue(b)
       this.lastFrame = Date.now()
     }
     if (b[0] === 65 && b.length % 8 === 1) {
@@ -192,15 +218,16 @@ export class Encoder {
       this.audioBytes += b.length - 1
       audio.write(b.subarray(1))
     }
+    this.pacer!.drain(this.audioBytes, this.child.stdin!)
   }
   stop() {
     this.stopping = true
-    clearInterval(this.timer)
     clearInterval(this.watch)
     clearTimeout(this.retry)
     this.state = "Off"
     const child = this.child
     if (!child) return
+    if (child.stdin?.writable) this.pacer?.drain(this.audioBytes, child.stdin, true)
     child.stdin?.end()
     ;(child.stdio[3] as Writable).end()
     setTimeout(() => {

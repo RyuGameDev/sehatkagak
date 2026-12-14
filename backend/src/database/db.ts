@@ -57,7 +57,16 @@ export class Store {
         if (v.max === 4 || v.max === 6) v.max = defaults(env).cinematic.variants[key].max
       }
     }
+    if (!this.read("smoothPlayback", false)) {
+      if (old.perf?.fps === 25 && old.stream?.fps === 25) {
+        this.cfg.perf.fps = this.cfg.stream.fps = 30
+      }
+      if (old.tts?.sfx === 54) this.cfg.tts.sfx = 74
+      if (old.cinematic?.music === 13) this.cfg.cinematic.music = 22
+      if (old.cinematic?.duck === 60) this.cfg.cinematic.duck = 38
+    }
     this.write("settings", this.cfg)
+    this.write("smoothPlayback", true)
   }
   run(q: string, ...a: SQLInputValue[]) {
     return this.db.prepare(q).run(...a)

@@ -10,7 +10,11 @@ import { handler } from "../backend/src/api/http.ts"
 import { encrypt, decrypt } from "../backend/src/api/secrets.ts"
 
 test("AES-GCM protects provider credentials and detects a wrong admin token", () => {
-  const secret = { aiKey: "fixture-secret", larasToken: "laras-fixture", streamKey: "stream-fixture" },
+  const secret = {
+      aiKey: "fixture-secret",
+      larasToken: "laras-fixture",
+      streamKey: "stream-fixture",
+    },
     admin = token()
   const payload = encrypt(secret, admin)
   assert.doesNotMatch(payload, /fixture/)
@@ -58,13 +62,31 @@ test("admin security, backup, reconnect, recovery and exactly one completion", a
   try {
     assert.equal((await fetch(origin + "/api/status")).status, 401)
     assert.equal(
-      (await fetch(origin + "/api/config", { headers: { Origin: "https://other.invalid" } })).status,
+      (await fetch(origin + "/api/config", { headers: { Origin: "https://other.invalid" } }))
+        .status,
       403,
     )
     const wrong = await game("invalid")
     await until(() => wrong.ws.readyState === 3)
     assert.equal(app.hub.game, undefined)
     const first = await game(app.gameKey, false)
+    const viewer = new WebSocket(origin.replace("http:", "ws:") + "/ws")
+    const frames: Buffer[] = []
+    viewer.on("message", (raw, binary) => {
+      if (binary) frames.push(raw as Buffer)
+    })
+    await once(viewer, "open")
+    viewer.send(JSON.stringify({ role: "admin", token: admin }))
+    viewer.send(JSON.stringify({ type: "monitor", enabled: true }))
+    await until(() => first.packets.some((m) => m.type === "capture" && m.monitor))
+    first.ws.send(Buffer.alloc(9, 65))
+    const still = Buffer.from([255, 216, 1, 255, 217])
+    first.ws.send(still)
+    await until(() => frames.length > 0)
+    assert.deepEqual(frames, [still])
+    viewer.send(JSON.stringify({ type: "monitor", enabled: false }))
+    await until(() => app.hub.monitors.size === 0)
+    viewer.close()
     assert.equal(
       (await send("add", { username: "andi", text: "Dok, saya bosan hari Senin." })).status,
       200,

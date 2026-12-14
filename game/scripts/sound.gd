@@ -3,9 +3,9 @@ extends Node
 const CUES={"COMEDIC_STING":"sting","DRAMATIC_SHOCK":"shock","WRONG_ANSWER":"wrong","RECORD_SCRATCH":"scratch","CARTOON_BOING":"boing","SAD_TROMBONE":"trombone","COMEDIC_POP":"pop","CIRCUS_JINGLE":"circus","WHOOSH":"whoosh","ROYAL_FANFARE":"royal","SCI_FI_REVEAL":"beam","STAMP_APPROVED":"stamp","STAMP_REJECTED":"reject","PHONE_RING":"ring","LIFT_DING":"lift","DOOR_OPEN":"open","FOOTSTEP":"step","UMBRELLA_OPEN":"snap","LIGHT_RAIN":"rain","AMBULANCE_SIREN":"siren","SCANNER_REVEAL":"scan_hit"}
 const PATCH={
 	"shock":[.542,183,57,.147,.481],"wrong":[.55,287,164,.016,.353],"scratch":[.43,753,87,.256,.285],
-	"boing":[.613,401,97,.03,.321],"trombone":[.98,346,141,.021,.37],"circus":[.856,591,891,.012,.259],
-	"whoosh":[.472,435,136,.735,.326],"royal":[1.535,391,783,.016,.361],
-	"reject":[.354,148,63,.174,.52],"scan_hit":[.679,522,1143,.026,.316],
+	"boing":[.613,401,97,.03,.321],"trombone":[1.916,346,141,.014,.423],"circus":[.856,591,891,.012,.259],
+	"whoosh":[.472,435,136,.735,.264],"royal":[1.535,391,783,.016,.361],
+	"reject":[.354,205,69,.201,.804],"scan_hit":[.679,522,1143,.026,.316],
 	"step":[.149,146,66,.49,.42],"chair":[.32,283,93,.42,.216],
 	"paper":[.33,206,112,.97,.29],"pen":[.553,703,522,.93,.17],
 	"ring":[1.09,842,925,.04,.326],"pickup":[.104,614,211,.43,.39],
@@ -13,9 +13,10 @@ const PATCH={
 	"lift":[.612,1165,873,.024,.33],"wheels":[1.64,135,96,.72,.18],
 	"rolling":[1.17,179,236,.62,.132],"scan":[1.33,513,1268,.032,.194],
 	"siren":[1.454,689,1144,.026,.237],"snap":[.19,219,64,.718,.458],
-	"rain":[2.382,69,97,.997,.161],"confetti":[.43,674,139,.739,.411],
+	"rain":[2.382,69,97,.997,.118],"confetti":[.43,674,139,.739,.329],
 	"pop":[.24,356,1038,.052,.382],"sting":[.58,694,514,.038,.329],
-	"stamp":[.193,326,83,.234,.454],"beam":[1.83,226,963,.079,.235],
+	"stamp":[.267,362,93,.192,.786],"beam":[1.83,226,963,.079,.235],
+	"whimper":[1.34,733,439,.035,.262],"fan":[.354,261,124,.945,.199],
 	"ward":[2.32,134,134,.974,.20],
 }
 const EVENTS={
@@ -27,16 +28,16 @@ const EVENTS={
  "WALLET":[[.014,"scan"],[.456,"scan_hit"],[.74,"wrong"]],
  "CIRCUS":[[.201,"paper"],[.442,"pop"],[.603,"circus"]],
  "DOOR_JAM":[[.344,"boing"],[.753,"close"],[.835,"scratch"]],
- "DRIZZLE":[[.03,"step"],[.18,"rain"],[.715,"sting"]],
- "CLOUD_SHELTER":[[.077,"rain"],[.364,"snap"],[.766,"trombone"]],
- "BED_PUSH":[[.105,"wheels"],[.543,"step"]],
+ "DRIZZLE":[[.03,"step"],[.121,"rain"],[.148,"trombone"],[.551,"whimper"]],
+ "CLOUD_SHELTER":[[.077,"rain"],[.106,"trombone"],[.364,"snap"],[.583,"whoosh"],[.692,"rain"],[.759,"whimper"]],
+ "BED_PUSH":[[.105,"wheels"],[.376,"rolling"],[.551,"whoosh"],[.718,"sting"]],
  "BED_RUNAWAY":[[.131,"wheels"],[.542,"whoosh"],[.703,"sting"],[.862,"step"]],
  "BED_SLEEP":[[.526,"pop"]],"FACEPALM":[[.339,"snap"]],"PAPER_TRAIL":[[.095,"paper"],[.378,"paper"],[.736,"sting"]],
  "HOTLINE":[[0,"ring"],[.215,"pickup"],[.908,"close"]],
  "VIP_CALL":[[0,"ring"],[.097,"pickup"],[.422,"close"],[.465,"lift"],[.609,"royal"],[.817,"confetti"]],
- "VIP_TREATMENT":[[.06,"lift"],[.316,"royal"],[.58,"confetti"]],
- "PAPER_STORM":[[.066,"lift"],[.287,"rolling"],[.535,"paper"],[.717,"paper"]],
- "AMBULANCE":[[.039,"step"],[.173,"open"],[.675,"close"],[.723,"siren"]],
+ "VIP_TREATMENT":[[.06,"lift"],[.246,"royal"],[.516,"pop"],[.628,"fan"],[.733,"fan"],[.834,"confetti"],[.938,"fan"]],
+ "PAPER_STORM":[[.066,"lift"],[.287,"rolling"],[.535,"paper"],[.627,"fan"],[.717,"paper"],[.826,"fan"],[.928,"fan"]],
+ "AMBULANCE":[[.039,"step"],[.173,"open"],[.319,"boing"],[.402,"whimper"],[.566,"whoosh"],[.717,"pop"],[.801,"close"],[.821,"siren"]],
  "UFO":[[.141,"step"],[.271,"beam"],[.796,"pop"]],
  "VACATION":[[.133,"chair"],[.465,"pop"],[.759,"step"]],"SHIFT_SWAP":[[.305,"chair"],[.591,"confetti"]]
 }
@@ -104,10 +105,22 @@ func synth(key):
 			"stamp","reject":
 				# Short wooden knock, followed by the quieter release of the pad.
 				hz=spec[2]+(spec[1]-spec[2])*exp(-t*72)
-				level=minf(1.0,t*1100)*(exp(-t*32)+.31*exp(-absf(t-.078)*170))
+				level=minf(1.0,t*1100)*(exp(-t*23)+.41*exp(-absf(t-.089)*131))
 			"boing":hz=282+164*exp(-t*3)*sin(t*44)
 			"scratch":hz=210+470*abs(sin(t*24.5));level*=abs(sin(21*t))
-			"trombone":hz=lerpf(352,129,u)+4*sin(t*52);level*=.381+.61*abs(sin(u*12.57))
+			"trombone":
+				# Four muted wahs with a long, scooped last note.
+				var note=mini(3,int(t/.339))
+				var beat=(t-.339*note)/(.899 if note==3 else .339)
+				hz=[347,311,277,234][note]*(1.027-.112*beat-.204*beat*beat*(1 if note==3 else 0))+4.2*sin(t*34)
+				level=smoothstep(0,.121,beat)*(1-smoothstep(.54,.982,beat))*(1-.31*u)
+			"whimper":
+				var pulse=mini(2,int(t/.321))
+				var syllable=(t-.321*pulse)/(.698 if pulse==2 else .321)
+				hz=lerpf(779,476,syllable)+142*sin(PI*syllable)+19*sin(33*t)-pulse*39
+				level=smoothstep(0,.153,syllable)*(1-smoothstep(.569,1,syllable))*(.883+.117*sin(67*t))
+			"fan":
+				level=sin(PI*u)*sin(PI*u)
 			"wrong":hz=247 if u<.52 else 185
 			"circus","royal","scan_hit","sting","lift":
 				var span=.209 if key=="royal" else (.288 if key=="lift" else .134)
@@ -120,8 +133,11 @@ func synth(key):
 		noise=lerpf(noise,rng.randf_range(-1,1),.315 if key=="ward" else (.468 if key=="rain" else .754))
 		phase+=TAU*hz/16000.0
 		var amp=lerpf(.75*sin(phase)+.245*sin(phase*2.01),noise,spec[3])
+		if key=="trombone":
+			var mute=.5+.5*sin(TAU*t/.339-1.62)
+			amp=.537*sin(phase)+.252*sin(phase*2)+mute*(.152*sin(phase*3)+.057*sin(phase*5))
 		if key in ["stamp","reject"]:
-			amp=lerpf(amp,noise,.71*exp(-t*170)+.52*exp(-absf(t-.078)*190))
+			amp=lerpf(amp,noise,.776*exp(-t*125)+.53*exp(-absf(t-.089)*149))
 		pcm.encode_s16(2*i,int(amp*level*spec[4]*32760))
 	w.data=pcm
 	w.format=AudioStreamWAV.FORMAT_16_BITS

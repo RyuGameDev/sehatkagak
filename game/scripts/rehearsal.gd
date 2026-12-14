@@ -1,6 +1,5 @@
 extends "res://scripts/stage.gd"
 
-var fx
 var request={}
 var active=false
 var host

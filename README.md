@@ -13,6 +13,8 @@ Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyi
 
 ## Studio sinematik
 
+Profil LOW, BALANCED dan HIGH menargetkan 30 fps untuk game dan video. Buka **Pratinjau game** untuk melihat gerakan langsung. [Contoh adegan](docs/preview/phase4/aksi-30fps.jpg) menampilkan serah terima obat, ranjang, ambulans, hujan, telepon dan kipas VIP. [Panduan pemutaran](docs/DIRECTION.md#gerak-dan-rekaman) menjelaskan pengaturan, dialog tambahan dan cara menguji.
+
 Lihat [pengaturan dan perbandingan fase 4](docs/DIRECTION.md) untuk mengatur warna ruang periksa, antrean, pilihan kamera, batas komentar, tempo cerita dan musik. Tab **Suara** menyediakan dua trek orisinal dan satu slot impor. Untuk mencoba alur percakapan panjang, pilih tempo **Hiburan** di **Dialog**, simpan lalu tambahkan komentar contoh di **Antrean pasien**.
 
 Buka **Studio sinematik** untuk memilih salah satu dari 18 avatar, 12 tindakan dan 26 varian cerita. **Putar adegan** mengikuti lokasi yang terikat pada cerita. **Lihat lokasi** memeriksa set yang dipilih. **Uji duduk** dan **Uji kamera** dimulai di ruang pemeriksaan. Centang **Tampilkan anchor saat uji** untuk melihat penanda rig dan properti. Pengaturan debug dalam tab Karakter juga memengaruhi tampilan utama.

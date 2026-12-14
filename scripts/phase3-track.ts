@@ -16,8 +16,11 @@ Studio.prototype.tick = function () {
       if ((m.type === "phase" || m.type === "done") && this.output.state === "Merekam") {
         const row = {
           t: this.output.audioBytes / 8 / (this.hub.metrics.rate || 44100),
-          frame: this.output.written,
-          id: this.q.active?.id,
+          frame: this.output.pacer?.written ?? 0,
+          repeated: this.output.pacer?.repeated ?? 0,
+          skipped: this.output.pacer?.skipped ?? 0,
+          // WAITING can arrive after selection but belongs to no episode.
+          id: m.episodeId ? this.q.active?.id : undefined,
           phase: m.type === "phase" ? m.phase : "done",
           shot: m.type === "phase" ? m.camera : undefined,
         }

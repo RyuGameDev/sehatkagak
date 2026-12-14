@@ -33,7 +33,7 @@ const probe = (f: string) =>
         "-v",
         "error",
         "-show_entries",
-        "stream=codec_name,duration,nb_frames,width,height:format=size,duration:chapter=start_time,end_time:chapter_tags=title",
+        "stream=codec_name,duration,nb_frames,r_frame_rate,width,height:format=size,duration:chapter=start_time,end_time:chapter_tags=title",
         "-of",
         "json",
         f,
@@ -42,6 +42,10 @@ const probe = (f: string) =>
     ),
   )
 const source = probe(video)
+const [numerator, denominator] = source.streams[0].r_frame_rate.split("/").map(Number)
+const fps = numerator / denominator
+assert.ok(fps > 0 && Number.isFinite(fps))
+const msAt = (frame: number) => Math.round((frame * 1000) / fps)
 const logs = get("game.log")
 assert.ok(!logs.includes("ERROR"))
 const { summary, history } = JSON.parse(get("cinema.json"))
@@ -76,7 +80,7 @@ const rows = fixtures.map(([variant], i) => {
     location: story.scene,
     rare: story.rarity === "RARE",
     // The audio clock keeps advancing even when the encoder pipe is temporarily full.
-    start: i ? Math.floor(sec("PATIENT_ENTER") * 25) + 2 : 0,
+    start: i ? Math.floor(sec("PATIENT_ENTER") * fps) + 2 : 0,
     enter: sec("PATIENT_ENTER"),
     patient: sec("PATIENT_TALKING"),
     ...(find("PHONE_RING")
@@ -128,7 +132,10 @@ const lockChecks = Array.from(
   }),
 )
 const stats = {
-  mode: "Windows ANGLE, Godot 4.8, 480 px, x264 ultrafast, mock",
+  mode: `Windows ANGLE, Godot 4.8, ${summary.renderWidth ?? 480} px, x264 ultrafast, mock`,
+  outputFps: fps,
+  repeatedFrames: cuts.at(-1)?.repeated,
+  skippedFrames: cuts.at(-1)?.skipped,
   frames: samples(frameTimes),
   fps: summary.fps,
   hostCpu: summary.cpu,
@@ -139,9 +146,9 @@ const stats = {
   groupSeconds: host.at(-1)?.elapsed,
   cores: host[0]?.cores,
   groups,
-  lateFrames: frameTimes.filter((ms) => ms > 60).length,
+  lateFrames: frameTimes.filter((ms) => ms * fps > 1500).length,
   estimatedMissedFrames: frameTimes.reduce(
-    (n, ms) => n + (ms > 60 ? Math.round(ms / 40) - 1 : 0),
+    (n, ms) => n + (ms * fps > 1500 ? Math.round((ms * fps) / 1000) - 1 : 0),
     0,
   ),
   rendererDroppedCounter: summary.final.dropped,
@@ -198,7 +205,7 @@ for (const [name, part] of phase4
       ["Lengkap", rows],
     ] as const)) {
   const stop = phase4
-    ? Math.min(Number(source.streams[0].nb_frames), Math.ceil((rows.at(-1)!.end + 0.16) * 25))
+    ? Math.min(Number(source.streams[0].nb_frames), Math.ceil((rows.at(-1)!.end + 0.16) * fps))
     : part.length === rows.length
       ? Number(source.streams[0].nb_frames)
       : rows[part.length].start - 2
@@ -211,8 +218,8 @@ for (const [name, part] of phase4
     chapters.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",
-      "START=" + r.start * 40,
-      "END=" + (part[i + 1]?.start ?? stop) * 40,
+      "START=" + msAt(r.start),
+      "END=" + msAt(part[i + 1]?.start ?? stop),
       "title=" + String(i + 1).padStart(2, "0") + " · " + r.title + (r.rare ? " · Langka" : ""),
     ),
   )
@@ -233,7 +240,7 @@ for (const [name, part] of phase4
       "-i",
       meta,
       "-t",
-      String(stop / 25),
+      String(stop / fps),
       "-map",
       "0:v:0",
       "-map",
