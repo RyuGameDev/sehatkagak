@@ -74,7 +74,7 @@ func play(m):
 			room.patient.visible=false
 			room.sets.ConsultationRoom.moving.seat.visible=false
 		if m.mode=="camera":
-			if m.shot in ["ENTRANCE_WIDE","SIDEWALK_TRACKING","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","PATIENT_EXIT_CLOSEUP","EXTERIOR_REACTION","UFO_REVEAL","EXTERIOR_WIDE","EXIT_TRACKING"]:which="HospitalExterior"
+			if m.shot in ["ENTRANCE_WIDE","SIDEWALK_TRACKING","AMBULANCE_WIDE","AMBULANCE_PICKUP","AMBULANCE_LOAD","NURSE_CHASE","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","PATIENT_EXIT_CLOSEUP","EXTERIOR_REACTION","UFO_REVEAL","EXTERIOR_WIDE","EXIT_TRACKING"]:which="HospitalExterior"
 			if m.shot in ["VIP_LOW","VIP"]:which="VIPEntrance"
 			if m.shot in ["SCAN_INSERT","SCAN_REACTION","XRAY"]:which="XRayRoom"
 			if m.shot in ["CORRIDOR","CORRIDOR_CHASE"]:which="HospitalCorridor"
@@ -91,7 +91,8 @@ func play(m):
 			ep.variant=preview_id
 			ep.action=fx.stories[preview_id].action
 			fx.begin(ep.action,"",host.max_people)
-			fx.tick(.484 if which=="HospitalExterior" else .798)
+			var moment={"AMBULANCE_PICKUP":.16,"AMBULANCE_REAR":.411,"AMBULANCE_LOAD":.612,"AMBULANCE_DEPARTURE":.773,"LOW_ANGLE_VEHICLE":.773,"NURSE_CHASE":.923}
+			fx.tick(moment.get(m.shot,.484 if which=="HospitalExterior" else .798))
 		hud.queue_redraw()
 
 func sound(key):
@@ -114,6 +115,7 @@ func _process(dt):
 		if fx.finished:switch("RESULT")
 	if request.mode=="camera" and timer>.88 and !changed:
 		room.camera.go(request.shot)
+		if ep.get("variant","") in ["VAN","MINI_VAN"]:fx.Ambulance.camera(fx,.923 if request.shot=="NURSE_CHASE" else .481)
 		changed=true
 	if request.mode=="seat" and timer>ep.entry+1.018 and !changed:
 		room.camera.go("OVER_SHOULDER_DOCTOR")

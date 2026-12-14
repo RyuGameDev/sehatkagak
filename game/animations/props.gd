@@ -79,6 +79,21 @@ func _ready():
 	var file=item("file")
 	P.box(file,Vector3.ZERO,Vector3(.537,1,.057),"fff5db",.025)
 	for j in 11:P.box(file,Vector3(0,.408-j*.081,.035),Vector3(.345 if j%3 else .248,.018,.012),INK)
+	var lost_shoe=item("lost_shoe")
+	P.shoe(lost_shoe)
+	P.box(lost_shoe,Vector3(0,.124,-.045),Vector3(.329,.172,.239),WHITE,.067)
+	P.ball(lost_shoe,Vector3(0,.203,-.047),Vector3(.221,.042,.158),INK)
+	for d in [-1,1]:
+		P.box(lost_shoe,Vector3(.167*d,.019,-.051),Vector3(.023,.111,.044),BLUE,.008).rotation.x=.491
+		P.box(lost_shoe,Vector3(.167*d,.019,.021),Vector3(.023,.111,.044),BLUE,.008).rotation.x=.491
+	for n in 3:
+		P.rod(lost_shoe,Vector3(-.101,.169-.019*n,.067+.058*n),Vector3(.101,.169-.019*n,.067+.058*n),.016,BLUE)
+	P.ball(lost_shoe,Vector3(0,.018,.239),Vector3(.324,.199,.217),WHITE)
+	P.box(lost_shoe,Vector3(0,-.091,.267),Vector3(.334,.087,.148),"688cab",.043)
+	P.batch(lost_shoe)
+	var sock=item("sock")
+	P.ball(sock,Vector3(0,0,.011),Vector3(.241,.219,.312),"fffbdb")
+	P.cyl(sock,Vector3(0,.128,0),.144,.049,BLUE)
 	build_weather()
 	build_fan()
 	var sleep_tag=item("sleep")

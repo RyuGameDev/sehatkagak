@@ -1,5 +1,15 @@
 # Catatan implementasi
 
+## Rujukan ambulans · 14 Desember 2026
+
+[Enam cuplikan dari game](docs/preview/phase4/rujukan.jpg) · [Profil tujuh episode](docs/benchmarks/rujukan.json) · [Uji visual](docs/DIRECTION.md#gerak-dan-rekaman)
+
+- Suster menunjuk ambulans, menekuk lutut, menyangga kaki dan bahu pasien dengan kedua tangan, lalu melontarkan pasien yang meronta ke kasur. Pasien tetap berukuran sama. Suspensi mobil memantul saat pasien mendarat. Pada varian mini, mobil membesar untuk menerima pasien lalu kembali kecil setelah pintu menutup.
+- Sepatu pasien terlepas, berputar dan mendarat di tangan suster. Ia berhenti sebentar, melirik sepatu lalu mengejar ambulans. Kamera dinamis memakai lima sudut. Kamera tetap bisa menampilkan seluruh gerakan dari satu posisi. Balon dialog dan efek suara mengikuti waktu gerakan tanpa panggilan suara tambahan.
+- Galeri Godot 4.8 Compatibility dengan ANGLE di Windows lulus untuk 26 varian. Uji khusus ambulans normal dan mini memeriksa 27 waktu per varian, termasuk kontak tangan saat mengangkat, kaki saat pintu menutup dan sepatu ketika berlari. Uji VIP sempat menemukan satu ayunan balik terlalu dekat ke suster. Sesudah posisi kipas digeser ke arah pasien, kedua varian VIP lulus dengan satu dan dua suster.
+- Sebanyak 37 tes Node dan build TypeScript/Vite lulus. Di Chrome, lima pasangan cuplikan lokal berhasil dimuat dan diputar. Pemeriksaan mencakup kecepatan 0,5×, geser waktu, dan lebar layar 390 piksel.
+- Demo MockAI dan MockTTS direkam sebagai MP4 H.264 720 × 1280 pada 30 fps dari viewport 360 × 640. Renderer perangkat lunak rata-rata 29,22 fps dengan rentang 21–31 fps. Profil mencatat 44 frame diulang dan 79 dilewati untuk sinkronisasi. Kamera terkunci selama 2.136 frame dialog. Seluruh 15 giliran audio selesai dan tiga avatar siap dalam 115 dari 115 sampel.
+
 ## Gerak 30 fps, ekspresi dan aksi VIP · 14 Desember 2026
 
 [Enam cuplikan dari game](docs/preview/phase4/aksi-30fps.jpg) · [Profil tujuh episode](docs/benchmarks/aksi-30fps.json) · [Panduan pengujian](docs/DIRECTION.md#gerak-dan-rekaman)

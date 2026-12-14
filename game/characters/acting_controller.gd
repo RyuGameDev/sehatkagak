@@ -153,7 +153,7 @@ func animate(a,dt):
 	accent+=a.quip*.035+(.036*absf(shiver) if cry else 0.0)
 	torso=torso.lerp(Vector3(g.x+a.lean+accent,g.y,g.z+breath+accent),gain)
 	lift=lerpf(lift,torso.z+(.05*abs(sin(16*t)) if laugh else 0.0),gain)
-	a.hip.position.y=lerpf(.918,.632,a.sit)+abs(cos(foot_phase))*.046*a.walk+a.bob
+	a.hip.position.y=lerpf(.918,.632,a.sit)-.339*a.crouch+abs(cos(foot_phase))*.046*a.walk+a.bob
 	a.rig.position=Vector3(0,-.591+lift*.226,torso.x*.452)
 	a.rig.rotation=Vector3(torso.x*.15,torso.y,.046*a.walk*sin(foot_phase)+(.042*sin(18*t) if panic else 0.0))
 	a.head.position.y=1.972+lift*.705

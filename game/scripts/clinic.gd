@@ -432,6 +432,9 @@ func start_gallery():
 		if "--polish" in OS.get_cmdline_user_args():
 			gallery_ids=["HOTLINE","HAPPY_WALK","BED_RUNAWAY","GOLD_CHAIR","CLOUD_SHELTER","VAN","MINI_VAN","PAPER_STORM","BED_PUSH","DRIZZLE","VICTORY_POSE","PLAZA_DANCE"]
 			gallery_times=[.16,.34,.45,.556,.634,.695,.782,.914]
+		if "--transport" in OS.get_cmdline_user_args():
+			gallery_ids=["VAN","MINI_VAN"]
+			gallery_times=[.037,.092,.153,.201,.239,.274,.307,.342,.389,.413,.457,.493,.535,.558,.593,.618,.644,.67,.713,.74,.776,.81,.848,.874,.913,.958,.987]
 		if "--fan" in OS.get_cmdline_user_args():
 			gallery_ids=["GOLD_CHAIR","PAPER_STORM"]
 			gallery_times=[.53,.613,.638,.68,.723,.765,.819,.854,.925,.97]
@@ -447,7 +450,7 @@ func start_gallery():
 	gallery_step=0
 	var code=gallery_ids[gallery_index%gallery_ids.size()]
 	gallery_key=str(code)
-	room.patient.customize(gallery_index%18)
+	room.patient.customize((2 if code=="VAN" else 8) if "--transport" in OS.get_cmdline_user_args() else gallery_index%18)
 	room.consult()
 	ep.entry=.9
 	if code is int:
@@ -459,6 +462,7 @@ func start_gallery():
 		ep.action=fx.stories[code].action
 		ep.variant=code
 		ep.duration=5.5 if "--fan" in OS.get_cmdline_user_args() else (2.5 if "--polish" in OS.get_cmdline_user_args() else 1.39)
+		if "--transport" in OS.get_cmdline_user_args():ep.duration=6.93
 		ep.outcome=fx.stories[code].outcomes[0]
 		ep.diagnosisLabel=fx.stories[code].label
 		room.camera.go("ROOM_WIDE",true)
@@ -510,8 +514,22 @@ func gallery_frame(dt):
 				for j in 2:
 					var hand=room.patient.hip.to_local(room.patient.hands[j].global_position)
 					if hand.x*(j*2-1)<.47:anchor_errors+=1
-			if gallery_key in ["VAN","MINI_VAN"] and step>.4 and step<.55:
-				if !fx.pool.props.jets.visible or room.patient.struggle<.85 or room.patient.basis.y.x<.5:anchor_errors+=1
+			if gallery_key in ["VAN","MINI_VAN"]:
+				var u=step if soak else timer/ep.duration
+				var rider=room.patient
+				if absf(rider.scale.x-1)>.001:anchor_errors+=1
+				if u>.386 and u<.5:
+					if !fx.pool.props.jets.visible or rider.struggle<.85 or rider.basis.y.x<.5:anchor_errors+=1
+					for j in 2:
+						if room.nurse.hands[j].global_position.distance_to(fx.Ambulance.support(rider,j))>.005:anchor_errors+=1
+				if u>.666 and u<.75:
+					var door=room.active.anchors.AmbulanceDoor.global_position.x
+					if rider.legs[1][2].global_position.x<door:anchor_errors+=1
+				if u>.75:
+					var shoe=fx.pool.props.lost_shoe
+					var hand=room.nurse.hands[1].global_position
+					if !shoe.visible or (shoe.global_position-hand).distance_to(fx.Ambulance.SHOE_OFFSET)>.005:anchor_errors+=1
+					if !room.camera.is_position_in_frustum(room.nurse.head.global_position):anchor_errors+=1
 			if gallery_key=="CLOUD_SHELTER" and step>.86:
 				if !fx.pool.props.jets.visible or !fx.pool.props.umbrella.visible:anchor_errors+=1
 			if gallery_key in ["BED_RUNAWAY","BED_PUSH"] and gallery_step==1:

@@ -49,6 +49,7 @@ var tears=[]
 var lids=[]
 var quip=0.0
 var struggle=0.0
+var crouch=0.0
 var on_call=0.0
 var alert
 var sweat
@@ -196,8 +197,7 @@ func build(job,id):
 		var ankle=P.anchor(knee,"FootAnchor",Vector3.ZERO)
 		var pants=P.ball(thigh,Vector3.ZERO,Vector3.ONE,"304262")
 		var calf=P.ball(knee,Vector3.ZERO,Vector3.ONE,"395678")
-		P.box(ankle,Vector3(0,.01,.059),Vector3(.341,.243,.46),WHITE,.107)
-		P.box(ankle,Vector3(0,-.091,.059),Vector3(.348,.094,.467),"688cab",.043)
+		P.shoe(ankle)
 		legs.append([thigh,knee,ankle,pants,calf])
 	if role=="doctor":
 		watch=P.group(hands[0])
@@ -326,6 +326,8 @@ func reset():
 	mood="idle"
 	quip=0.0
 	struggle=0.0
+	crouch=0.0
+	for leg in legs:leg[2].visible=true
 	on_call=0.0
 	grow=1.0
 	speaking=false

@@ -1,6 +1,7 @@
 extends RefCounted
 # CutsceneDirector. Manual advancement keeps audio, preview pauses and gallery sampling deterministic.
 signal completed
+const Ambulance=preload("res://animations/ambulance.gd")
 const SceneLines=preload("res://animations/scene_lines.gd")
 const Props=preload("res://animations/props.gd")
 const P=preload("res://scripts/parts.gd")
@@ -73,6 +74,7 @@ func change_set(scene):
 
 func stop():
 	stage.acting.release_phone()
+	if id=="AMBULANCE":patient.legs[0][2].visible=true
 	stage.hud.set_quip("","")
 	for actor in [patient,nurse,aide]:actor.quip=0.0
 	if clock:clock.kill()
@@ -154,8 +156,11 @@ func tick(progress):
 		var shot=story.shots[i][1]
 		if id=="NORMAL_MEDICINE" and !room.config.get("dynamic",true) and room.current=="ConsultationRoom":shot="TWO_SHOT"
 		if !room.config.get("enabled",true):shot=SHOTS[room.current]
+		if variant in ["VAN","MINI_VAN"]:
+			if !room.config.get("enabled",true) or !room.config.get("dynamic",true):shot="AMBULANCE_WIDE"
+			elif shot=="NURSE_CHASE" and room.config.get("motion",1.0)<.65:continue
 		if !room.config.get("dynamic",true) and i>0 and story.notes=="":continue
-		var hard=shot in ["SCAN_INSERT","SCAN_REACTION","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","UFO_REVEAL"] or (room.current!="ConsultationRoom" and (i==0 or story.notes!=""))
+		var hard=shot in ["SCAN_INSERT","SCAN_REACTION","AMBULANCE_PICKUP","AMBULANCE_REAR","AMBULANCE_LOAD","AMBULANCE_DEPARTURE","NURSE_CHASE","LOW_ANGLE_VEHICLE","UFO_REVEAL"] or (room.current!="ConsultationRoom" and (i==0 or story.notes!=""))
 		if shot!=room.camera.shot:room.camera.go(shot,hard)
 	registry[id].call(t)
 	if variant=="VIP_CALL" and t>=.465:SceneLines.play(self,(t-.465)/.535,"GOLD_CHAIR")
@@ -489,7 +494,7 @@ func vip(t):
 		var flourish=smoothstep(.445,.578,t)
 		# The forward hand reaches past the armrest. Sweep the broad side
 		# towards the patient's cheek, then recoil outside the face.
-		var hinge=seat.to_global(Vector3(.719-.154*push,.97+.283*flourish+.088*push,.914-.029*push))
+		var hinge=seat.to_global(Vector3(.625-.06*push,.97+.283*flourish+.088*push,.914-.029*push))
 		var fan=pool.show_at("fan",hinge)
 		fan.basis=Basis(Vector3.UP,.446+.305*push)*Basis(Vector3.RIGHT,.207-.584*push)*Basis(Vector3.BACK,.346+.051*push)
 		fan.scale=Vector3.ONE*maxf(.001,flourish)
@@ -533,75 +538,7 @@ func ambulance(t):
 		nurse.mood="shocked" if t<.811 else ("waving" if t<.958 else "confused")
 		nurse.reach(1,nurse.to_global(Vector3(.826+.147*sin(59*t),2.093,.209)),smoothstep(.688,.84,t)*(1-smoothstep(.932,1.0,t)))
 		return
-	var small=variant=="MINI_VAN"
-	var van=props.van
-	var size=.63 if small else 1.0
-	var leave=clampf((t-.815)/.185,0,1)
-	var distance=8.96*leave*leave
-	var open=smoothstep(.098,.291,t)-smoothstep(.742,.815,t)
-	van.scale=Vector3.ONE*size
-	van.position=Vector3(-.932+2.11*size+distance,.043*sin(leave*PI*4),0)
-	for j in 2:
-		var d=j*2-1
-		props.doors[j].rotation.y=d*2.878*open
-		var on=t>.733 and sin(68*t)*d>0
-		props["beacon"+str(d)].material_override=P.paint("fffa93" if on else ("f93e4c" if d==-1 else "2687f2"))
-	for wheel in props.tires:wheel.rotation.z=-distance/(.419*size)
-	var walk_in=smoothstep(.0,.287,t)
-	var stoop=smoothstep(.263,.332,t)-smoothstep(.332,.444,t)
-	var scoop=smoothstep(.316,.472,t)
-	var windup=smoothstep(.495,.566,t)-smoothstep(.566,.627,t)
-	var launch=clampf((t-.578)/.156,0,1)
-	var release=smoothstep(.573,.627,t)
-	var settle=smoothstep(.709,.755,t)
-	var approach=Vector3(-3.224,0,.021)
-	var meet=anchors.DoorExitAnchor.position.lerp(approach,walk_in)
-	var carry=Vector3(-.137*windup,.446*scoop-.111*windup,.072*scoop)
-	var pelvis=meet+Vector3.UP*.918+carry
-	# Rotate about the hips. The feet trail the head through the open doors.
-	var sc=lerpf(1.0,.862,scoop)*lerpf(1.0,.518*size,smoothstep(.572,.704,t))
-	var inside=anchors.AmbulanceDoor.global_position+Vector3(.614,1.023,0)*size
-	var pitch=-1.19*scoop-.373*release+.116*windup
-	var turn=-.32*(1-walk_in)-.048*scoop
-	var roll=-.084*scoop+.084*release
-	var rotation=Basis(Vector3.UP,turn)*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,roll)
-	var center=pelvis.lerp(inside,launch)+Vector3.UP*(.41*sin(launch*PI)-.147*settle)
-	patient.transform=Transform3D(rotation.scaled(Vector3.ONE*sc),center-rotation.y*.918*sc)
-	patient.walk=.93*sin(PI*walk_in)
-	patient.shadow.visible=scoop<.015
-	patient.visible=t<.764
-	patient.struggle=smoothstep(.277,.408,t)*(1-smoothstep(.608,.699,t))
-	patient.mood="confused" if t<.117 else ("panic" if t<.315 else "crying")
-	patient.look=-.387+.31*scoop
-	patient.tilt=-.184+.223*release
-	for j in 2:
-		var d=j*2-1
-		var flail=d*sin(t*141)*patient.struggle
-		var hand=Vector3(d*(.752+.211*flail),1.542+.388*flail,.421+.181*d*cos(t*113))
-		patient.reach(j,patient.to_global(hand),smoothstep(.208,.304,t)*(1-smoothstep(.619,.707,t)))
-	# The near hand supports the hips, the other supports the upper back.
-	var join=smoothstep(.083,.307,t)
-	var step=Vector3(-3.716+.498*scoop-.177*windup+.675*release,0,-.756)
-	nurse.visible=true
-	nurse.position=Vector3(-1.747,0,-1.667).lerp(step,join)
-	nurse.walk=.8*sin(PI*join)
-	nurse.sit=.51*stoop+.371*windup
-	nurse.lean=.173*stoop-.189*windup+.265*sin(PI*smoothstep(.578,.748,t))
-	nurse.rotation.y=-.81+.939*join+.978*release
-	nurse.look=.199-.285*scoop-.569*release-.636*smoothstep(.674,.826,t)
-	nurse.tilt=.1*stoop+.124*scoop-.112*release
-	nurse.mood="curious" if t<.279 else ("embarrassed" if t<.382 else ("amused" if t<.516 else ("panic" if t<.609 else ("shocked" if t<.802 else "laughing"))))
-	var touch=smoothstep(.235,.328,t)
-	var lower=smoothstep(.645,.784,t)
-	for j in 2:
-		var support=Vector3(-.107,.858,-.224) if j==0 else Vector3(.161,1.522,-.204)
-		var follow=nurse.to_global(Vector3((2*j-1)*.368,1.856+j*.209,.794))
-		var grip=patient.to_global(support).lerp(follow,release)
-		nurse.reach(j,grip,touch*(1-lower))
-	if t>.771:
-		var wave=Vector3(.84+.123*sin(t*82),1.955+.097*sin(t*67),.228)
-		nurse.reach(1,nurse.to_global(wave),smoothstep(.771,.834,t))
-	room.camera.track(-1.341+3.174*leave if t>.808 else -.274*walk_in,0,.142*open)
+	Ambulance.play(self,t)
 
 func resign(t):
 	var u=smoothstep(.163,.587,t)

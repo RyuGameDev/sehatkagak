@@ -37,7 +37,7 @@ const EVENTS={
  "VIP_CALL":[[0,"ring"],[.097,"pickup"],[.422,"close"],[.465,"lift"],[.609,"royal"],[.817,"confetti"]],
  "VIP_TREATMENT":[[.06,"lift"],[.246,"royal"],[.516,"pop"],[.628,"fan"],[.733,"fan"],[.834,"confetti"],[.938,"fan"]],
  "PAPER_STORM":[[.066,"lift"],[.287,"rolling"],[.535,"paper"],[.627,"fan"],[.717,"paper"],[.826,"fan"],[.928,"fan"]],
- "AMBULANCE":[[.039,"step"],[.173,"open"],[.319,"boing"],[.402,"whimper"],[.566,"whoosh"],[.717,"pop"],[.801,"close"],[.821,"siren"]],
+ "AMBULANCE":[[.044,"step"],[.139,"open"],[.264,"rolling"],[.344,"whimper"],[.508,"whoosh"],[.592,"pop"],[.656,"boing"],[.728,"pickup"],[.747,"close"],[.791,"siren"],[.866,"step"],[.919,"step"],[.97,"step"]],
  "UFO":[[.141,"step"],[.271,"beam"],[.796,"pop"]],
  "VACATION":[[.133,"chair"],[.465,"pop"],[.759,"step"]],"SHIFT_SWAP":[[.305,"chair"],[.591,"confetti"]]
 }

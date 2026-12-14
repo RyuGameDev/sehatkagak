@@ -229,6 +229,10 @@ static func batch(root):
 	piece.material_override=atlas
 	root.add_child(piece)
 
+static func shoe(ankle):
+	box(ankle,Vector3(0,.01,.059),Vector3(.341,.243,.46),"fff9ee",.107)
+	box(ankle,Vector3(0,-.091,.059),Vector3(.348,.094,.467),"688cab",.043)
+
 static func wheel(root,pos,r,depth,metal):
 	var hub=group(root,pos)
 	cyl(hub,Vector3.ZERO,r,depth,"243955").rotation.x=PI/2

@@ -7,10 +7,11 @@ const BED=[
 	[.64,.993,"patient","SUS, REMNYAAA!"]
 ]
 const VAN=[
-	[.015,.32,"patient","Aku nggak mau dirujuk, Sus!"],
-	[.33,.56,"nurse","Biar cepat sembuh. Satu, dua…"],
-	[.565,.815,"patient","Kok kepala duluan?!"],
-	[.82,.999,"nurse","Tiga!"]
+	[.012,.222,"patient","Aku nggak mau dirujuk, Sus!"],
+	[.234,.462,"nurse","Biar cepat sembuh. Satu, dua…"],
+	[.476,.662,"patient","Lho, kok kepala duluan?!"],
+	[.705,.815,"nurse","Lho…"],
+	[.824,.999,"nurse","Pak! Sepatunya belum naik!"]
 ]
 const LINES={
 	"BED_PUSH":BED,
