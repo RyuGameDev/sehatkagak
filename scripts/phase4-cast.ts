@@ -98,6 +98,21 @@ const clinic: Cast = [
   ...episodes.slice(9),
 ]
 export function cast(mode?: string): Cast {
+  if (mode === "comedy") {
+    const [vitamin, bed, van, wallet, rain, circus, vip, ...waiting] = cast("cards")
+    return [
+      vitamin,
+      bed,
+      van,
+      wallet,
+      ["TABLET_NAP", 5, "bubu", "Dok, tiap mau olahraga malah rebahan. Ada yang praktis?"],
+      ["SPRINT", 4, "riko", "Dok, saya kalau dengar alarm malah tidur lagi."],
+      rain,
+      circus,
+      vip,
+      ...waiting,
+    ]
+  }
   if (mode === "cards") {
     // The first three cases have a single eligible outcome in the catalog.
     return [
@@ -119,6 +134,7 @@ export function cast(mode?: string): Cast {
       : fixtures
 }
 export function count(mode?: string) {
+  if (mode === "comedy") return 9
   return mode === "hotfix" || mode === "cards"
     ? 7
     : mode === "proto"

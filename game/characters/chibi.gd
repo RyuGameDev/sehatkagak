@@ -41,6 +41,11 @@ var mouth
 var teeth
 var lips
 var eyes=[]
+var pupils=[]
+var focus=Vector2.ZERO
+var shrug=0.0
+var cant=0.0
+var shut=false
 var brows=[]
 var hands=[]
 var watch
@@ -67,7 +72,7 @@ var grow=1.0
 var base_size=1.0
 var last_seed=-1
 
-func build(job,id):
+func build(job,id,background=false):
 	role=job
 	hip=P.anchor(self,"Pelvis",Vector3.ZERO)
 	rig=P.group(hip,Vector3(0,-.591,0))
@@ -82,35 +87,46 @@ func build(job,id):
 		skins.append(P.ball(head,Vector3(0.647*i,-0.07,0),Vector3(0.25,0.31,0.22),SKIN[0]))
 		P.ball(head,Vector3(0.67*i,-0.063,0.062),Vector3(0.13,0.185,0.13),"ed8971")
 		hair.append(P.ball(head,Vector3(0.601*i,0.14,0.1),Vector3(0.17,0.41,0.29),HAIR[0]))
-		var e=P.group(head,Vector3(0.232*i,-0.034,0.551))
+		var e=P.group(head,Vector3(.232*i,-.034,.55))
+		e.rotation.y=i*.239
 		eyes.append(e)
-		P.ball(e,Vector3.ZERO,Vector3(0.142,0.208,0.076),INK)
-		P.ball(e,Vector3(-0.021,0.043,0.034),Vector3(0.053,0.06,0.018),"ffffff")
-		P.ball(e,Vector3(0.021,-0.044,0.034),Vector3(0.04,0.025,0.012),"977479")
+		# Eyelid, sclera and pupil have separate depths so gaze reads in profile.
+		P.ball(e,Vector3(0,.008,.004),Vector3(.215,.254,.092),INK)
+		P.ball(e,Vector3(0,-.004,.018),Vector3(.199,.229,.09),"fffaf4")
+		if !background:P.assembly(e,"eye")
+		var pupil=P.group(e,Vector3(0,0,.061))
+		pupils.append(pupil)
+		P.ball(pupil,Vector3.ZERO,Vector3(.131,.173,.051),INK)
+		P.ball(pupil,Vector3(-.018,.036,.023),Vector3(.045,.05,.014),"ffffff")
+		P.ball(pupil,Vector3(.018,-.043,.022),Vector3(.033,.018,.01),"a77962")
+		if !background:P.assembly(pupil,"pupil")
 		brows.append(P.ball(head,Vector3(0.238*i,0.161,0.528),Vector3(0.171,0.048,0.04),INK))
 		var lid=P.group(head,Vector3(.233*i,-.047,.582))
 		for side in [-1,1]:P.rod(lid,Vector3(0,.031,0),Vector3(.092*side,-.011,-.012*i*side),.02,INK)
+		if !background:P.assembly(lid,"lid"+str(i))
 		lids.append(lid)
 		tears.append(P.ball(head,Vector3(0.253*i,-0.16,0.533),Vector3(0.085,0.175,0.049),"6dddff"))
 		P.ring(glasses,Vector3(0.236*i,0,-0.01),0.18,0.021,INK)
 		P.rod(glasses,Vector3(0.42*i,0,-0.01),Vector3(0.658*i,0.058,-0.55),0.021,INK)
 		P.rod(glasses,Vector3(0.318*i,0.112,0.005),Vector3(0.35*i,0.063,0.005),0.012,WHITE)
+	P.assembly(glasses,"frames")
 	# Keep the glint on the front of the moving drop.
 	sweat=P.group(head,Vector3(.509,.116,.475))
 	P.cyl(sweat,Vector3(0,.074,0),.085,.168,"28bff9",.035)
 	P.ball(sweat,Vector3.ZERO,Vector3(.171,.18,.148),"28bff9")
 	P.ball(sweat,Vector3(-.029,.023,.064),Vector3(.052,.083,.025),"edffff")
-	P.batch(sweat)
+	P.assembly(sweat,"sweat")
 	sweat.visible=false
 	alert=P.group(head,Vector3(-.52,.496,.29))
 	for i in 3:
 		var direction=Vector3(-cos(.18+.54*i),sin(.18+.54*i),0)
 		P.rod(alert,direction*.184,direction*(.377 if i!=1 else .474),.043,"ffba26")
-	P.batch(alert)
+	P.assembly(alert,"alarm")
 	alert.visible=false
 	mouth=P.group(head,Vector3(0,-0.233,0.554))
 	P.ball(mouth,Vector3.ZERO,Vector3(0.201,0.145,0.043),"5e2540")
 	P.ball(mouth,Vector3(0,-.032,.029),Vector3(.123,.054,.027),"fa6c7d")
+	if !background:P.assembly(mouth,"mouth")
 	teeth=P.ball(mouth,Vector3(0,.033,.036),Vector3(.149,.036,.017),"fffcf2")
 	lips=P.group(head,Vector3(0,-0.212,0.562))
 	for i in [-1,1]:
@@ -159,6 +175,7 @@ func build(job,id):
 		P.ball(hat,Vector3(0,0.525,-0.022),Vector3(1.43,0.601,1.30),"ffab23")
 		P.ball(hat,Vector3(0,0.435,0.515),Vector3(1.1,0.111,0.73),"ee752c")
 		P.ball(hat,Vector3(0,0.849,0),Vector3.ONE*0.124,"ed5b36")
+	if !background:P.assembly(hat,"cap_"+job)
 	clown=P.group(head)
 	P.ball(clown,Vector3(0,-0.114,0.687),Vector3.ONE*0.266,"fa3147")
 	for k in 9:
@@ -198,6 +215,7 @@ func build(job,id):
 		var pants=P.ball(thigh,Vector3.ZERO,Vector3.ONE,"304262")
 		var calf=P.ball(knee,Vector3.ZERO,Vector3.ONE,"395678")
 		P.shoe(ankle)
+		if !background:P.assembly(ankle,"shoe")
 		legs.append([thigh,knee,ankle,pants,calf])
 	if role=="doctor":
 		watch=P.group(hands[0])
@@ -323,6 +341,7 @@ func customize(id):
 
 func reset():
 	acting.reset(clock)
+	relax()
 	mood="idle"
 	quip=0.0
 	struggle=0.0
@@ -346,6 +365,12 @@ func reset():
 	if role=="patient":
 		glasses.visible=style in [1,7,12,16]
 		dress(false)
+
+func relax():
+	focus=Vector2.ZERO
+	shrug=0.0
+	cant=0.0
+	shut=false
 
 func dress(on):
 	disguise=on or style==14

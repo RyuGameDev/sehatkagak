@@ -178,6 +178,23 @@ static func debug(root,enabled):
 
 # One coloured, opaque surface per static group. Movable nodes never enter this batch.
 static var atlas
+static var assemblies={}
+
+# Fixed details (e.g. both lenses + rims) use one immutable surface shared
+# across actors. The parent remains free to move or hide in the rig.
+static func assembly(root,key):
+	if !assemblies.has(key):
+		batch(root)
+		assemblies[key]=root.get_child(-1).mesh
+	else:
+		for part in root.get_children():
+			part.visible=false
+			part.queue_free()
+		var draw=MeshInstance3D.new()
+		draw.mesh=assemblies[key]
+		draw.material_override=atlas
+		root.add_child(draw)
+
 static func batch(root):
 	var verts=PackedVector3Array()
 	var normals=PackedVector3Array()

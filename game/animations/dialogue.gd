@@ -153,10 +153,23 @@ func handset(lift,ring,grip=1.0):
 	apply("",0,0)
 	var d=room.doctor
 	d.look=-.426+.255*lift
-	d.tilt=.106*lift
+	d.tilt=.219-.134*lift
+	d.focus=Vector2(-.72,-.56)*(1.0-lift)
+	d.lean=.144*(1.0-lift)
+	d.cant=-.095*lift
 	d.mood="suspicious" if lift<.8 else "shocked"
 	grasp_phone(lift,ring,grip)
+	if d.gestures:hold_chart(lift,.0)
 	room.patient.mood="curious"
+
+func hold_chart(weight,shake):
+	var d=room.doctor
+	desk.cover.visible=weight<.092
+	# Move the real chart with the free hand, leaving the face unobstructed.
+	var center=d.to_global(Vector3(.496+.023*shake,1.443+.053*shake,.741))
+	var lifted=Transform3D(Basis.from_euler(Vector3(-.303+.067*shake,d.rotation.y-.237,-.062+.058*shake)),center)
+	desk.pad.transform=pad_home.interpolate_with(lifted,weight)
+	d.reach(1,desk.pad.to_global(Vector3(.19,-.065,.018)),smoothstep(.0,.36,weight))
 
 func answer_call(t,dt):
 	var line=stage.ep.call
@@ -164,11 +177,24 @@ func answer_call(t,dt):
 	var pct=clampf(t/duration,0,1)
 	var d=room.doctor
 	stage.hud.speech.articulate(d,pct,dt)
-	# Bimo straightens when he recognises his boss, then nods in agreement.
-	d.mood="suspicious" if pct<.18 else ("shocked" if pct<.46 else ("embarrassed" if pct<.83 else "friendly"))
-	d.look=-.219+.141*sin(pct*8.4)
-	d.lean=-.11*smoothstep(.17,.29,pct)+.165*smoothstep(.48,.68,pct)
-	d.tilt=.037+.113*sin(PI*4*smoothstep(.58,.99,pct))
+	listen_to_boss(pct)
+
+func listen_to_boss(u):
+	var d=room.doctor
+	var flinch=smoothstep(.124,.196,u)-smoothstep(.233,.403,u)
+	var check=smoothstep(.313,.438,u)-smoothstep(.601,.718,u)
+	var glance=smoothstep(.248,.342,u)-smoothstep(.527,.656,u)
+	var agree=clampf((u-.693)/.285,0,1)
+	var nod=.5-.5*cos(agree*TAU*2)
+	var tremble=sin(u*132)*smoothstep(.126,.21,u)*(1-smoothstep(.712,.953,u))
+	d.mood="suspicious" if u<.126 else ("shocked" if u<.317 else ("embarrassed" if u<.71 else "friendly"))
+	d.focus=Vector2(.486+.305*glance-.643*agree,.815*flinch-.889*glance-.44*nod)
+	d.look=-.143+.311*check-.143*flinch+.128*agree
+	d.cant=-.104-.127*flinch+.193*check+.041*tremble
+	d.lean=.173*check-.224*flinch+.099*nod
+	d.shrug=.137*flinch+.032*tremble-.061*check
+	d.tilt=.051-.224*flinch+.371*check+.207*nod
+	if d.gestures:hold_chart(1.0,.661*tremble+.814*flinch-.306*check)
 
 func consult_pose(d,keys,pct):
 	# Leave the appropriate hand free throughout the shot for scripted gestures.
@@ -230,6 +256,11 @@ func play(dt,t,who):
 		elif pct>.78:d.mood=plan.get("closing",d.mood)
 		d.look=-.047+.071*smoothstep(.27,.56,pct)
 		consult_pose(d,keys,pct)
+		var read=smoothstep(.17,.284,pct)-smoothstep(.431,.583,pct)
+		d.focus=Vector2(.47*read,-.82*read) if d.strengths[1]>.5 else Vector2(-.22,.18)
+		d.cant=.084*sin(pct*TAU)*d.acting.energy
+		d.tilt=.196*read if d.strengths[1]>.5 else 0.0
+		d.shrug=.064*d.acting.inflection
 	var reaction=plan.get("reaction","confused")
 	var strength=f.get("reaction",1.0)
 	var v=smoothstep(.27,.64,pct)*strength
@@ -238,6 +269,20 @@ func play(dt,t,who):
 		p.acting.cue("LEAN_FORWARD",pct,.58*strength)
 		p.tilt=.041*sin(pct*TAU*1.7)
 		p.look=.007+.074*sin(pct*TAU*1.21)
+		if !safe and enabled:
+			var recall=smoothstep(.14,.268,pct)-smoothstep(.348,.543,pct)
+			var side=1.0 if int(ep.id)%2 else -1.0
+			var unsure=.5-.5*cos(PI*smoothstep(.58,.891,pct))
+			p.look+=side*.268*recall-.114*unsure
+			p.focus=Vector2(side*.614*recall-.238*unsure,.69*recall+.127*p.acting.inflection)
+			p.cant=side*(.088*recall-.076*unsure)
+			p.shrug=.071*p.acting.inflection+.08*recall
+			p.tilt+=-.159*recall+.095*sin(PI*smoothstep(.718,.974,pct))
+			if reaction not in ["sad","crying"] and pct>.68:p.mood="confused" if side>0 else "embarrassed"
+			if pct>.52 and pct<.912:
+				var appeal=sin(PI*(pct-.52)/.392)*strength
+				p.reach(0,p.to_global(Vector3(-.677,1.464+.339*appeal,.647)),minf(1.0,appeal))
+			else:p.strengths[0]=0
 	else:
 		p.mood=reaction if v>.22 else "curious"
 		var shy=reaction in ["embarrassed","sad"]

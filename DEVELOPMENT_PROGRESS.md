@@ -1,5 +1,16 @@
 # Catatan implementasi
 
+## Ekspresi, interaksi dan kejutan suster · 14 Desember 2026
+
+[Sembilan cuplikan dari game](docs/preview/phase4/ekspresi.jpg) · [Profil rekaman](docs/benchmarks/ekspresi.json) · [Cara menguji](docs/DIRECTION.md#dua-kejutan-suster-dan-scan-dompet)
+
+- Saat stempel berbunyi, pasien terkejut lalu merayakan hasil sembuh, memegang pelipis untuk rawat inap atau mencari pintu keluar untuk rujukan. Orang dalam antrean ikut melirik tanpa berjalan. Gerak mata dan tangan dokter mengikuti botol serta berkas saat telepon direktur.
+- Suster menggelindingkan tablet yang dipakai pasien untuk tidur. Di adegan suntikan, pasien lari menangis lalu kembali untuk menitipkan absen. Pada rontgen dompet, struk menjelaskan kenapa saldo habis. Semua dialog tambahan ini memakai balon dengan waktu tetap. Pemilihan hasil dan pembuatan diagnosis tetap di server.
+- Pasien dan suster saling melirik saat ranjang meluncur. Awan ikut berteduh di bawah payung. Kipas VIP menerbangkan mahkota ke kepala suster atau menempelkan tagihan ke wajahnya, sesuai varian. Kedua adegan VIP diuji dengan satu dan dua suster.
+- Di Windows, Godot 4.8 Compatibility dengan ANGLE lulus uji 10 kartu, galeri 27 varian dan pemeriksaan 21 waktu per varian untuk tablet, suntikan dan dompet. Seluruh 38 tes Node dan build TypeScript/Vite lulus. Tes migrasi mencakup daftar tindakan penuh, daftar khusus dan pengaturan lama tanpa data sinematik.
+- Sembilan episode MockAI dan MockTTS direkam dalam MP4 H.264 720 × 1280 pada 30 fps. Renderer perangkat lunak memakai lebar 3D 360 piksel dan kanvas 576 × 1024. Kecepatan rata-rata 29,82 fps dengan rentang 26–31 fps. Profil mencatat 3 frame diulang dan 173 dilewati saat sinkronisasi. Seluruh 19 giliran audio selesai. Kamera terkunci selama 2.621 frame dialog dan tiga avatar siap pada 179 dari 179 sampel.
+- FFprobe membaca sembilan bab dan selisih durasi audio dengan gambar sekitar 13 milidetik. Pemeriksaan video menemukan dua jeda gerak singkat saat pasien melihat tablet dan sebelum pintu VIP terbuka. Pada rekaman resolusi penuh, kedua bagian itu tidak menunjukkan rangkaian panjang frame identik. Pemutar perbandingan lokal diuji di Chrome untuk sembilan pasang cuplikan, putar lambat, geser waktu dan lebar layar 320 hingga 1.280 piksel.
+
 ## Rujukan ambulans · 14 Desember 2026
 
 [Enam cuplikan dari game](docs/preview/phase4/rujukan.jpg) · [Profil tujuh episode](docs/benchmarks/rujukan.json) · [Uji visual](docs/DIRECTION.md#gerak-dan-rekaman)

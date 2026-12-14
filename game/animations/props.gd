@@ -23,6 +23,7 @@ func item(id):
 	return node
 
 func _ready():
+	preload("res://animations/jumbo.gd").build(self)
 	var syringe=item("GIANT_INJECTION")
 	P.box(syringe,Vector3.ZERO,Vector3(1.09,0.424,0.42),WHITE,0.14)
 	P.box(syringe,Vector3(-0.08,0,0.204),Vector3(0.784,0.24,0.063),BLUE,0.03)
@@ -35,6 +36,12 @@ func _ready():
 	P.ball(syringe,Vector3(-0.84,0,0),Vector3.ONE*0.125,RED)
 
 	P.batch(syringe)
+	var marks=P.group(syringe)
+	for j in 6:
+		P.box(marks,Vector3(-.381+.136*j,.096,.234),Vector3(.022,.128 if j%2 else .078,.018),INK)
+	P.box(marks,Vector3(.498,.265,.08),Vector3(.131,.095,.125),RED,.028)
+	P.box(marks,Vector3(.344,.299,.08),Vector3(.409,.069,.104),RED,.028)
+	P.batch(marks)
 	var heart=item("BROKEN_HEART")
 	for d in [-1,1]:
 		var half=P.group(heart)

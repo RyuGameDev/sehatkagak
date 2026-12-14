@@ -50,6 +50,9 @@ Nama dan diagnosis muncul lebih dahulu. Server membagi diagnosis menjadi satu at
 
 Godot dan FFmpeg menargetkan 30 fps di profil LOW, BALANCED dan HIGH. Pilih ULTRA_LOW untuk 15 fps. Saat pengaturan lama menunjukkan 25 fps pada kedua kolom, pembaruan pertama mengubah keduanya ke 30. Pilihan manual berikutnya tetap tersimpan.
 
+- **Reaksi cap** di [verdict.gd](../game/animations/verdict.gd) dimulai tepat pada `stampAt`. Waktu untuk membaca diagnosis dan waktu tampilan hasil mengikuti pengaturan server. Pada mode aman, kartu, efek cap, dan reaksi lelucon tidak tampil. Pratinjau cerita di Studio sekarang dimulai di kursi konsultasi sebelum tindakan.
+- **Interaksi** mengikuti arah pandang dan pergerakan benda. Dr. Bimo memegang berkas ketika menjawab direktur. Di luar gedung, pasien membawa payung sambil berjalan pergi. Di VIP, tunggu sampai kipas menerbangkan mahkota atau formulir. Dengan dua karakter, suster yang sama mengantar kursi lalu pindah untuk mengipasi pasien.
+- **Render lewat CPU di Windows** memakai kanvas 576 × 1024 bila ANGLE melaporkan Microsoft Basic Render Driver dan lebar adegan 3D paling besar 360 piksel. Ini mengurangi piksel yang disalin sebelum kompresi JPEG. Pada perangkat lain kanvas tetap 720 × 1280. Resolusi keluaran mengikuti pengaturan encoder.
 - **Monitor** memakai koneksi admin yang sudah terautentikasi. Membuka pratinjau mengaktifkan aliran JPEG. Beralih ke tab tersembunyi menghentikannya. Gambar dapat dilewati jika monitor lambat. Audio game tetap diputar di Godot.
 - **Rekaman** mengikuti jumlah sampel stereo dari game. Godot memproses sampai tiga gambar sekaligus. Server mengurutkan gambar dan memberi waktu hingga sekitar 100 ms untuk menunggu gambar saat audio datang berkelompok. Saat sumber melambat, encoder dapat mengulang gambar untuk menjaga sinkronisasi. Profil demo mencatat `outputFps`, `repeatedFrames`, `skippedFrames` dan statistik render.
 - **Obat** memiliki sudut serah terima dari kedua arah. Setelah botol diterima, kamera mengikuti pasien. Nonaktifkan kamera dinamis untuk menggunakan pengambilan tetap di meja. Kamera saat dokter dan pasien berbicara tetap terkunci.
@@ -57,6 +60,7 @@ Godot dan FFmpeg menargetkan 30 fps di profil LOW, BALANCED dan HIGH. Pilih ULTR
 - **Dialog tambahan** ada di [scene_lines.gd](../game/animations/scene_lines.gd). Penentuan waktu memakai proporsi durasi adegan. Balon menampilkan nama pasien atau Suster dan menggerakkan mulut tanpa panggilan AI atau TTS tambahan. Di VIP, suster kedua mengipasi pasien. Pada batas dua karakter, suster pendorong berpindah ke sisi kursi.
 - **Uji visual** menambahkan opsi `--polish` setelah `--showcase --gallery` untuk memeriksa 12 varian. Tambahkan `--pair` untuk memeriksa kedua adegan VIP dengan satu suster. Pakai folder `RS_DATA` khusus uji dan Godot Compatibility dengan `opengl3_angle` di Windows.
 - **Uji ambulans** memakai `--showcase --gallery --transport` untuk menangkap 27 gambar per varian di `RS_DATA/gallery`. Periksa kedua tangan saat mengangkat, kaki pasien saat melewati pintu, posisi sepatu di tangan dan wajah suster saat mengejar. Baris terakhir yang diharapkan memuat `RS_VERIFY 2 errors=0`.
+- **Uji interaksi** memakai `--showcase --gallery --reaction` untuk hujan, telepon, obat, rontgen dan ranjang. Gunakan `--showcase --gallery --fan` untuk VIP dan tambahkan `--pair` untuk satu suster. Opsi `--software-canvas` menguji kanvas yang dipakai pada renderer perangkat lunak Windows. Periksa `errors=0` di akhir log setiap pengujian.
 
 ### Audio
 
@@ -89,7 +93,7 @@ Untuk meregenerasi tabel fon jalankan Godot dengan `--headless --path game --scr
 
 ### Memeriksa kartu
 
-[Lihat tiga contoh diagnosis dan cap](preview/phase4/diagnosis.jpg). Dari root proyek, jalankan uji grafis berikut untuk tiga hasil, nama panjang, foto yang tersedia dan jalur aman. Gambar tersimpan di `shots` dalam folder uji.
+[Lihat tiga contoh diagnosis dan cap](preview/phase4/diagnosis.jpg) dan [reaksi setelah cap](preview/phase4/ekspresi.jpg). Dari root proyek, jalankan uji grafis berikut untuk tiga hasil, variasi ekspresi, nama panjang, foto yang tersedia dan jalur aman. Sepuluh kasus menghasilkan `RS_CARDS_PASS 10`. Gambar di `shots` dengan akhiran `-HIT` memperlihatkan saat cap turun dan `-REACT` memperlihatkan reaksi lanjutannya.
 
 ```powershell
 $env:RS_DATA = (New-Item -ItemType Directory -Path data/integration-cards -Force).FullName
@@ -101,6 +105,27 @@ Untuk demo, tiga pasien pertama memperlihatkan masing-masing hasil. Pemutar meme
 ```powershell
 node scripts/cinematic-demo.ts --cards
 node scripts/phase3-report.ts data/integration-cinema-XXXXX data/kartu-pasien cards
+```
+
+### Dua kejutan suster dan scan dompet
+
+Di panel **Pratinjau adegan**, pilih tindakan dan varian akhir berikut. Untuk memasukkan pasien demo ke awal antrean, gunakan tombol tindakan di bagian uji adegan. Pengaturan Seimbang dengan kecepatan normal memberi waktu untuk membaca balon. Mode Kustom dan batas per varian bisa mempersingkat dialog.
+
+| Tindakan | Varian akhir | Durasi seimbang | Gerakan yang perlu diperiksa |
+| --- | --- | ---: | --- |
+| Tablet raksasa | Tablet rasa kasur | 9,85 dtk | Suster menggelindingkan tablet. Pasien melompat dan tertidur di atasnya. |
+| Suntikan jumbo | Lomba lari dadakan | 9,25 dtk | Pasien lari sambil menangis. Suster mencentang daftar, lalu pasien mengintip dari balik pintu. |
+| Rontgen absurd | Dompet transparan | 8,92 dtk | Saldo berubah menjadi nol. Suster mengangkat struk, lalu pasien menangis. |
+
+Ketiga varian mendukung ketiga hasil pemeriksaan. Untuk mencoba scan dompet dari antrean, gunakan keluhan seperti “Dok, saldo saya tinggal lima ribu”. Pemilih adegan tetap mempertimbangkan aturan katalog. Saat pembaruan, daftar tindakan yang sebelumnya lengkap mendapat Tablet raksasa secara otomatis. Jika beberapa tindakan sengaja dinonaktifkan, centang Tablet raksasa di pengaturan untuk menambahkannya.
+
+Galeri `--showcase --gallery --jumbo` menguji 21 titik waktu per varian dengan Godot Compatibility dan ANGLE. Gunakan direktori `RS_DATA` terpisah. Pada akhir log, periksa `RS_VERIFY 3 errors=0`. Untuk memeriksa seluruh 27 varian, hilangkan `--jumbo`.
+
+Rekam [sembilan episode simulasi](benchmarks/ekspresi.json) dengan urutan obat, ranjang, ambulans, dompet, tablet, suntikan, hujan, badut dan panggilan VIP. Setiap bab mencakup konsultasi dan stempel. Ganti `XXXXX` dengan akhiran folder rekaman.
+
+```powershell
+node scripts/cinematic-demo.ts --comedy
+node scripts/phase3-report.ts data/integration-cinema-XXXXX data/ekspresi comedy
 ```
 
 ### Contoh konsultasi

@@ -13,12 +13,13 @@ import { Store } from "../backend/src/database/db.ts"
 import { gift } from "../backend/src/events/gifts.ts"
 
 const secrets = { aiKey: "", larasToken: "", streamKey: "" }
-test("catalog covers 7 sets, 12 actions, direction, assets and timer bounds", () => {
+test("catalog covers 7 sets, 13 actions, direction, assets and timer bounds", () => {
   const a = readFileSync("game/animations/actions.gd", "utf8"),
     c = readFileSync("game/scripts/camera_director.gd", "utf8")
   const room = readFileSync("game/scenes/room.gd", "utf8")
   assert.equal(scenes.length, 7)
-  assert.equal(variants.length, 26)
+  assert.equal(variants.length, 27)
+  assert.equal(ids.length, 13)
   for (const id of ids) {
     assert.ok(variants.some((k) => catalogById[k].action === id))
     assert.ok(a.includes('"' + id + '":'))
@@ -42,6 +43,54 @@ test("catalog covers 7 sets, 12 actions, direction, assets and timer bounds", ()
   }
   for (const outcome of outcomes)
     assert(variants.filter((v) => catalogById[v].outcomes.includes(outcome)).length > 2)
+})
+test("jumbo props and wallet have compatible triggers and existing choices survive upgrades", () => {
+  for (const profile of ["standard", "custom", "legacy"]) {
+    const custom = profile === "custom"
+    const dir = mkdtempSync("data/integration-tablet-")
+    const first = new Store(dir)
+    const old = first.cfg
+    old.game.actions = custom ? ["GIANT_INJECTION"] : ids.filter((k) => k !== "GIANT_TABLET")
+    old.cinematic.variants.SPRINT.max = custom ? 5.5 : 7
+    old.cinematic.variants.WALLET.max = 7
+    Reflect.deleteProperty(old.cinematic.variants, "TABLET_NAP")
+    if (profile === "legacy") Reflect.deleteProperty(old, "cinematic")
+    first.write("settings", old)
+    first.close()
+    const upgraded = new Store(dir)
+    const cfg = upgraded.cfg
+    try {
+      assert.equal(cfg.cinematic.variants.SPRINT.max, custom ? 5.5 : 10)
+      assert.equal(cfg.cinematic.variants.WALLET.max, 10)
+      assert.equal(cfg.game.actions.includes("GIANT_TABLET"), !custom)
+      for (const outcome of outcomes) {
+        const arg = { text: "Dok, saya mau rebahan.", outcome }
+        assert.equal(
+          plan(cfg, { ...arg, forced: "GIANT_INJECTION" }, { used: {} }).selected,
+          "SPRINT",
+        )
+        if (custom) continue
+        assert.equal(
+          plan(cfg, { ...arg, forced: "GIANT_TABLET" }, { used: {} }).selected,
+          "TABLET_NAP",
+        )
+        assert.equal(
+          plan(
+            cfg,
+            {
+              text: "Dok, saldo saya tinggal lima ribu.",
+              outcome,
+              forced: "XRAY",
+            },
+            { used: {} },
+          ).selected,
+          "WALLET",
+        )
+      }
+    } finally {
+      upgraded.close()
+    }
+  }
 })
 test("old settings migrate with independent defaults and reject incompatible edits", () => {
   const { cinematic, ...legacy } = defaults()
@@ -121,7 +170,13 @@ test("a gift rebuilds a READY story without interrupting PLAYING or changing the
     const live = q.play()!,
       next = q.row(3)!
     assert.equal(next.status, "READY")
-    gift(q, next, { eventId: "testgift", giftId: "sim", coins: 30, repeat: 1, final: true })
+    gift(q, next, {
+      eventId: "testgift",
+      giftId: "sim",
+      coins: 30,
+      repeat: 1,
+      final: true,
+    })
     await tick()
     assert.deepEqual(q.active, live)
     const b = pipe.packet(q.row(3)!)

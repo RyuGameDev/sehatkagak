@@ -4,6 +4,7 @@ import {
   phase3Prompt,
   previousPrompt,
   defaultPrompt,
+  ids,
 } from "../../../shared/catalog.ts"
 import { DatabaseSync, backup, type SQLInputValue } from "node:sqlite"
 import { mkdirSync } from "node:fs"
@@ -37,6 +38,20 @@ export class Store {
  UPDATE patients SET status='READY',started=NULL,reason='Putar ulang setelah restart' WHERE status='PLAYING';
  `)
     const saved = this.read("settings", defaults(env))
+    // Upgrade only existing catalogs. Preserve custom action lists and duration caps.
+    const stories = saved.cinematic?.variants
+    if (!stories || !Object.hasOwn(stories, "TABLET_NAP")) {
+      const current = defaults(env).cinematic.variants
+      if (stories) stories.TABLET_NAP = current.TABLET_NAP
+      if (
+        ids.every((k) => k === "GIANT_TABLET" || saved.game.actions.includes(k)) &&
+        !saved.game.actions.includes("GIANT_TABLET")
+      )
+        saved.game.actions.push("GIANT_TABLET")
+      for (const key of ["SPRINT", "WALLET"] as const) {
+        if (stories?.[key]?.max === 7) stories[key].max = current[key].max
+      }
+    }
     // Only migrate persisted Phase 4 limits. New settings still pass strict validation.
     if (saved.game.maxDialogue > 150) saved.game.maxDialogue = 130
     if (saved.ai.words > 25) saved.ai.words = 18

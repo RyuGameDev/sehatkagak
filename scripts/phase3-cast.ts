@@ -26,4 +26,5 @@ export const fixtures: [Variant, number, string, string][] = [
   ["BED_SLEEP", 5, "putri", "Dok, saya mau tidur lima menit lagi."],
   ["MINI_VAN", 16, "budi", "Dok, saya pesan jemputan paling hemat."],
   ["SHIFT_SWAP", 0, "andi", "Dok, boleh gantian saya yang periksa?"],
+  ["TABLET_NAP", 5, "bubu", "Dok, tiap mau olahraga malah rebahan. Ada yang praktis?"],
 ]

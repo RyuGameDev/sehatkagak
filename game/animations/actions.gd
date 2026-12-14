@@ -2,6 +2,9 @@ extends RefCounted
 # CutsceneDirector. Manual advancement keeps audio, preview pauses and gallery sampling deterministic.
 signal completed
 const Ambulance=preload("res://animations/ambulance.gd")
+const Vip=preload("res://animations/vip.gd")
+const Jumbo=preload("res://animations/jumbo.gd")
+var vip_time=-1.0
 const SceneLines=preload("res://animations/scene_lines.gd")
 const Props=preload("res://animations/props.gd")
 const P=preload("res://scripts/parts.gd")
@@ -33,6 +36,7 @@ var sfx_index=0
 var registry={
 	"NORMAL_MEDICINE":medicine,
 	"GIANT_INJECTION":injection,
+	"GIANT_TABLET":tablet,
 	"XRAY":scan,
 	"CLOWN_TRANSFORM":clown,
 	"BIG_HEAD":balloon,
@@ -73,6 +77,7 @@ func change_set(scene):
 	return cut
 
 func stop():
+	vip_time=-1.0
 	stage.acting.release_phone()
 	if id=="AMBULANCE":patient.legs[0][2].visible=true
 	stage.hud.set_quip("","")
@@ -154,13 +159,14 @@ func tick(progress):
 		shot_index=i
 		if i>0 and story.notes!="" and (story.shots[i][1] in ["VIP","VIP_LOW","EXTERIOR_WIDE"] or i==story.shots.size()-1):change_set(story.notes)
 		var shot=story.shots[i][1]
+		if shot=="VIP_CATCH" and count<3:shot="VIP_LOW"
 		if id=="NORMAL_MEDICINE" and !room.config.get("dynamic",true) and room.current=="ConsultationRoom":shot="TWO_SHOT"
 		if !room.config.get("enabled",true):shot=SHOTS[room.current]
 		if variant in ["VAN","MINI_VAN"]:
 			if !room.config.get("enabled",true) or !room.config.get("dynamic",true):shot="AMBULANCE_WIDE"
 			elif shot=="NURSE_CHASE" and room.config.get("motion",1.0)<.65:continue
 		if !room.config.get("dynamic",true) and i>0 and story.notes=="":continue
-		var hard=shot in ["SCAN_INSERT","SCAN_REACTION","AMBULANCE_PICKUP","AMBULANCE_REAR","AMBULANCE_LOAD","AMBULANCE_DEPARTURE","NURSE_CHASE","LOW_ANGLE_VEHICLE","UFO_REVEAL"] or (room.current!="ConsultationRoom" and (i==0 or story.notes!=""))
+		var hard=id in ["GIANT_TABLET","GIANT_INJECTION"] or shot in ["VIP_CATCH","VIP_RETURN","RAIN_WALK","SCAN_INSERT","SCAN_REACTION","AMBULANCE_PICKUP","AMBULANCE_REAR","AMBULANCE_LOAD","AMBULANCE_DEPARTURE","NURSE_CHASE","LOW_ANGLE_VEHICLE","UFO_REVEAL"] or (room.current!="ConsultationRoom" and (i==0 or story.notes!=""))
 		if shot!=room.camera.shot:room.camera.go(shot,hard)
 	registry[id].call(t)
 	if variant=="VIP_CALL" and t>=.465:SceneLines.play(self,(t-.465)/.535,"GOLD_CHAIR")
@@ -211,33 +217,32 @@ func medicine(t):
 	doctor.lean=.11*sin(give*PI)
 	doctor.mood="waving" if t>.694 else "friendly"
 	patient.mood="laughing" if t>.431 else "curious"
+	# Both watch the handoff. Bimo nods first and the patient bows back.
+	var check=sin(PI*smoothstep(.122,.527,t))
+	var thanks=sin(PI*smoothstep(.445,.699,t))
+	var wave=smoothstep(.684,.76,t)-smoothstep(.871,.978,t)
+	doctor.focus=Vector2(-.35*check,-.837*check+.268*rise)
+	doctor.tilt=.176*check+.148*sin(PI*smoothstep(.337,.486,t))-.112*rise
+	doctor.look=-.108-.197*check+.669*out
+	doctor.cant=.115*wave
+	patient.focus=Vector2(.351*check,-.838*check)
+	patient.tilt=.177*check+.343*thanks-.081*rise
+	patient.cant=-.082*thanks
+	patient.shrug=.076*thanks
+	if doctor.gestures:
+		doctor.reach(1,doctor.to_global(Vector3(.672+.198*sin(t*58),1.826,.547)),wave)
+	if !pose and patient.gestures:
+		patient.look+=1.067*wave
+		patient.reach(0,patient.to_global(Vector3(-.764-.108*sin(t*63),2.044,.323)),wave)
 	if pose and t>.688:pool.confetti(t)
 	if room.camera.shot=="DOOR_TRACKING":room.camera.track(1.262*out,-1.717*out,.483*out)
 	if room.camera.shot in ["HANDOVER","HANDOVER_REVERSE"]:room.camera.track(0,0,.267*sin(PI*give))
 
+func tablet(t):
+	Jumbo.tablet(self,t)
+
 func injection(t):
-	var u=smoothstep(.01,.435,t)
-	var exit_u=smoothstep(.517,.994,t)
-	var rise=smoothstep(.342,.568,t)
-	var start=anchors.StaffAnchor.position
-	travel(nurse,start,Vector3(1.144,0,-1.83),u,-.174)
-	doctor.visible=count>=3
-	nurse.mood="friendly"
-	var toy=pool.show_at("GIANT_INJECTION",nurse.to_global(Vector3(-.206,1.329,.597)))
-	toy.rotation.z=.273+.184*sin(t*11)
-	for j in 2:nurse.reach(j,toy.to_global(Vector3((j*2-1)*.387,-.125,.158)))
-	patient.lean=.129*sin(PI*smoothstep(.24,.53,t))
-	patient.mood="panic" if t>.254 else "curious"
-	patient.look=.354-1.379*smoothstep(.115,.317,t)+1.025*rise
-	patient.position=room.seats.SeatAnchor.lerp(Vector3(1.076,0,-.589),rise)
-	patient.position=patient.position.lerp(anchors.DoorExitAnchor.position,exit_u)
-	patient.position.x-=.334*sin(exit_u*PI)
-	patient.rotation.y=lerp_angle(-1.342,-3.86,rise)
-	patient.walk=sin(exit_u*PI)
-	room.active.slide(rise)
-	patient.sit=1.0-rise
-	patient.visible=t<.99
-	room.camera.track(.587*u,-.153*u,0,sin(t*69)*sin(PI*rise))
+	Jumbo.sprint(self,t)
 
 func scan(t):
 	patient.place(anchors.TreatmentAnchor)
@@ -249,16 +254,27 @@ func scan(t):
 	nurse.rotation.y=-.773
 	nurse.mood="shocked" if t<.853 else "suspicious"
 	nurse.acting.cue("COVER_MOUTH_LAUGH",smoothstep(.645,.978,t))
+	var glance=smoothstep(.705,.867,t)
+	nurse.focus=Vector2(-.87,-.23+.286*glance)
+	nurse.look=-.261+.64*glance
+	nurse.tilt=.119*glance
+	nurse.shrug=.071*abs(sin(t*45))*glance
+	patient.focus=Vector2(.754-.262*glance,.29-.48*glance)
+	patient.look+=.452*glance
+	patient.cant=.135*glance
+	if t>.854:nurse.mood="laughing"
 	patient.acting.cue("SHRUG",smoothstep(.35,.845,t))
 	props.player.seek(t,true)
 	props.ray.visible=t<.481
 	props.icon.visible=t>=.431
 	props.icon.scale=Vector3.ONE*(.019+.981*smoothstep(.431,.548,t)+sin(PI*smoothstep(.539,.663,t))*.088)
 	var text=stage.ep.get("displayedComment","").to_lower()
-	var money="Rp 5.000" if "lima ribu" in text or "5000" in text or "5 ribu" in text else "Rp 0"
+	var money="Rp 5.000" if "lima ribu" in text or "5000" in text or "5 ribu" in text else "Rp 1"
 	var labels={"WALLET":money,"GAME":"LEVEL  99","HEART":"HATI RETAK","CHICKEN":"KUKURUYUK!"}
 	for key in labels:props[key].visible=key==variant
 	props.label.text=labels[variant]
+	props.label.modulate=Color("fffdf2")
+	if variant=="WALLET":Jumbo.wallet(self,t,money)
 	room.camera.track(.025,0,.388*smoothstep(.437,.91,t))
 
 func clown(t):
@@ -305,44 +321,71 @@ func outside():
 
 func broken(t):
 	outside()
-	var u=smoothstep(.0,.429,t)
 	var shelter=variant=="CLOUD_SHELTER"
-	var lift=smoothstep(.214,.39,t) if shelter else 0.0
-	var sneak=smoothstep(.486,.695,t) if shelter else 0.0
-	travel(patient,anchors.DoorExitAnchor.position,Vector3(.226,0,-.663),u,.415*(1.0-u))
-	patient.tilt=.084-.478*smoothstep(.093,.229,t)+.49*lift-.431*sneak+.504*smoothstep(.718,.81,t)
-	patient.look=-.566*sin(PI*lift)+.624*sin(PI*sneak)-.164*sneak
+	var u=smoothstep(.0,.339 if shelter else .421,t)
+	var lift=smoothstep(.183,.327,t) if shelter else 0.0
+	var sneak=smoothstep(.445,.606,t) if shelter else 0.0
+	var relief=smoothstep(.291,.37,t)-smoothstep(.506,.583,t) if shelter else 0.0
+	var turn=smoothstep(.739,.883,t)
+	var stride=clampf((t-.774)/.226,0,1)
+	var leaving=stride*stride*(1.957-.957*stride)
+	if !room.config.get("dynamic",true) or !room.config.get("enabled",true):leaving*=.46
+	var walk=sin(PI*u)*.937+smoothstep(.774,.837,t)
+	var step=sin(leaving*PI*5.61)
+	var stop=Vector3(.226,0,-.663)
+	travel(patient,anchors.DoorExitAnchor.position,stop,u,.415*(1.0-u)-1.244*turn)
+	patient.position+=Vector3(-3.793*leaving,0,.316*leaving)
+	patient.walk=walk
+	patient.shrug=.085*relief-.084*turn
+	patient.lean=.164*turn-.066*relief
+	patient.tilt=.094-.511*smoothstep(.052,.156,t)+.464*lift-.409*sneak+.566*smoothstep(.647,.742,t)+.124*turn
+	patient.look=-.468*sin(PI*lift)+.718*sin(PI*sneak)-.164*sneak+.155*turn
+	patient.cant=.101*relief+.057*step*turn
+	patient.focus=Vector2(.891*sin(PI*sneak)-.322*sin(PI*lift),.883*(1-turn)-.73*relief)
 	if shelter:
-		patient.mood="sad" if t<.386 else ("friendly" if t<.619 else ("shocked" if t<.761 else "crying"))
+		if t<.188:patient.mood="sad" if t<.08 else "crying"
+		elif t<.344:patient.mood="confused"
+		elif t<.508:patient.mood="laughing" if t<.442 else "friendly"
+		elif t<.56:patient.mood="suspicious"
+		elif t<.672:patient.mood="shocked"
+		else:patient.mood="crying"
 	else:
 		patient.mood="confused" if t<.347 else ("sad" if t<.54 else "crying")
-		patient.tilt+=.54*smoothstep(.39,.58,t)
-	var heart=pool.show_at("BROKEN_HEART",patient.position+Vector3(.997,2.506-u*.41,.434),.548*(1-smoothstep(.185,.356,t)))
-	heart.visible=t<.356
+		patient.tilt=.08-.436*sin(PI*u)+.166*smoothstep(.42,.622,t)
+	var heart=pool.show_at("BROKEN_HEART",patient.position+Vector3(.997,2.506-u*.41,.434),.548*(1-smoothstep(.156,.263,t)))
+	heart.visible=t<.263
 	for j in 2:
 		var d=2*j-1
-		pool.hearts[j].position.x=d*(.018+smoothstep(.046,.316,t)*.139)
-		pool.hearts[j].rotation.z=-d*t*.51
+		pool.hearts[j].position.x=d*(.018+smoothstep(.046,.236,t)*.139)
+		pool.hearts[j].rotation.z=-d*t*.661
 	if shelter and lift>0:
-		var grip=patient.position+Vector3(-.871,1.06+.413*lift,.376)
+		# Keep the shaft on the far side of the face when turning down the street.
+		var grip=patient.position+Vector3(-.823+.131*turn,1.06+.595*lift+.061*step*turn,.363-.711*turn)
 		var umbrella=pool.show_at("umbrella",grip,lift)
-		umbrella.rotation.z=-.208*lift+.043*sin(PI*lift)
-		var unfold=smoothstep(.298,.407,t)
-		var span=.071+.929*unfold+.093*sin(PI*smoothstep(.367,.469,t))
+		umbrella.rotation.z=-.211*lift+.043*sin(PI*lift)+.042*step*turn
+		umbrella.rotation.x=.102*turn
+		var unfold=smoothstep(.246,.333,t)
+		var span=.064+.936*unfold+.099*sin(PI*smoothstep(.294,.393,t))
 		pool.canopy.scale=Vector3(span,2.91-unfold*1.91,span)
 		patient.reach(0,umbrella.position,lift)
-	# Let the cloud visibly slip around the brim, then turn the rain back on.
-	var avoid=smoothstep(.24,.422,t) if shelter else 0.0
-	var cloud_x=lerpf(-.428,.22,u)+1.431*avoid-1.495*sneak
-	var cloud_y=3.823-.656*avoid+.063*sneak+.042*sin(t*26)-.185*sin(PI*sneak)
-	var cloud=pool.show_at("cloud",patient.position+Vector3(cloud_x,cloud_y,.27),(.96-.269*avoid)*smoothstep(.014,.132,t))
+	# The patient tests for rain with a palm, then realizes the cloud has followed.
+	var check=smoothstep(.087,.178,t)-smoothstep(.282,.36,t)
+	var protest=smoothstep(.514,.617,t)-smoothstep(.688,.819,t)
+	var hand=patient.to_global(Vector3(.814,1.542+.411*protest,.479))
+	patient.reach(1,hand,check+protest)
+	var avoid=smoothstep(.192,.343,t) if shelter else 0.0
+	var cloud_x=lerpf(-.428,.173,u)+1.481*avoid-1.592*sneak+.187*turn
+	var cloud_y=3.853-.509*avoid+.043*sin(t*27)-.166*sin(PI*sneak)+.059*step*turn
+	var cloud=pool.show_at("cloud",patient.position+Vector3(cloud_x,cloud_y,.217),(.96-.269*avoid)*smoothstep(.011,.088,t))
 	cloud.rotation.z=.13*sin(21*t)-.207*sin(sneak*PI)
+	cloud.rotation.y=-.46*turn
 	var rain=pool.show_at("rain",cloud.position)
-	rain.visible=t>.089 and (!shelter or t<.346 or t>.691)
+	rain.visible=t>.062 and (!shelter or t<.281 or t>.604)
 	for j in pool.drops.size():
-		var fall=fposmod(j*.715+t*12.1,2.408)
-		pool.drops[j].position=Vector3(sin(j*34)*.575,-.236-fall,-.126 if j%3==0 else .467)
-	room.camera.track(-.181*u,0,.138*sneak)
+		var fall=fposmod(j*.715+t*15.6,2.408)
+		pool.drops[j].position=Vector3(sin(j*34)*.538,-.236-fall,-.126 if j%3==0 else .467)
+	if room.camera.shot=="RAIN_WALK":room.camera.track(-2.797*leaving,0,.205*turn)
+	else:room.camera.track(-.181*u,0,.138*sneak)
 
 func bed(t):
 	var runaway=variant=="BED_RUNAWAY"
@@ -383,6 +426,14 @@ func bed(t):
 	nurse.mood="panic" if t>.46 else ("shocked" if t>.314 else "friendly")
 	nurse.look=-.353-.434*sin(alarm*PI)
 	nurse.tilt=.17-.25*alarm
+	var exchange=smoothstep(.241,.336,t)-smoothstep(.429,.557,t)
+	patient.focus=Vector2(-.522*exchange,-.753*exchange)
+	patient.look+=.28*exchange
+	nurse.look-=.379*exchange
+	nurse.tilt+=.171*exchange
+	nurse.focus=Vector2(-.213,-.719*exchange)
+	nurse.cant=.096*exchange
+	nurse.shrug=.087*alarm
 	for j in 2:nurse.reach(j,cart.get_node("Grip"+str(2*j-1)).global_position,(1-release)*smoothstep(0,.099,t))
 	room.camera.track(-1.47+2.289*u+1.711*dash,0,.218*dash)
 
@@ -419,17 +470,24 @@ func phone(t):
 	doctor.mood="suspicious" if v<.315 else ("shocked" if v<.682 else "smug")
 	if v>.55 and variant=="VIP_CALL":doctor.acting.cue("CALL_NURSE",smoothstep(.55,.992,v))
 	doctor.look+=.197*smoothstep(.67,.981,v)
+	if v>=.415 and v<=.716:
+		stage.acting.listen_to_boss((v-.415)/.301)
+	else:
+		doctor.relax()
+		doctor.lean=0
+		if doctor.gestures:stage.acting.hold_chart(raise,0.0)
 	stage.acting.grasp_phone(raise,sin(57*v) if v<.216 else 0.0,smoothstep(.061,.212,v)-smoothstep(.919,.999,v))
 	patient.mood="curious"
 
 func vip(t):
+	vip_time=t
 	var open=smoothstep(.064,.334,t)
 	for d in [-1,1]:props[str(d)].position=Vector3(d*(1.284+open*2.572),2.041,-1.279)
 	var u=smoothstep(.176,.597,t)
 	var seat=pool.show_at("chair",anchors.DoorEntryAnchor.position.lerp(anchors.TreatmentAnchor.position,u))
 	var a=seat.get_node("WheelchairAnchor")
 	var storm=variant=="PAPER_STORM"
-	var request=smoothstep(.218,.324,t)*(1-smoothstep(.437,.585,t))
+	var request=smoothstep(.143,.24,t)*(1-smoothstep(.337,.475,t))
 	var respond=smoothstep(.407,.663,t)
 	var fan_on=smoothstep(.497,.613,t)
 	var strokes=4*clampf((t-.561)/.439,0,1)
@@ -438,13 +496,10 @@ func vip(t):
 	patient.sit=1.0
 	patient.position=a.global_position-Vector3.UP*.632
 	patient.shadow.visible=false
-	patient.mood="friendly" if t<.239 else ("smug" if t<.734 else ("shocked" if storm else "laughing"))
+	patient.mood="friendly" if t<.187 else ("smug" if t<.608 else "shocked")
 	patient.look=.682*request+.368*respond-.283*breeze
 	patient.tilt=-.081*request-.103*fan_on-.126*breeze
 	patient.lean=-.079*breeze
-	var crown=pool.show_at("crown",patient.position+Vector3(0,(2.575 if patient.style in [1,8,16] else 2.714),.283),1.232)
-	crown.rotation.z=.105+.189*breeze
-	crown.position+=Vector3(-.137,.101,0)*breeze
 	var distance=seat.position.z-anchors.DoorEntryAnchor.position.z
 	for wheel in pool.rims:
 		var radius=.479 if wheel.position.y>.325 else .156
@@ -489,7 +544,7 @@ func vip(t):
 			sheet.position=Vector3(-1.54*fall+sin(j*15)*.788*fall,lerpf(j*.065,-1.32,fall)+sin(fall*PI)*1.472,fall*(.316+.073*j))
 			sheet.rotation=Vector3(fall*TAU,fall*j,sin(fall*PI)*j)
 		attendant.reach(0,stack.global_position+Vector3(-.13,0,0),1.0-drop)
-	elif t>.828:pool.confetti((t-.828)*2)
+	elif t>.85:pool.confetti((t-.85)*1.32)
 	if t>.445:
 		var flourish=smoothstep(.445,.578,t)
 		# The forward hand reaches past the armrest. Sweep the broad side
@@ -507,7 +562,13 @@ func vip(t):
 			if w.visible:
 				w.position=seat.to_global(Vector3(.536-.762*p,1.312+j*.138+.091*sin(PI*p),1.129))
 				w.scale=Vector3.ONE*sin(PI*p)
-	room.camera.track(.067*u+.312*respond,-.436*u,.082*open-.101*respond)
+	Vip.interaction(self,t,seat,attendant,breeze,storm)
+	if room.camera.shot=="VIP_CATCH":
+		room.camera.track(-.062,0,.172*smoothstep(.676,.821,t))
+	elif room.camera.shot=="VIP_RETURN":
+		room.camera.track(.076,0,.16*smoothstep(.85,1.0,t))
+	elif room.camera.shot=="VIP_LOW" or room.camera.shot=="VIP":
+		room.camera.track(.067*u+.231*respond,-.436*u,.082*open-.101*respond)
 
 func ambulance(t):
 	var ufo=variant=="UFO"

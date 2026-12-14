@@ -10,6 +10,7 @@ const examples: Record<Variant, string> = {
   VICTORY_POSE: "Juara kesiangan nasional",
   PLAZA_DANCE: "Kaki langganan dangdut",
   SPRINT: "Kebal bunyi alarm",
+  TABLET_NAP: "Bakat rebahan kelas berat",
   WALLET: "Krisis uang stadium akhir",
   GAME: "Jempol lembur tanpa upah",
   HEART: "Mantan numpang mimpi",

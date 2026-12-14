@@ -103,9 +103,15 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       if (!s.cfg.game.actions.includes(action))
         throw new InputError("Aktifkan tindakan ini di pengaturan")
       const username = "demo_" + token().slice(0, 5)
+      const comment =
+        action === "GIANT_TABLET"
+          ? "Dok, hobi saya rebahan. Ada yang praktis?"
+          : action === "GIANT_INJECTION"
+            ? "Dok, saya kalau dengar alarm malah tidur lagi."
+            : samples[1]
       const target = q.add(
         { userId: "sim:" + username, username },
-        s.cfg.game.maxComment >= samples[1].length ? samples[1] : "Dok, halo!",
+        s.cfg.game.maxComment >= comment.length ? comment : "Dok, halo!",
         undefined,
         action,
       )!

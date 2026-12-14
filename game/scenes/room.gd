@@ -86,7 +86,7 @@ func _ready():
 func actor(job,id,parent):
 	var n=Actor.new()
 	parent.add_child(n)
-	n.build(job,id)
+	n.build(job,id,parent!=self and job=="patient")
 	if parent==self and job in ["patient","doctor"]:P.layer(n,4 if job=="patient" else 2)
 	return n
 
@@ -169,6 +169,11 @@ func entry(v):
 
 func tick(dt):
 	crowd.tick(dt)
-	if current=="ConsultationRoom" and director.visible:director.animate(dt*.655)
+	if current=="ConsultationRoom" and director.visible and camera.is_position_in_frustum(director.global_position):
+		director.animate(dt*.655)
 	for a in actors:
-		if a.visible:a.animate(dt)
+		if !a.visible:continue
+		# Speech singles explicitly exclude the listener's render layer.
+		# Resume solving both rigs as soon as the shot lock is released.
+		if camera.locked_shot!="" and ((a==doctor and !(camera.cull_mask&2)) or (a==patient and !(camera.cull_mask&4))):continue
+		a.animate(dt)

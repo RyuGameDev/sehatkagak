@@ -65,7 +65,7 @@ test("invalid acting hints do not replace a valid doctor's response", () => {
   assert.deepEqual(get({ gestures: [cue] }), line)
   assert.ok(shortlist(p.cfg, "WALLET").length < 12)
 })
-test("26 compatible dialogue setups, cue timing, and a restrained safety plan", () => {
+test("all compatible dialogue setups, cue timing, and a restrained safety plan", () => {
   const cfg = defaults()
   assert.deepEqual(new Set(fixtures.map((r) => r[0])), new Set(variants))
   for (const [id, , , text] of fixtures) {

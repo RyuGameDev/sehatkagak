@@ -51,7 +51,8 @@ func play(m):
 		room.camera.go({"gesture":"DOCTOR_SIDE_MEDIUM" if m.get("selection","") in ["POINT_AT_MONITOR","READ_PATIENT_FILE","WRITE_PRESCRIPTION"] else "DOCTOR_MEDIUM","expression":"DOCTOR_CLOSEUP","npc":"WAITING_AREA"}[m.mode],true)
 		hud.queue_redraw()
 	elif m.mode=="story":
-		fx.begin(ep.action,"",host.max_people)
+		# Show the seated reaction before the treatment, just as in a live episode.
+		switch("RESULT")
 	elif m.mode=="seat":
 		switch("PATIENT_ENTER")
 		room.camera.go("SIDE_TWO_SHOT",true)
@@ -75,11 +76,12 @@ func play(m):
 			room.sets.ConsultationRoom.moving.seat.visible=false
 		if m.mode=="camera":
 			if m.shot in ["ENTRANCE_WIDE","SIDEWALK_TRACKING","AMBULANCE_WIDE","AMBULANCE_PICKUP","AMBULANCE_LOAD","NURSE_CHASE","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","PATIENT_EXIT_CLOSEUP","EXTERIOR_REACTION","UFO_REVEAL","EXTERIOR_WIDE","EXIT_TRACKING"]:which="HospitalExterior"
-			if m.shot in ["VIP_LOW","VIP"]:which="VIPEntrance"
+			if m.shot=="RAIN_WALK":which="HospitalExterior"
+			if m.shot in ["VIP_LOW","VIP","VIP_CATCH","VIP_RETURN"]:which="VIPEntrance"
 			if m.shot in ["SCAN_INSERT","SCAN_REACTION","XRAY"]:which="XRayRoom"
 			if m.shot in ["CORRIDOR","CORRIDOR_CHASE"]:which="HospitalCorridor"
 			if m.shot=="WARD":which="InpatientRoom"
-			if m.shot in ["TREATMENT_WIDE","TREATMENT_CLOSEUP","EXIT_REACTION"]:which="TreatmentRoom"
+			if m.shot in ["TREATMENT_WIDE","TREATMENT_CLOSEUP","EXIT_REACTION","NURSE_ENTRY","TABLET_REVEAL","TABLET_NAP","INJECTION_REVEAL","ESCAPE","PEN_REVEAL","DOOR_PEEK"]:which="TreatmentRoom"
 		if which!="ConsultationRoom":
 			fx.change_set(which)
 			room.patient.position=room.active.anchors.TreatmentAnchor.global_position
@@ -87,11 +89,16 @@ func play(m):
 			if which=="TreatmentRoom":room.active.moving.curtain.visible=false
 			var preview_id={"HospitalExterior":"VAN","VIPEntrance":"GOLD_CHAIR","InpatientRoom":"BED_SLEEP","HospitalCorridor":"BED_PUSH","XRayRoom":"GAME","TreatmentRoom":"CIRCUS"}[which]
 			if m.shot=="UFO_REVEAL":preview_id="UFO"
+			if m.shot=="RAIN_WALK":preview_id="CLOUD_SHELTER"
+			if m.shot in ["NURSE_ENTRY","TABLET_REVEAL","TABLET_NAP"]:preview_id="TABLET_NAP"
+			if m.shot in ["INJECTION_REVEAL","ESCAPE","PEN_REVEAL","DOOR_PEEK"]:preview_id="SPRINT"
 			if m.shot=="EXIT_REACTION":preview_id="DOOR_JAM"
 			ep.variant=preview_id
 			ep.action=fx.stories[preview_id].action
 			fx.begin(ep.action,"",host.max_people)
 			var moment={"AMBULANCE_PICKUP":.16,"AMBULANCE_REAR":.411,"AMBULANCE_LOAD":.612,"AMBULANCE_DEPARTURE":.773,"LOW_ANGLE_VEHICLE":.773,"NURSE_CHASE":.923}
+			moment.merge({"VIP_CATCH":.763,"VIP_RETURN":.924,"RAIN_WALK":.839})
+			moment.merge({"NURSE_ENTRY":.223,"TABLET_REVEAL":.33,"TABLET_NAP":.941,"INJECTION_REVEAL":.361,"ESCAPE":.513,"PEN_REVEAL":.809,"DOOR_PEEK":.946})
 			fx.tick(moment.get(m.shot,.484 if which=="HospitalExterior" else .798))
 		hud.queue_redraw()
 
@@ -110,9 +117,12 @@ func _process(dt):
 	timer+=dt
 	elapsed_time+=dt
 	if request.mode=="gesture":acting.preview(request.selection,timer)
-	if request.mode=="story" and state=="TREATMENT":
-		fx.advance(dt,timer)
-		if fx.finished:switch("RESULT")
+	if request.mode=="story":
+		if state=="RESULT" and timer>=ep.result:
+			switch("TREATMENT")
+			fx.begin(ep.action,"",host.max_people)
+		elif state=="TREATMENT":
+			fx.advance(dt,timer)
 	if request.mode=="camera" and timer>.88 and !changed:
 		room.camera.go(request.shot)
 		if ep.get("variant","") in ["VAN","MINI_VAN"]:fx.Ambulance.camera(fx,.923 if request.shot=="NURSE_CHASE" else .481)

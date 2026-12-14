@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import { DatabaseSync } from "node:sqlite"
 import { cast, count } from "./phase4-cast.ts"
 const mode = process.argv[4]
-const phase4 = mode === "proto" || mode === "art" || mode === "hotfix" || mode === "cards"
+const phase4 = ["proto", "art", "hotfix", "cards", "comedy"].includes(mode)
 const clinic = mode === "hotfix" && process.argv.includes("--consultation")
 const fixtures = cast(mode).slice(0, count(mode))
 import { catalogById } from "../shared/stories.ts"
@@ -84,7 +84,11 @@ const rows = fixtures.map(([variant], i) => {
     enter: sec("PATIENT_ENTER"),
     patient: sec("PATIENT_TALKING"),
     ...(find("PHONE_RING")
-      ? { ring: sec("PHONE_RING"), phone: sec("DOCTOR_TALKING"), hangup: sec("PHONE_DOWN") }
+      ? {
+          ring: sec("PHONE_RING"),
+          phone: sec("DOCTOR_TALKING"),
+          hangup: sec("PHONE_DOWN"),
+        }
       : {}),
     doctor: +cuts
       .filter((r) => r.id === i + 1 && r.phase === "DOCTOR_TALKING")
@@ -109,7 +113,9 @@ const groups = Object.fromEntries(
   ]),
 )
 const speech = JSON.parse(get("speech.json"))
-const database = new DatabaseSync(join(dir, "clinic.sqlite"), { readOnly: true })
+const database = new DatabaseSync(join(dir, "clinic.sqlite"), {
+  readOnly: true,
+})
 const aiTimes = database
   .prepare("SELECT msg FROM logs WHERE category = ?")
   .all("AI")
@@ -188,15 +194,17 @@ console.log(filename, stats.fps, stats.frames, stats.seconds)
 for (const [name, part] of phase4
   ? ([
       [
-        mode === "cards"
-          ? "Kartu-Pasien"
-          : clinic
-            ? "Consultation"
-            : mode === "hotfix"
-              ? "Hotfix"
-              : mode === "proto"
-                ? "Prototipe"
-                : "Demo",
+        mode === "comedy"
+          ? "Ekspresi"
+          : mode === "cards"
+            ? "Kartu-Pasien"
+            : clinic
+              ? "Consultation"
+              : mode === "hotfix"
+                ? "Hotfix"
+                : mode === "proto"
+                  ? "Prototipe"
+                  : "Demo",
         rows,
       ],
     ] as const)

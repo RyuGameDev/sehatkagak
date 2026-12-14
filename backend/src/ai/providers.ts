@@ -116,6 +116,7 @@ function incompatible(text: string, id: Variant) {
     [/ambulans|ambulan\b/i, "AMBULANCE"],
     [/rontgen|sinar x/i, "XRAY"],
     [/suntik/i, "GIANT_INJECTION"],
+    [/tablet (?:raksasa|jumbo|besar)/i, "GIANT_TABLET"],
     [/ranjang|kamar (?:rawat|rebahan)/i, "HOSPITAL_BED"],
     [/vitamin/i, "NORMAL_MEDICINE"],
   ]

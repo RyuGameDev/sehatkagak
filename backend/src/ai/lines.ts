@@ -6,6 +6,10 @@ export const lines: Record<Variant, [string, string]> = {
   VICTORY_POSE: ["juara|siang", "Lombanya jam berapa, kok kamu sempat ikut?"],
   PLAZA_DANCE: ["joget|musik", "Lho, musiknya udah mati dari tadi. Kok masih lanjut?"],
   SPRINT: ["alarm", "Wah, kalau cara saya ini biasanya langsung bangun, sih."],
+  TABLET_NAP: [
+    "tablet|kebesaran|rebahan|kasur",
+    "Mau yang praktis, ya? Sus, bawa yang satu itu aja.",
+  ],
   WALLET: [
     "lima ribu|5000|5 ribu|saldo|dompet",
     "Jangan dibalik dulu. Kalau jatuh, habis semua tabungan kamu.",
@@ -43,6 +47,7 @@ export const shortLines: Record<Variant, string> = {
   VICTORY_POSE: "Wah, boleh juga. Suster, lihat ini sebentar.",
   PLAZA_DANCE: "Silakan, di depan masih luas, kok.",
   SPRINT: "Sebentar, kamu jangan ke mana-mana dulu, ya.",
+  TABLET_NAP: "Sus, pesanan yang satu itu udah siap?",
   WALLET: "Coba sini dompetnya. Saya penasaran.",
   GAME: "Mainnya istirahat dulu, sini saya lihat.",
   HEART: "Saya cek dulu, ya. Nggak usah sebut namanya.",
@@ -73,6 +78,7 @@ export const intent: Record<Variant, string> = {
   VICTORY_POSE: "beri dia kesempatan merayakan hal kecil",
   PLAZA_DANCE: "ajak pasien mencoba gerakannya di tempat luas",
   SPRINT: "uji sebentar seberapa cepat pasien bereaksi",
+  TABLET_NAP: "minta suster membawakan satu pesanan tanpa membocorkan ukuran atau bentuknya",
   WALLET: "cek sendiri apa yang tersisa di dompetnya",
   GAME: "periksa apa yang membuat jarinya masih bergerak",
   HEART: "cari tahu siapa yang masih dia ingat",

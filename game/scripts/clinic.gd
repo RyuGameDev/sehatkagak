@@ -110,6 +110,7 @@ func _ready():
 	capture_effect.buffer_length=0.65
 	AudioServer.add_bus_effect(0,capture_effect)
 	if gallery:
+		if "--software-canvas" in OS.get_cmdline_user_args():configure_canvas(360)
 		room.crowd.queue([{"id":8,"seed":7},{"id":9,"seed":2},{"id":10,"seed":9}])
 		room.crowd.commit()
 		ep.safe=false
@@ -273,11 +274,25 @@ func image_from(data):
 			return ImageTexture.create_from_image(img)
 	return null
 
+func configure_canvas(render_width):
+	# On Windows WARP the CPU has to composite and read back every HUD pixel
+	# before JPEG encoding. Match a 360-wide scene with a 576-wide canvas.
+	# The world viewport, 720-unit layout and encoder output remain independent.
+	var window=get_window()
+	var software="Basic Render Driver" in RenderingServer.get_video_adapter_name()
+	var compact=software and render_width<=360 and window.content_scale_mode==Window.CONTENT_SCALE_MODE_VIEWPORT
+	var target=Vector2i(576,1024) if compact else Vector2i(720,1280)
+	if window.content_scale_size==target:return
+	window.content_scale_size=target
+	window.canvas_transform=Transform2D.IDENTITY.scaled(Vector2(target)/Vector2(720,1280))
+	print("RS_CANVAS ",target.x,"x",target.y," software=",software)
+
 func set_config(c):
 	config=c
 	room.configure(c.get("cinematic",{}))
 	var p=c.perf
 	var w=int(round(float(p.width)*p.scale))
+	configure_canvas(w)
 	world.size=Vector2i(w,ceil(w*16/9.0))
 	Engine.max_fps=int(p.fps)
 	room.sun.shadow_enabled=p.shadows
@@ -429,6 +444,9 @@ var gallery_ids=[]
 func start_gallery():
 	if gallery_ids.is_empty():
 		gallery_ids=fx.stories.keys()
+		if "--jumbo" in OS.get_cmdline_user_args():
+			gallery_ids=["TABLET_NAP","SPRINT","WALLET"]
+			gallery_times=[.032,.144,.212,.257,.319,.394,.435,.496,.524,.558,.594,.635,.662,.715,.751,.799,.835,.864,.909,.949,.982]
 		if "--polish" in OS.get_cmdline_user_args():
 			gallery_ids=["HOTLINE","HAPPY_WALK","BED_RUNAWAY","GOLD_CHAIR","CLOUD_SHELTER","VAN","MINI_VAN","PAPER_STORM","BED_PUSH","DRIZZLE","VICTORY_POSE","PLAZA_DANCE"]
 			gallery_times=[.16,.34,.45,.556,.634,.695,.782,.914]
@@ -437,7 +455,10 @@ func start_gallery():
 			gallery_times=[.037,.092,.153,.201,.239,.274,.307,.342,.389,.413,.457,.493,.535,.558,.593,.618,.644,.67,.713,.74,.776,.81,.848,.874,.913,.958,.987]
 		if "--fan" in OS.get_cmdline_user_args():
 			gallery_ids=["GOLD_CHAIR","PAPER_STORM"]
-			gallery_times=[.53,.613,.638,.68,.723,.765,.819,.854,.925,.97]
+			gallery_times=[.25,.457,.556,.594,.622,.655,.68,.732,.765,.819,.854,.925,.97]
+		if "--reaction" in OS.get_cmdline_user_args():
+			gallery_ids=["CLOUD_SHELTER","DRIZZLE","HOTLINE","HAPPY_WALK","WALLET","BED_RUNAWAY"]
+			gallery_times=[.097,.206,.285,.35,.452,.496,.565,.604,.652,.713,.77,.816,.863,.924,.979]
 		if "--pair" in OS.get_cmdline_user_args():
 			max_people=2
 			gallery_ids=["GOLD_CHAIR","PAPER_STORM"]
@@ -463,6 +484,11 @@ func start_gallery():
 		ep.variant=code
 		ep.duration=5.5 if "--fan" in OS.get_cmdline_user_args() else (2.5 if "--polish" in OS.get_cmdline_user_args() else 1.39)
 		if "--transport" in OS.get_cmdline_user_args():ep.duration=6.93
+		if "--reaction" in OS.get_cmdline_user_args():ep.duration=4.68
+		if "--jumbo" in OS.get_cmdline_user_args():
+			ep.duration=6.57
+			ep.displayedComment="Dok, saldo saya tinggal lima ribu."
+			room.patient.customize([5,4,1][gallery_index%3])
 		ep.outcome=fx.stories[code].outcomes[0]
 		ep.diagnosisLabel=fx.stories[code].label
 		room.camera.go("ROOM_WIDE",true)
@@ -496,6 +522,13 @@ func gallery_frame(dt):
 			check_seat(room.doctor,"DoctorSeatAnchor")
 		if state=="TREATMENT":
 			var main=room.sets.ConsultationRoom
+			if gallery_key=="TABLET_NAP" and step>.877:
+				var disc=fx.pool.props.tablet
+				if !disc.visible or room.patient.basis.y.x>-.94 or room.patient.mood!="sleep" or !fx.pool.props.sleep.visible:anchor_errors+=1
+			if gallery_key=="SPRINT" and step>.897:
+				if !room.patient.visible or !fx.pool.props.checkmark.visible or !fx.pool.props.attendance.visible:anchor_errors+=1
+			if gallery_key=="WALLET" and step>.882:
+				if room.active.moving.label.text!="Rp 0" or !fx.pool.props.receipt.visible or !fx.pool.props.jets.visible:anchor_errors+=1
 			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"] and step>.69:
 				var fan=fx.pool.props.fan
 				var attendant=room.aide if max_people>=3 else room.nurse
@@ -506,10 +539,19 @@ func gallery_frame(dt):
 				if blade.x>=lerpf(guest.x,staff.x,.59):
 					anchor_errors+=1
 					print("RS_FAN_MISS ",gallery_key," ",step," ",guest.x," ",blade.x," ",staff.x)
-			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"] and gallery_step>0 and max_people>=3:
-				for j in 2:
-					var h=fx.pool.props.chair.get_node("Handle"+str(j*2-1))
-					if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
+			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"]:
+				if fx.vip_time<=.51 and max_people>=3:
+					for j in 2:
+						var h=fx.pool.props.chair.get_node("Handle"+str(j*2-1))
+						if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
+				if fx.vip_time>.806 and gallery_key=="GOLD_CHAIR":
+					var crown=fx.pool.props.crown
+					if !crown.visible or crown.global_position.distance_to(fx.Vip.on_head(room.nurse))>.005:anchor_errors+=1
+				if fx.vip_time>.724 and fx.vip_time<.813:
+					if !room.camera.is_position_in_frustum(room.nurse.head.global_position):anchor_errors+=1
+					if gallery_key=="PAPER_STORM" and fx.vip_time<=.752 and fx.pool.papers[0].global_position.distance_to(room.nurse.head.to_global(Vector3(0,-.017,.724)))>.005:anchor_errors+=1
+				if fx.vip_time>.827 and gallery_key=="PAPER_STORM":
+					if fx.pool.papers[0].global_position.distance_to(room.nurse.hands[0].global_position)>.24:anchor_errors+=1
 			if gallery_key in ["BED_RUNAWAY","BED_PUSH","BED_SLEEP"]:
 				for j in 2:
 					var hand=room.patient.hip.to_local(room.patient.hands[j].global_position)
@@ -530,13 +572,17 @@ func gallery_frame(dt):
 					var hand=room.nurse.hands[1].global_position
 					if !shoe.visible or (shoe.global_position-hand).distance_to(fx.Ambulance.SHOE_OFFSET)>.005:anchor_errors+=1
 					if !room.camera.is_position_in_frustum(room.nurse.head.global_position):anchor_errors+=1
-			if gallery_key=="CLOUD_SHELTER" and step>.86:
-				if !fx.pool.props.jets.visible or !fx.pool.props.umbrella.visible:anchor_errors+=1
+			if gallery_key in ["CLOUD_SHELTER","DRIZZLE"] and step>.86:
+				if !fx.pool.props.jets.visible or !room.camera.is_position_in_frustum(room.patient.head.global_position):anchor_errors+=1
+				if room.patient.walk<.8 or room.patient.position.x>-.41:anchor_errors+=1
+				if gallery_key=="CLOUD_SHELTER":
+					var umbrella=fx.pool.props.umbrella
+					if !umbrella.visible or umbrella.global_position.distance_to(room.patient.hands[0].global_position)>.006:anchor_errors+=1
 			if gallery_key in ["BED_RUNAWAY","BED_PUSH"] and gallery_step==1:
 				for j in 2:
 					var h=fx.pool.props.bed.get_node("Grip"+str(j*2-1))
 					if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
-			if gallery_key=="HOTLINE" and gallery_step in [1,2]:
+			if gallery_key=="HOTLINE" and step>.26 and step<.76:
 				var grip=main.anchors.PhoneGripAnchor.global_position
 				if room.doctor.hands[0].global_position.distance_to(grip)>.021:anchor_errors+=1
 			if gallery_key=="HAPPY_WALK" and step>=.62 and step<=.8:

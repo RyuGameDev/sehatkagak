@@ -1,6 +1,7 @@
 extends Node
 const Room=preload("res://scenes/room.gd")
 const Hud=preload("res://ui/overlay.gd")
+const Verdict=preload("res://animations/verdict.gd")
 var room
 var hud
 var world
@@ -63,6 +64,14 @@ func shows_cast():
 	room.crowd.commit()
 
 func switch(next):
+	if state=="RESULT":
+		room.crowd.clear_reaction()
+		room.patient.strengths=[0.0,0.0]
+		room.patient.lean=0.0
+		room.patient.look=.16
+		room.patient.mood="neutral"
+	room.patient.relax()
+	room.doctor.relax()
 	if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","RESULT","TREATMENT","PHONE_RING","PHONE_DOWN","IDLE","WAITING_FOR_READY_EPISODE"]:acting.reset()
 	room.patient.acting.cue("",0)
 	room.patient.tilt=0
@@ -155,14 +164,20 @@ func pose(delta):
 		acting.answer_call(audio_time if audio_time>0 else timer,delta)
 	elif state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
 		acting.play(delta,audio_time if audio_time>0 else timer,state=="PATIENT_TALKING")
+	elif state=="RESULT" and hud.card:
+		Verdict.pose(self,hud.card)
 	elif state=="IDLE":acting.idle(elapsed)
 	room.tick(delta)
 	acting.sync_receiver()
-	if fx:fx.pool.spray(room.patient)
+	if fx:
+		fx.pool.spray(room.patient)
+		if fx.vip_time>=0:fx.Vip.props(fx,fx.vip_time)
 	if hud.card:
+		var previous=hud.card.elapsed
 		if hud.card.advance(timer):
 			sound("STAMP_APPROVED" if ep.outcome=="SEMBUH" else "STAMP_REJECTED")
-		hud.queue_redraw()
+		if previous<.17 or (timer>=hud.card.impact and previous<hud.card.impact+.13):
+			hud.queue_redraw()
 
 func snap(path):
 	if DisplayServer.get_name()=="headless":return

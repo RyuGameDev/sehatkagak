@@ -4,16 +4,19 @@ import { spawn, execFileSync } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import assert from "node:assert/strict"
 import { cast, count } from "./phase4-cast.ts"
-const mode = process.argv.includes("--cards")
-  ? "cards"
-  : process.argv.includes("--hotfix")
-    ? "hotfix"
-    : process.argv.includes("--prototype")
-      ? "proto"
-      : process.argv.includes("--art")
-        ? "art"
-        : "phase3"
-const consultation = mode === "hotfix" || mode === "cards"
+const mode = process.argv.includes("--comedy")
+  ? "comedy"
+  : process.argv.includes("--cards")
+    ? "cards"
+    : process.argv.includes("--hotfix")
+      ? "hotfix"
+      : process.argv.includes("--prototype")
+        ? "proto"
+        : process.argv.includes("--art")
+          ? "art"
+          : "phase3"
+const cards = mode === "cards" || mode === "comedy"
+const consultation = mode === "hotfix" || cards
 const all = cast(mode)
 const acting = mode !== "phase3" || process.argv.includes("--acting")
 const dir = mkdtempSync(resolve("data/integration-cinema-"))
@@ -65,7 +68,7 @@ db.cfg.game.idle = 0
 db.cfg.cinematic.normal = 3.75
 db.cfg.cinematic.special = acting ? 5.35 : 4.85
 if (acting) {
-  db.cfg.perf.width = mode === "cards" ? "360" : "480"
+  db.cfg.perf.width = cards ? "360" : "480"
   db.cfg.stream.bitrate = 3400
   console.log(dir)
 }
@@ -215,7 +218,7 @@ try {
     timeout * 2 +
     fixtures.slice(0, timeout).filter(([v]) => catalogById[v].action === "DIRECTOR_CALL").length
   assert.ok(spoken.length >= expected)
-  if (mode === "cards") {
+  if (cards) {
     const sounds = Array.from(
       log.matchAll(/RS_SCENE (RESULT|TREATMENT) |RS_FX (stamp|reject) /g),
       (m) => m[1] || m[2],

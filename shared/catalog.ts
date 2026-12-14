@@ -3,6 +3,7 @@ export type Outcome = (typeof outcomes)[number]
 export const presets = { EASY: [80, 10, 10], NORMAL: [50, 30, 20], HARD: [20, 45, 35] }
 export const actions = {
   NORMAL_MEDICINE: [2.25, "Botol vitamin"],
+  GIANT_TABLET: [3.35, "Tablet raksasa"],
   GIANT_INJECTION: [3.15, "Suntikan jumbo"],
   XRAY: [2.7, "Rontgen absurd"],
   CLOWN_TRANSFORM: [2.6, "Jadi badut"],
