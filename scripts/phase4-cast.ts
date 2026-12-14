@@ -98,6 +98,13 @@ const clinic: Cast = [
   ...episodes.slice(9),
 ]
 export function cast(mode?: string): Cast {
+  if (mode === "full") {
+    // Lead with the variants left out of the short reel. Ignore its waiting-room extras.
+    const recent = cast("comedy").slice(0, count("comedy"))
+    const first = episodes.find(([id]) => id === "DOOR_JAM")!
+    const seen = new Set([first[0], ...recent.map(([id]) => id)])
+    return [first, ...fixtures.filter(([id]) => !seen.has(id)), ...recent]
+  }
   if (mode === "comedy") {
     const [vitamin, bed, van, wallet, rain, circus, vip, ...waiting] = cast("cards")
     return [

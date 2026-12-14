@@ -128,6 +128,23 @@ node scripts/cinematic-demo.ts --comedy
 node scripts/phase3-report.ts data/integration-cinema-XXXXX data/ekspresi comedy
 ```
 
+### Demo lengkap 27 episode
+
+[Lihat 27 cuplikan](preview/phase4/semua-adegan.jpg) · [Profil dan waktu tiap adegan](benchmarks/semua-adegan.json)
+
+Untuk memutar kepala besar tanpa menunggu undian, buka **Studio sinematik → Pratinjau adegan**. Pilih tindakan **Kepala balon** dan varian **Kepala jumbo**, lalu klik **Putar adegan**. Saat live, komentar seperti “Dok, habis dipuji kok topi saya jadi sempit?” membantu pemilih mencocokkan topik.
+
+Dengan pengaturan bawaan, peluang 17% berlaku untuk **kelompok langka**. Pemilih mempertimbangkan kecocokan keluhan dan bobot di dalam kelompok yang tersedia. Tujuh varian masuk kelompok langka. Kepala jumbo bisa mengikuti ketiga hasil konsultasi dan memiliki jeda 60 detik setelah dipakai. Jika peluang langka diatur ke nol, seluruh kelompok itu dikeluarkan dari pilihan.
+
+Perintah berikut memakai basis data simulasi terpisah. Jalankan dari root proyek dan ganti `XXXXX` dengan akhiran folder yang dicetak perekam.
+
+```powershell
+node scripts/cinematic-demo.ts --full
+node scripts/phase3-report.ts data/integration-cinema-XXXXX data/demo-lengkap full
+```
+
+File `RS-Sehat-Kagak-Phase4-Lengkap.mp4` memuat satu bab per varian. Bab 1–18 menampilkan varian yang belum ada dalam demo sembilan episode. Bab 19–27 mengulang urutan demo itu dalam rekaman yang sama. Simulasi mengatur urutan cerita dan memeriksa kelayakan tiap pilihan terhadap hasil server. Frekuensi dalam rekaman ini tidak mewakili frekuensi saat live. Tes terpisah memeriksa pemilihan semua varian dengan pengaturan bawaan, tanpa gift atau perintah tindakan.
+
 ### Contoh konsultasi
 
 [Profil dan pemeriksaan kamera](benchmarks/consultation.json) · [Perbandingan bingkai sebelum dan sesudah](preview/phase4/konsultasi.jpg)

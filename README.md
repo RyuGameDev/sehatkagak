@@ -1,6 +1,6 @@
 # RS. SEHAT KAGAK
 
-[Studio dan galeri fase 4](docs/DIRECTION.md) · [Ekspresi dan kejutan suster](docs/preview/phase4/ekspresi.jpg) · [Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri fase 3](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
+[Demo lengkap 27 episode](docs/DIRECTION.md#demo-lengkap-27-episode) · [Studio dan galeri fase 4](docs/DIRECTION.md) · [Ekspresi dan kejutan suster](docs/preview/phase4/ekspresi.jpg) · [Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri fase 3](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
 
 Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyiapkan respons dokter dan suara di muka, lalu Godot mengatur kamera, ekspresi, hasil dan tindakan secara otomatis. Seluruh hasil bersifat fiktif. Aplikasi ini bukan layanan kesehatan.
 

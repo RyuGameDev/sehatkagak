@@ -1,5 +1,14 @@
 # Catatan implementasi
 
+## Demo lengkap dan pemilihan adegan · 14 Desember 2026
+
+[Cuplikan semua varian](docs/preview/phase4/semua-adegan.jpg) · [Profil 27 episode](docs/benchmarks/semua-adegan.json) · [Cara merekam](docs/DIRECTION.md#demo-lengkap-27-episode)
+
+- Mode `--full` memulai rekaman dengan Kepala jumbo. Seluruh 27 varian dari 13 tindakan muncul satu kali. Bab 1–18 melengkapi sembilan varian yang sudah diperlihatkan pada demo ekspresi. Setiap bab menyertakan pasien masuk, konsultasi, diagnosis, stempel dan akhir adegan.
+- Pengujian terpisah memakai pemilih cerita dengan konfigurasi bawaan. Untuk setiap varian, setidaknya satu kombinasi keluhan, hasil dan nilai undian dapat memilihnya tanpa gift atau perintah tindakan. Kepala jumbo diuji dengan ketiga hasil, pada kedua sisi batas jeda 60 detik dan saat peluang langka nol. Total 40 tes Node dan build TypeScript/Vite lulus.
+- Rekaman Godot 4.8 Compatibility dengan ANGLE di Windows, MockAI dan MockTTS berlangsung 476,75 detik. Semua 56 giliran audio selesai. Kamera terkunci selama 6.595 frame dialog dan pemeriksaan mendeteksi tepat satu bunyi cap per episode. Renderer perangkat lunak rata-rata 29,78 fps, dengan rentang 20–31 fps. Saat sinkronisasi, 21 frame diulang dan 478 dilewati.
+- FFprobe memeriksa nama dan jumlah bab di video lengkap (14.302 frame) serta versi langsung aksi (5.678 frame). Keduanya memakai H.264 dan AAC pada 720 × 1280, 30 fps. Pemeriksaan mencakup gambar awal dan akhir setiap potongan serta navigasi seluruh bab di Chrome. Pemutar lokal diuji pada lebar 320 hingga 1.360 piksel.
+
 ## Ekspresi, interaksi dan kejutan suster · 14 Desember 2026
 
 [Sembilan cuplikan dari game](docs/preview/phase4/ekspresi.jpg) · [Profil rekaman](docs/benchmarks/ekspresi.json) · [Cara menguji](docs/DIRECTION.md#dua-kejutan-suster-dan-scan-dompet)

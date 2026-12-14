@@ -4,18 +4,11 @@ import { spawn, execFileSync } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import assert from "node:assert/strict"
 import { cast, count } from "./phase4-cast.ts"
-const mode = process.argv.includes("--comedy")
-  ? "comedy"
-  : process.argv.includes("--cards")
-    ? "cards"
-    : process.argv.includes("--hotfix")
-      ? "hotfix"
-      : process.argv.includes("--prototype")
-        ? "proto"
-        : process.argv.includes("--art")
-          ? "art"
-          : "phase3"
-const cards = mode === "cards" || mode === "comedy"
+const mode =
+  ["full", "comedy", "cards", "hotfix", "proto", "art"].find((key) =>
+    process.argv.includes(key === "proto" ? "--prototype" : "--" + key),
+  ) ?? "phase3"
+const cards = ["cards", "comedy", "full"].includes(mode)
 const consultation = mode === "hotfix" || cards
 const all = cast(mode)
 const acting = mode !== "phase3" || process.argv.includes("--acting")
@@ -167,7 +160,8 @@ try {
     completed: number
   }> = []
   const start = Date.now()
-  while (Date.now() - start < (acting ? 580000 : 200000)) {
+  const deadline = mode === "full" ? timeout * 36000 : acting ? 580000 : 200000
+  while (Date.now() - start < deadline) {
     await sleep(400)
     const s = await request()
     assert.equal(s.stream, "Merekam")

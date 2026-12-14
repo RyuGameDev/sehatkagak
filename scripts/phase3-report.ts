@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import { DatabaseSync } from "node:sqlite"
 import { cast, count } from "./phase4-cast.ts"
 const mode = process.argv[4]
-const phase4 = ["proto", "art", "hotfix", "cards", "comedy"].includes(mode)
+const phase4 = ["proto", "art", "hotfix", "cards", "comedy", "full"].includes(mode)
 const clinic = mode === "hotfix" && process.argv.includes("--consultation")
 const fixtures = cast(mode).slice(0, count(mode))
 import { catalogById } from "../shared/stories.ts"
@@ -191,23 +191,15 @@ const stats = {
 const filename = join(out, mode === "proto" ? "profil-prototipe.json" : "profil.json")
 writeFileSync(filename, JSON.stringify(stats, null, 2) + "\n")
 console.log(filename, stats.fps, stats.frames, stats.seconds)
+const reelTitles: Record<string, string> = {
+  full: "Lengkap",
+  comedy: "Ekspresi",
+  cards: "Kartu-Pasien",
+  hotfix: clinic ? "Consultation" : "Hotfix",
+  proto: "Prototipe",
+}
 for (const [name, part] of phase4
-  ? ([
-      [
-        mode === "comedy"
-          ? "Ekspresi"
-          : mode === "cards"
-            ? "Kartu-Pasien"
-            : clinic
-              ? "Consultation"
-              : mode === "hotfix"
-                ? "Hotfix"
-                : mode === "proto"
-                  ? "Prototipe"
-                  : "Demo",
-        rows,
-      ],
-    ] as const)
+  ? ([[reelTitles[mode] ?? "Demo", rows]] as const)
   : ([
       ["Demo", rows.slice(0, 17)],
       ["Lengkap", rows],

@@ -11,6 +11,7 @@ import { Queue } from "../backend/src/queue/queue.ts"
 import { Pipeline } from "../backend/src/episodes/pipeline.ts"
 import { Store } from "../backend/src/database/db.ts"
 import { gift } from "../backend/src/events/gifts.ts"
+import { cast, count } from "../scripts/phase4-cast.ts"
 
 const secrets = { aiKey: "", larasToken: "", streamKey: "" }
 test("catalog covers 7 sets, 13 actions, direction, assets and timer bounds", () => {
@@ -43,6 +44,46 @@ test("catalog covers 7 sets, 13 actions, direction, assets and timer bounds", ()
   }
   for (const outcome of outcomes)
     assert(variants.filter((v) => catalogById[v].outcomes.includes(outcome)).length > 2)
+})
+test("the full reel covers the catalog once and each example can roll in normal play", () => {
+  const full = cast("full")
+  const ids = full.map(([id]) => id)
+  assert.equal(full.length, count("full"))
+  assert.equal(full.length, variants.length)
+  assert.deepEqual(new Set(ids), new Set(variants))
+  assert.equal(ids[0], "DOOR_JAM")
+  const recent = cast("comedy").slice(0, count("comedy"))
+  assert.deepEqual(full.slice(-recent.length), recent)
+  const cfg = defaults()
+  for (const [id, , , text] of full) {
+    // Let the live planner pick with default settings. No forced action or gift.
+    const { rarity, outcomes } = catalogById[id]
+    const match = { text, outcome: outcomes[0] }
+    const rolls = Array.from({ length: 100 }, (_, i) => (i + 0.5) / 100)
+    const reachable = rolls.some((roll) => {
+      let first = true
+      const random = () => {
+        if (!first) return roll
+        first = false
+        return rarity === "RARE" ? 0 : 0.99
+      }
+      return plan(cfg, match, { used: {} }, random).selected === id
+    })
+    assert.ok(reachable, id)
+  }
+})
+test("head inflation respects the rare pool, cooldown and all three outcomes", () => {
+  const cfg = defaults()
+  const text = "Dok, habis dipuji kok topi saya jadi sempit?"
+  for (const outcome of outcomes) {
+    const match = { text, outcome }
+    assert.equal(plan(cfg, match, { used: {} }, () => 0.1).selected, "DOOR_JAM")
+    const history = { used: { DOOR_JAM: 100_000 } }
+    assert.ok(!eligible(cfg, match, history, 159_999).includes("DOOR_JAM"))
+    assert.ok(eligible(cfg, match, history, 160_000).includes("DOOR_JAM"))
+  }
+  cfg.cinematic.rare = 0
+  assert.ok(!eligible(cfg, { text, outcome: "SEMBUH" }).includes("DOOR_JAM"))
 })
 test("jumbo props and wallet have compatible triggers and existing choices survive upgrades", () => {
   for (const profile of ["standard", "custom", "legacy"]) {
