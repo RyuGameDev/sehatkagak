@@ -11,10 +11,56 @@ import { doctorBubble } from "../backend/src/episodes/dialogue.ts"
 import { actingPlan } from "../backend/src/episodes/acting.ts"
 import { directorLine, fallback, safety } from "../backend/src/ai/providers.ts"
 import { fixtures } from "../scripts/phase3-cast.ts"
+import { plan } from "../backend/src/episodes/stories.ts"
 import { catalogById } from "../shared/stories.ts"
 import { wav } from "../backend/src/tts/providers.ts"
 
 const secrets = { aiKey: "", larasToken: "", streamKey: "" }
+
+test("complaint selects a relevant setup without overriding the active story or gift", () => {
+  const cfg = defaults()
+  const history = { used: {} }
+  const request = { text: "Dok, kucing saya lebih terkenal dari saya.", outcome: "SEMBUH" as const }
+  cfg.cinematic.rare = 100
+  const story = plan(cfg, request, history, () => 0)
+  assert.equal(story.selected, "CIRCUS")
+  const reply = fallback({ ...request, cfg, secrets, plan: story })
+  assert.match(reply.dialogue, /tampil/)
+  assert.doesNotMatch(reply.dialogue, /badut/)
+  assert.equal(
+    plan(cfg, { ...request, forced: "DIRECTOR_CALL", event: "VIP" }, history).selected,
+    "VIP_CALL",
+  )
+  cfg.cinematic.variants.CIRCUS.enabled = false
+  assert.notEqual(plan(cfg, request, history).selected, "CIRCUS")
+  cfg.cinematic.rare = 0
+  assert.equal(
+    plan(cfg, { ...request, text: "Dok, saldo saya tinggal lima ribu." }, history).selected,
+    "WALLET",
+  )
+})
+
+test("Bimo changes expression within the same shot and never adds comedy to safety lines", () => {
+  const cfg = defaults()
+  const acting = actingPlan(
+    cfg,
+    "Dok, susah senyum.",
+    {
+      dialogue: "Saya juga belum gajian. Coba senyum dulu.",
+      emotion: "amused",
+      variant: "HAPPY_WALK",
+    },
+    { duration: 3 },
+    { duration: 4 },
+  )
+  assert.equal(acting.opening, "exhausted")
+  assert.equal(acting.closing, "amused")
+  assert.equal(acting.doctor.length, 1)
+  assert.ok(acting.speak.at(-1)!.at > 1)
+  const safe = actingPlan(cfg, "", safety, null, null, true)
+  assert.equal(safe.opening, "friendly")
+  assert.equal(safe.closing, "friendly")
+})
 
 test("all mock and safety lines fit the smallest portrait settings, across camera modes", () => {
   const cfg = defaults()

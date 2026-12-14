@@ -6,21 +6,19 @@ var extras=[]
 var kits=[]
 var next=[]
 var current=[]
-var service
 var clock=0.0
 var pause=0.0
 var fixed=""
 var shift=0.0
 var advancing=false
 var last_skip=-1
-var visitor=null
-var staff_clock=0.0
 
 func _init(owner):
 	room=owner
 	main=owner.sets.ConsultationRoom
 	for j in 5:
 		var n=room.actor("patient",j+9,main)
+		P.layer(n,32)
 		n.visible=false
 		extras.append(n)
 		var phone=P.group(main)
@@ -29,20 +27,17 @@ func _init(owner):
 		var form=P.group(main)
 		P.box(form,Vector3.ZERO,Vector3(.366,.479,.022),"fff2d4")
 		for k in 4:P.box(form,Vector3(.0,.144-k*.082,.014),Vector3(.245,.019,.006),"487488")
+		P.layer(phone,32)
+		P.layer(form,32)
 		phone.visible=false
 		form.visible=false
 		kits.append([phone,form])
-	service=room.actor("nurse",27,main)
-	service.visible=false
-	visitor=P.group(main)
-	P.box(visitor,Vector3.ZERO,Vector3(.443,.513,.059),"20bcc1",.025)
-	P.cross3(visitor,Vector3(0,.01,.036),.147,"fffae7")
-	visitor.visible=false
 
 func queue(list):
 	next=list.duplicate()
 	# Keep an on-camera cast intact until a cut, including when a gift reorders READY rows.
-	if current.is_empty() or room.current!="ConsultationRoom" or !room.patient.visible:commit()
+	if room.camera.locked_shot=="":
+		if current.is_empty() or room.current!="ConsultationRoom" or !room.patient.visible:commit()
 
 func commit(skip=-1):
 	var config=room.config
@@ -67,6 +62,18 @@ func commit(skip=-1):
 	pause=0.0
 	main.moving.counter.text="A"+str(int(current[0].id)).pad_zeros(2).right(3) if !current.is_empty() else "—"
 
+# Settle the queue before the speaker cut, including abbreviated entrances.
+func settle():
+	if !advancing:return
+	advancing=false
+	for j in current.size():
+		var a=extras[j]
+		a.position=main.spot(j)
+		a.rotation.y=-1.211 if j==0 else -1.546
+		a.walk=0.0
+		a.mood="neutral"
+		a.animate(0.0)
+
 func tick(dt):
 	if room.current!="ConsultationRoom":return
 	var f=room.config
@@ -84,9 +91,11 @@ func tick(dt):
 		var offset=int(current[j].seed)%29+j*11
 		var t=clock+offset*.83
 		var u=fmod(t,3.5)/3.5
-		var key=fixed if fixed!="" else (a.acting.library.behaviors[(int(t/3.5)+offset)%10] if rate>0 else "")
+		# Only studio previews run isolated behavior tests. In the clinic, people
+		# stay on their mark, breathe and blink while the consultation continues.
+		var key=fixed
 		var w=sin(PI*u)
-		a.look=.203*sin(t)
+		a.look=.029*sin(t*.47)
 		a.mood="neutral"
 		a.tilt=0
 		a.lean=0
@@ -115,26 +124,13 @@ func tick(dt):
 				a.lean=.12*sin(u*PI)
 				a.walk=.17*w
 			"LOOK_AROUND":a.look=.38*sin(t*1.52)
-		if advancing and shift<1.6 and fixed=="":
-			var advance=smoothstep(.165+j*.072,1.217+j*.072,shift)
+		if advancing and shift<1.6 and fixed=="" and room.camera.locked_shot=="":
+			var advance=smoothstep(.105+j*.042,.793+j*.042,shift)
 			a.position=main.spot(j+1).lerp(main.spot(j),advance)
-			a.rotation.y=lerp_angle(-2.237,-1.207 if j==0 else -1.544,advance)
+			a.rotation.y=lerp_angle(-1.834,-1.211 if j==0 else -1.546,advance)
 			a.walk=.691*sin(PI*advance)
 			a.mood="curious"
 			for obj in kits[j]:obj.visible=false
 			a.strengths=[0.0,0.0]
 			a.acting.cue("",0)
 		a.animate(delta*rate if !advancing or shift>=1.6 else delta)
-	var v=fmod(clock+2.3,14.0)/6.8
-	service.visible=rate>0 and f.get("nurse",true) and v<1 and !room.nurse.visible
-	visitor.visible=service.visible
-	if service.visible:
-		service.scale=Vector3.ONE*.737
-		service.position=Vector3(-3.24+3.112*sin(PI*v),0,-2.51)
-		service.rotation.y=1.25-2.5*smoothstep(.43,.58,v)
-		service.walk=.722*abs(cos(v*PI))
-		service.look=-.472*sign(service.rotation.y)
-		visitor.position=service.to_global(Vector3(0,1.182,.531))
-		visitor.rotation.y=service.rotation.y
-		for j in 2:service.reach(j,visitor.to_global(Vector3(.202*(j*2-1),0,0)))
-		service.animate(delta*rate)

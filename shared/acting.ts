@@ -23,7 +23,7 @@ export const personalities = [
 export type Personality = (typeof personalities)[number]
 export const personas = {
   NORMAL_BIMO: [
-    "santai, sering menahan tawa, sedikit judes",
+    "Bimo sudah lelah menjaga poli, tapi tetap peduli. Jawab datar dan sedikit usil seperti dokter yang berusaha tetap serius. Kalau direktur menelepon, mendadak sopan dan sigap. Jangan menyebut kelelahan di setiap jawaban",
     1,
     1,
     "RAISE_EYEBROW",

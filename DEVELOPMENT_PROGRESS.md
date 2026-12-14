@@ -1,5 +1,16 @@
 # Catatan implementasi
 
+## Konsultasi · 14 Desember 2026
+
+[Perbandingan rekaman](docs/preview/phase4/konsultasi.jpg) · [Data pengujian](docs/benchmarks/consultation.json) · [Cara merekam](docs/DIRECTION.md)
+
+- Acuan dari pengguna adalah `hrdcontohlive.mp4`. Pada 00:10, 00:33 dan 01:13 lengan, kursi dan antrean masih terlihat. Pada 00:14–00:22 dan 01:19–01:23 pewawancara memegang berkas dan pena selama menjawab. Versi klinik memakai sudut yang lebih lebar. Bimo dapat memegang rekam pasien dan menggerakkan pena. Pada giliran pasien, meja keluar dari bingkai sehingga badan dan posisi duduk terlihat.
+- Antrean bergeser saat pergantian pasien. Saat percakapan, setiap orang menunggu di posisinya. Animasi mandiri di studio tetap bisa diuji. Suster yang berkeliling di latar sudah dihapus. Staf tetap hadir saat tindakan membutuhkannya.
+- Mata, alis, mulut dan tangan mengikuti ucapan. Bimo biasanya menanggapi keluhan dengan tenang dan sedikit lelah, lalu menjadi sigap saat direktur menelepon. Penggunaan suara dan penyedia TTS tetap sama. Waktu vokal merupakan perkiraan dari kata dan durasi audio.
+- Pemilih adegan mempertimbangkan isi keluhan di dalam kelompok yang sudah memenuhi aturan permainan. Contohnya pasien yang kalah terkenal dari kucingnya mendapat giliran tampil. Kejutan di balik tirai tetap disimpan sampai setelah hasil pemeriksaan.
+- Uji Godot grafis dengan ANGLE di Windows mencatat 15 giliran dan 1940 frame dialog. Lebar wajah tanpa rambut atau aksesori pada awal tiap giliran berkisar 40–51% dari layar. Uji setiap frame memeriksa posisi kamera, antrean, balon, properti obat dan pegangan telepon saat menjawab. 15 klip audio selesai. Tiga avatar siap tampil pada 91 dari 91 sampel selama tindakan.
+- Demo lokal menampilkan 6 konsultasi biasa dan satu panggilan VIP dengan MockAI dan MockTTS. FFmpeg menyalin video dan suara asli, lalu menambahkan tujuh bab. Rata-rata renderer 24.91 fps. Semua 30 tes Node dan build TypeScript/Vite lulus. Chrome memeriksa sembilan tampilan, simulasi hadiah, pengaturan yang tersimpan, dan ukuran layar kecil. Godot memeriksa 26 variasi adegan, 50 contoh akting dan 18 posisi duduk tanpa galat. FFmpeg tidak mendeteksi layar hitam atau gambar membeku selama 0,65 detik atau lebih.
+
 ## Phase 4 Hotfix · 14 Desember 2026
 
 [Pengaturan dan cara mengulang uji](docs/DIRECTION.md) · [Profil rekaman dan pemeriksaan tiap giliran](docs/benchmarks/phase4-hotfix.json)

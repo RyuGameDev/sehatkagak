@@ -124,8 +124,14 @@ func build():
 	mark("StandingAnchor",Vector3(1.231,0,-.69),-1.34)
 	mark("TreatmentAnchor",Vector3(0,1.315,.061))
 	for i in [-1,1]:chair(i)
+	# Keep the desk on its own render layer, separate from the room shell.
+	shell=P.group(self)
 	desk()
+	P.batch(shell)
+	P.layer(shell,16)
+	shell=wall
 	paperwork()
+	for item in [moving.pad,moving.pen,moving.bottle,moving.phone]:P.layer(item,16)
 	build_rails()
 	for j in 4:
 		var strip=P.group(self)
@@ -137,6 +143,7 @@ func build():
 		else:
 			var seat=moving.chairs[j-2]
 			mesh=P.box(seat,Vector3(0,.932,-.451),Vector3(1.067,.959,.217),info[0],.1)
+		if j==1:mesh.layers=16
 		if j>=2:mesh.layers=2 if j==2 else 4
 		finishes.append([mesh,info])
 
@@ -169,6 +176,7 @@ func build_rails():
 						P.rod(rail,last.lerp(top,a)-Vector3.UP*drop*sin(PI*a),last.lerp(top,b0)-Vector3.UP*drop*sin(PI*b0),.053,"bc3653" if style==0 else "267079")
 				last=top
 		P.batch(rail)
+		P.layer(rail,32)
 		rail.visible=style==0
 
 func finish(c):
@@ -192,14 +200,15 @@ func paperwork():
 	P.box(pad,Vector3.ZERO,Vector3(.441,.518,.052),"9b6e53",.023)
 	P.box(pad,Vector3(0,-.015,.034),Vector3(.384,.448,.032),W)
 	for j in 4:P.box(pad,Vector3(0,.097-.063*j,.057),Vector3(.248,.013,.012),BLUE)
+	P.box(pad,Vector3(0,.193,.063),Vector3(.17,.065,.016),BRASS,.008)
 	P.batch(pad)
-	pad.transform=Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3(-.493,1.24,.008))
+	pad.transform=Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3(-.367,1.226,-.122))
 	mark("FileGrip",Vector3(.181,.167,.051),0,pad)
 	var cover=P.group(pad,Vector3(.214,0,.085))
 	moving.cover=cover
 	P.box(cover,Vector3(-.206,0,0),Vector3(.412,.49,.018),"3c8f89",.008)
 	P.cross3(cover,Vector3(-.206,.017,.017),.124,W)
-	var pen=P.group(self,Vector3(-.481,1.215,.369))
+	var pen=P.group(self,Vector3(-.481,1.205,.234))
 	moving.pen=pen
 	pen.rotation=Vector3(PI/2,0,-.216)
 	P.cyl(pen,Vector3(0,.17,0),.036,.296,INK)
@@ -237,7 +246,7 @@ func desk():
 	b(0,.515,.047,.741,.971,1.898,"603d39",.082)
 	b(0,.523,.981,.61,.71,.085,NIGHT,.03)
 	b(0,1.007,.032,1.375,.148,2.154,"7c4c34",.061)
-	b(-.192,1.168,.042,.941,.017,1.098,"23545a",.008)
+	b(-.201,1.167,-.126,.894,.015,1.137,"23545a",.008)
 	b(0,.74,1.049,.571,.033,.033,BRASS)
 	var monitor=P.group(self,Vector3(.146,1.158,-.906))
 	monitor.rotation.y=-.852
@@ -251,19 +260,18 @@ func desk():
 	P.cross3(monitor,Vector3(.218,.498,.11),.203,"ff8586")
 	P.batch(monitor)
 	P.layer(monitor,8)
-	b(-.421,1.179,-.283,.328,.041,.544,"7bacc1",.017)
-	for j in 6:b(-.421,1.211,-.475+.078*j,.249,.023,.055,W)
-	var dock=mark("PhoneDock",Vector3(-.308,1.158,.712))
-	b(-.308,1.26,.712,.599,.205,.461,RED,.085)
-	P.cyl(shell,Vector3(-.308,1.377,.797),.127,.035,W)
-	P.cyl(shell,Vector3(-.308,1.398,.797),.071,.025,RED)
-	var receiver=P.group(self,dock.position+Vector3(0,.315,-.046))
+	var dock=mark("PhoneDock",Vector3(.1,1.158,.806))
+	b(.1,1.249,.806,.569,.183,.446,RED,.08)
+	P.cyl(shell,Vector3(.1,1.356,.874),.127,.035,W)
+	P.cyl(shell,Vector3(.1,1.377,.874),.071,.025,RED)
+	var receiver=P.group(self,dock.position+Vector3(0,.295,-.046))
 	moving.phone=receiver
 	P.box(receiver,Vector3.ZERO,Vector3(.623,.108,.136),RED,.052)
 	for i in [-1,1]:
 		P.ball(receiver,Vector3(i*.271,-.052,0),Vector3(.186,.193,.209),RED)
 	mark("PhoneGripAnchor",Vector3(-.063,.043,0),0,receiver)
 	var medicine=P.bottle(self,Vector3(.219,1.158,.567),"f29524")
+	medicine.visible=false
 	medicine.scale=Vector3.ONE*1.159
 	moving.bottle=medicine
 	mark("MedicineGripAnchor",Vector3(-.1,.123,0),0,medicine)

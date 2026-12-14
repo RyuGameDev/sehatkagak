@@ -1,3 +1,4 @@
+import { matchesComplaint } from "../ai/lines.ts"
 import { beatDuration } from "../../../shared/pacing.ts"
 import { variants, catalogById, type Tag, type Variant } from "../../../shared/stories.ts"
 import type { Outcome, Action } from "../../../shared/catalog.ts"
@@ -59,7 +60,11 @@ export function plan(c: Config, p: Match, h: History, random = Math.random) {
     allowed = eligible(c, p, h)
   const rare = random() * 100 < f.rare
   const tier = allowed.filter((id) => (f.variants[id].rarity === "RARE") === rare)
-  const pool = tier.length ? tier : allowed
+  const candidates = tier.length ? tier : allowed
+  // Relevance only breaks ties within the already eligible rarity tier. A
+  // gift, manual selection, outcome, cooldown or disabled scene still wins.
+  const related = candidates.filter((id) => matchesComplaint(id, p.text))
+  const pool = related.length ? related : candidates
   const weight = (id: Variant) => f.variants[id].weight * (f.variants[id].tags.length ? 2 : 1)
   let roll = random() * pool.reduce((sum, id) => sum + weight(id), 0)
   const selected = pool.find((id) => (roll -= weight(id)) < 0) ?? pool.at(-1)

@@ -66,7 +66,8 @@ const cinematic = z.strictObject({
   track: z.enum(["POLI", "SORE", "IMPORT"]).default("POLI"),
   seamless: bool.default(true),
   waiting: bool.default(true),
-  nurse: bool.default(true),
+  // Older saves contain the retired background nurse toggle.
+  nurse: bool.optional(),
   npcRate: num(2, 15).default(7),
   activity: dec(0, 2).default(1),
   dynamic: bool.default(true),

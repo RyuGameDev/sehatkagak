@@ -29,7 +29,9 @@ func reset():
 	desk.pen.transform=pen_home
 	desk.phone.transform=phone_home
 	desk.bottle.transform=bottle_home
+	desk.bottle.visible=false
 	desk.cover.rotation.y=0
+	desk.cover.visible=true
 	desk.pad.visible=true
 	desk.pen.visible=true
 	index=-1
@@ -102,9 +104,11 @@ func apply(key,u,amount):
 	k.target=null
 	desk.pad.transform=pad_home
 	desk.pen.transform=pen_home
+	desk.cover.visible=true
 	desk.cover.rotation.y=0
 	desk.phone.transform=phone_home
 	desk.bottle.transform=bottle_home
+	desk.bottle.visible=key in ["HOLD_MEDICINE","HANDOVER_MEDICINE"]
 	k.cue(key,u,amount)
 	if key=="" or k.weight<=0:return
 	props(key,u,clampf(k.weight,0,1))
@@ -124,6 +128,35 @@ func handset(lift,ring,grip=1.0):
 	d.reach(0,anchor.global_position+Vector3(.154,-.015,.078),grip)
 	room.patient.mood="curious"
 
+func answer_call(t,dt):
+	var line=stage.ep.call
+	var duration=line.audio.duration if line.audio else maxf(1.7,line.dialogue.length()/14.0)
+	var pct=clampf(t/duration,0,1)
+	var d=room.doctor
+	stage.hud.speech.articulate(d,pct,dt)
+	# Bimo straightens when he recognises his boss, then nods in agreement.
+	d.mood="suspicious" if pct<.21 else ("shocked" if pct<.55 else "friendly")
+	d.lean=-.11*smoothstep(.17,.29,pct)+.165*smoothstep(.48,.68,pct)
+	d.tilt=.037+.113*sin(PI*4*smoothstep(.58,.99,pct))
+
+func consult_pose(d,keys,pct):
+	# Leave the appropriate hand free throughout the shot for scripted gestures.
+	var pen=true
+	for key in keys:
+		if key.id in ["CALL_NURSE","POINT_AT_MONITOR","CHECK_WATCH","SHRUG","DROP_PEN","WRITE_PRESCRIPTION","OPEN_PATIENT_FILE","CLOSE_PATIENT_FILE","READ_PATIENT_FILE"]:return
+		if key.id in ["ADJUST_GLASSES","TAP_DESK","COVER_MOUTH_LAUGH","RUB_CHIN","FACEPALM","POINT_AT_PATIENT"]:pen=false
+	var emphasis=d.acting.inflection
+	var rest=sin(PI*pct)
+	var lift=sin(PI*smoothstep(.0,.67,pct))
+	desk.cover.visible=false
+	desk.pad.position=d.to_global(Vector3(.289,1.462+.041*rest,.693))
+	desk.pad.rotation=Vector3(-.15-.14*lift,d.rotation.y-.195,.118)
+	d.reach(1,desk.pad.to_global(Vector3(.19,-.062,.0)))
+	if pen:
+		desk.pen.position=d.to_global(Vector3(-.408-.161*emphasis,1.24+.182*lift+.157*emphasis,.74))
+		desk.pen.rotation=Vector3(.167,d.rotation.y,.365+.35*emphasis)
+		d.reach(0,room.sets.ConsultationRoom.anchors.PenGrip.global_position)
+
 func play(dt,t,who):
 	var d=room.doctor
 	var p=room.patient
@@ -134,6 +167,7 @@ func play(dt,t,who):
 	var enabled=f.get("gestures",true) and f.get("intensity",1.0)>0
 	var span=plan.get("first" if who else "second",3.0)
 	var pct=clampf(t/span,0,1)
+	stage.hud.speech.articulate(p if who else d,pct,dt)
 	var keys=plan.get("listen" if who else "speak",[])
 	var active=""
 	var u=0.0
@@ -156,6 +190,15 @@ func play(dt,t,who):
 	elif active=="EXHAUSTED_SIGH":d.mood="exhausted"
 	elif active=="RAISE_EYEBROW":d.mood="confused"
 	elif active=="LOOK_AT_CAMERA":d.mood="suspicious"
+	if !who and !safe and enabled:
+		var vip=ep.get("variant","")=="VIP_CALL"
+		if vip:
+			d.mood="embarrassed" if pct<.39 else "friendly"
+			d.lean=.096*sin(PI*pct)
+		elif pct<.18:d.mood=plan.get("opening","suspicious")
+		elif pct>.78:d.mood=plan.get("closing",d.mood)
+		d.look=-.047+.071*smoothstep(.27,.56,pct)
+		consult_pose(d,keys,pct)
 	var reaction=plan.get("reaction","confused")
 	var strength=f.get("reaction",1.0)
 	var v=smoothstep(.27,.64,pct)*strength
@@ -163,19 +206,13 @@ func play(dt,t,who):
 		p.mood="friendly" if safe else ("sad" if reaction=="sad" else ("confused" if pct<.55 else "neutral"))
 		p.acting.cue("LEAN_FORWARD",pct,.58*strength)
 		p.tilt=.041*sin(pct*TAU*1.7)
-		p.look=.16+.07*sin(pct*TAU*1.36)
+		p.look=.007+.074*sin(pct*TAU*1.21)
 	else:
 		p.mood=reaction if v>.22 else "curious"
 		var shy=reaction in ["embarrassed","sad"]
 		p.acting.cue("LEAN_BACK" if reaction in ["panic","shocked"] else ("SHRUG" if shy else "NOD_HEAD"),smoothstep(.24,.997,pct),strength*.85)
 		p.tilt=.289*v if shy else -.063*v
-		p.look=.167+(.561*v if reaction=="panic" else 0.0)
-		if ep.get("variant")=="SPRINT" and pct>.83:
-			var entry=room.active.anchors.StaffAnchor.position
-			room.nurse.visible=true
-			room.nurse.position=entry+Vector3(.367,0,-.42)*(1-smoothstep(.83,1,pct))
-			room.nurse.look=-.51
-			room.nurse.walk=.49
+		p.look=-.064+(.373*v if reaction=="panic" else 0.0)
 	if f.get("actingDebug",false):
 		stage.hud.debug_text=active+"   "+d.mood+"  /  "+p.mood+"   "+room.camera.shot
 		stage.hud.queue_redraw()

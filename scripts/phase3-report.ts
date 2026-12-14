@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite"
 import { cast, count } from "./phase4-cast.ts"
 const mode = process.argv[4]
 const phase4 = mode === "proto" || mode === "art" || mode === "hotfix"
+const clinic = mode === "hotfix" && process.argv.includes("--consultation")
 const fixtures = cast(mode).slice(0, count(mode))
 import { catalogById } from "../shared/stories.ts"
 const dir = resolve(process.argv[2]),
@@ -155,6 +156,10 @@ const stats = {
   ready3: preview.filter((r: any) => r.prepared === 3).length,
   readySamples: preview.length,
   speakerLocks: lockChecks.length,
+  framing: Array.from(logs.matchAll(/RS_FRAMING (\w+) ([\d.]+)/g), ([, shot, width]) => ({
+    shot,
+    faceWidth: Number(width),
+  })),
   lockedFrames: lockChecks.reduce((sum, check) => sum + check.frames, 0),
   lockChecks,
   audioCompleted: summary.voices.filter((v: any) => v.completed).length,
@@ -174,7 +179,18 @@ const filename = join(out, mode === "proto" ? "profil-prototipe.json" : "profil.
 writeFileSync(filename, JSON.stringify(stats, null, 2) + "\n")
 console.log(filename, stats.fps, stats.frames, stats.seconds)
 for (const [name, part] of phase4
-  ? ([[mode === "hotfix" ? "Hotfix" : mode === "proto" ? "Prototipe" : "Demo", rows]] as const)
+  ? ([
+      [
+        clinic
+          ? "Consultation"
+          : mode === "hotfix"
+            ? "Hotfix"
+            : mode === "proto"
+              ? "Prototipe"
+              : "Demo",
+        rows,
+      ],
+    ] as const)
   : ([
       ["Demo", rows.slice(0, 17)],
       ["Lengkap", rows],

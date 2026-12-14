@@ -47,10 +47,12 @@ func _ready():
 	testing="--showcase" in OS.get_cmdline_user_args()
 	if testing:
 		hud.stats={"queue":18,"ready":3,"total":32,"SEMBUH":16,"RAWAT_INAP":11,"DIRUJUK":5}
-		ep={"id":27,"username":"nananina","avatarSeed":7,"originalComment":"Dok, saya alergi sama hari Senin. Baru lihat kalender saja sudah lemas.","dialogue":"Waduh, alergi hari kerja! Suster, siapkan kamar rebahan!","outcome":"RAWAT_INAP","diagnosisLabel":"Sindrom Senin","action":"HOSPITAL_BED","variant":"BED_RUNAWAY","entry":.94}
+		ep={"id":27,"username":"nananina","avatarSeed":7,"originalComment":"Dok, saya alergi sama hari Senin. Baru lihat kalender saja sudah lemas.","dialogue":"Saya juga. Suster, tolong antar yang ini. Pelan-pelan, ya.","outcome":"RAWAT_INAP","diagnosisLabel":"Sindrom Senin","action":"HOSPITAL_BED","variant":"BED_RUNAWAY","entry":.94}
+		ep.patientLines=["Dok, saya alergi sama hari Senin.","Baru lihat kalender saja sudah lemas."]
+		ep.doctorLines=["Saya juga. Suster, tolong antar","yang ini. Pelan-pelan, ya."]
 		room.patient.customize(ep.avatarSeed)
 		DirAccess.make_dir_recursive_absolute(folder.path_join("shots"))
-		room.configure({"crowd":5,"nurse":false,"npcRate":10})
+		room.configure({"crowd":5,"npcRate":10})
 		shows_cast()
 		shots=room.camera.SHOTS.keys().slice(0,14)
 		switch("PATIENT_ENTER")
@@ -63,6 +65,10 @@ func switch(next):
 	if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","RESULT","TREATMENT","PHONE_RING","PHONE_DOWN","IDLE","WAITING_FOR_READY_EPISODE"]:acting.reset()
 	room.patient.acting.cue("",0)
 	room.patient.tilt=0
+	room.patient.acting.inflection=0
+	room.doctor.acting.inflection=0
+	room.patient.acting.rounding=0
+	room.doctor.acting.rounding=0
 	room.patient.strengths=[0.0,0.0] if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","TREATMENT"] else room.patient.strengths
 	audio_time=0
 	hud.debug_text=""
@@ -90,6 +96,7 @@ func switch(next):
 			var focus="PATIENT" if who else "DOCTOR"
 			if who:
 				room.entry(1.0)
+				room.crowd.settle()
 			else:
 				room.doctor.tilt=0.0
 				room.doctor.look=-.16
@@ -125,6 +132,7 @@ func pose(delta):
 		acting.handset(1.0-smoothstep(.015,.46,timer),0,1.0-smoothstep(.46,.68,timer))
 	elif state=="DOCTOR_TALKING" and ep.get("onPhone",false):
 		acting.handset(1.0,0.0)
+		acting.answer_call(audio_time if audio_time>0 else timer,delta)
 	elif state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
 		acting.play(delta,audio_time if audio_time>0 else timer,state=="PATIENT_TALKING")
 	elif state=="IDLE":acting.idle(elapsed)
@@ -152,6 +160,7 @@ func _process(delta):
 				snap("shots/ESTABLISHING_WIDE")
 				switch("PATIENT_TALKING")
 				shot_index=1
+				switch("DOCTOR_TALKING")
 				room.camera.go(shots[shot_index],true)
 		elif timer>.613:
 			snap("shots/"+shots[shot_index])
@@ -160,8 +169,8 @@ func _process(delta):
 			if shot_index>=shots.size():
 				get_tree().quit()
 				return
-			if shot_index==2:switch("DOCTOR_TALKING")
 			if shot_index==6:switch("PATIENT_TALKING")
 			if shot_index==10:switch("TREATMENT")
 			room.camera.go(shots[shot_index],true)
+	if state=="DOCTOR_TALKING":hud.reveal(1.0)
 	pose(delta)

@@ -19,6 +19,8 @@ var twist=0.0
 var torso=Vector3.ZERO
 var skull=Vector3.ZERO
 var gaze=0.0
+var inflection=0.0
+var rounding=0.0
 var blink_in=2.3
 var foot_phase=0.0
 var previous=Vector3.ZERO
@@ -33,6 +35,8 @@ func reset(t):
 	gesture=""
 	weight=0.0
 	phase=0.0
+	inflection=0.0
+	rounding=0.0
 	blink_in=1.4+fposmod(t*2.1,3.0)
 	moving=false
 	foot_phase=t
@@ -142,7 +146,7 @@ func animate(a,dt):
 	var breath=.013*wave
 	var laugh=face=="laughing"
 	var panic=face=="panic"
-	var accent=.044*a.amplitude if a.speaking else 0.0
+	var accent=.029*a.amplitude+.064*inflection if a.speaking else 0.0
 	torso=torso.lerp(Vector3(g.x+a.lean+accent,g.y,g.z+breath+accent),gain)
 	lift=lerpf(lift,torso.z+(.05*abs(sin(16*t)) if laugh else 0.0),gain)
 	a.hip.position.y=lerpf(.918,.632,a.sit)+abs(cos(foot_phase))*.046*a.walk+a.bob
@@ -151,13 +155,13 @@ func animate(a,dt):
 	a.head.position.y=1.972+lift*.705
 	a.head.position.z=torso.x*.223
 	var yaw=a.look+turn*weight
-	var tilt=a.tilt+pitch*weight+.027*wave
+	var tilt=a.tilt+pitch*weight+.021*wave-.099*inflection
 	if target!=null:
 		var aim=a.to_local(target)-Vector3(0,2,0)
 		yaw=lerp_angle(yaw,clampf(atan2(aim.x,aim.z),-1.13,1.13),clampf(weight,0,1))
 		tilt=lerpf(tilt,clampf(-atan2(aim.y,Vector2(aim.x,aim.z).length()),-.45,.58),clampf(weight,0,1))
 	var move=config.get("head",1.0)
-	var angle=roll*weight+.033*sin(t*1.94)+(.131 if laugh else 0.0)
+	var angle=roll*weight+.028*sin(t*1.94)+(.131 if laugh else -.079*inflection)
 	skull=skull.lerp(Vector3(tilt*move,lerpf(a.look,yaw,move),angle*move),gain)
 	a.head.rotation=skull
 	var squash=clampf(lift*.24,-.032,.037)
@@ -177,15 +181,23 @@ func animate(a,dt):
 	a.lips.visible=!a.mouth.visible
 	a.lips.rotation.z=PI if expression_values[3]<-.08 else (.39 if face=="smug" else -.08)
 	a.lips.scale.y=maxf(.18,abs(expression_values[3])*3)
-	a.mouth.scale=Vector3(.93+expression_values[3]*.71,clampf(gap*1.21,.134,1.34),1)
+	# Vowel shape follows the syllable within the current word. The amplitude
+	# of the real voice still controls opening and closing, including silence.
+	var smile=expression_values[3]
+	var roundness=rounding if a.speaking else 0.0
+	var spread=clampf(1.06+.85*smile-.365*roundness,.633,1.65)
+	a.teeth.visible=roundness<.4 and gap>.125 and (smile>.037 or roundness<-.25)
+	a.mouth.scale=Vector3(spread,clampf(gap*(1.17+.24*roundness),.165,1.31),1)
+	a.mouth.rotation.z=.099 if face=="smug" else 0
+	a.lips.scale.x=clampf(1.0+smile,.83,1.4)
 	for j in 2:
 		var d=2*j-1
 		a.eyes[j].position.x=d*.232+gaze
 		a.eyes[j].position.y=-.034-.026*clampf(tilt,-1,1)
 		a.eyes[j].scale.y=maxf(.075,blink*expression_values[0]*a.eye_size)
-		var eyebrow=expression_values[1]+j*(expression_values[4]+(.094*weight if gesture=="RAISE_EYEBROW" else 0.0))
+		var eyebrow=expression_values[1]+.041*inflection+j*(expression_values[4]+(.076*weight if gesture=="RAISE_EYEBROW" else 0.0))
 		a.brows[j].position.z=.615 if a.glasses.visible else .548
-		a.brows[j].position.y=(.103 if a.glasses.visible else .161)+eyebrow
+		a.brows[j].position.y=(.196 if a.glasses.visible else .155)+clampf(eyebrow,-.027,.095)
 		a.blush[j].scale.y=lerpf(a.blush[j].scale.y,.144 if face in ["embarrassed","laughing","smug"] else .067,gain)
 		a.brows[j].rotation.z=d*expression_values[2]
 		a.tears[j].visible=face=="sad" and face_gain>.2

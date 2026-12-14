@@ -415,7 +415,6 @@ export function Cinema({ s, cfg, call }: Props) {
               {tab === 5 && (
                 <>
                   {toggle(f, "waiting", "Tampilkan pasien berikutnya")}
-                  {toggle(f, "nurse", "Suster pembawa berkas")}
                   {num(f, "crowd", "Kapasitas antrean", 0, 5)}
                   {menu("arrangement", "Susunan antrean", {
                     DIAGONAL: "Diagonal",
@@ -425,9 +424,9 @@ export function Cinema({ s, cfg, call }: Props) {
                     VELVET: "Merah & emas",
                     TEAL: "Toska & kuningan",
                   })}
-                  {toggle(f, "idleNPC", "Aktivitas latar")}
+                  {toggle(f, "idleNPC", "Napas dan kedipan antrean")}
                   {num(f, "npcRate", "Pembaruan per detik", 2, 15)}
-                  {num(f, "activity", "Frekuensi gerak", 0, 2, 0.1)}
+                  {num(f, "activity", "Tempo gerak halus", 0, 2, 0.1)}
                   <p className="full">Pergantian avatar mengikuti transisi pasien berikutnya.</p>
                 </>
               )}

@@ -2,29 +2,29 @@ extends Camera3D
 # The shared eyeline runs along X. Singles use a clean reverse angle without an occluding foreground actor.
 const SHOTS={
 	"QUEUE_ESTABLISHING":[Vector3(8.06,5.094,3.52),Vector3(1.862,1.559,-.423),59.0],
-	"DOCTOR_FRONT_MEDIUM":[Vector3(3.24,2.71,.812),Vector3(-1.184,1.676,-.12),48.0],
-	"DOCTOR_FRONT_CLOSE":[Vector3(2.578,2.361,0.695),Vector3(-1.25,1.904,-.15),40.0],
-	"DOCTOR_LEFT_3Q":[Vector3(2.558,2.598,2.558),Vector3(-1.135,1.653,-0.114),46.0],
-	"DOCTOR_RIGHT_3Q":[Vector3(3.587,2.717,-.844),Vector3(-1.118,1.611,-0.15),46.0],
-	"DOCTOR_SIDE_MEDIUM":[Vector3(1.726,2.856,4.186),Vector3(-0.577,1.413,-0.073),49.0],
-	"PATIENT_FRONT_MEDIUM":[Vector3(-3.53,2.954,.333),Vector3(1.207,1.745,0.138),47.0],
-	"PATIENT_LEFT_3Q":[Vector3(-2.86,2.633,2.309),Vector3(1.217,1.759,0.112),47.0],
-	"PATIENT_RIGHT_3Q":[Vector3(-3.43,2.72,-.813),Vector3(1.235,1.767,0.21),47.0],
-	"PATIENT_REACTION_CLOSE":[Vector3(-2.981,2.523,1.053),Vector3(1.279,1.917,0.155),42.0],
+	"DOCTOR_FRONT_MEDIUM":[Vector3(4.47,2.88,1.55),Vector3(-1.25,1.464,-0.115),50],
+	"DOCTOR_FRONT_CLOSE":[Vector3(3.94,2.635,1.22),Vector3(-1.26,1.585,-0.138),48.7],
+	"DOCTOR_LEFT_3Q":[Vector3(2.28,2.706,4.65),Vector3(-1.122,1.403,-0.1),48.5],
+	"DOCTOR_RIGHT_3Q":[Vector3(4.375,2.769,-1.544),Vector3(-1.174,1.414,-0.138),50.2],
+	"DOCTOR_SIDE_MEDIUM":[Vector3(1.737,2.822,5.12),Vector3(-0.878,1.421,-0.128),50.5],
+	"PATIENT_FRONT_MEDIUM":[Vector3(-3.94,2.683,1.558),Vector3(1.29,1.377,0.165),54.5],
+	"PATIENT_LEFT_3Q":[Vector3(-2.37,2.749,4.308),Vector3(1.208,1.341,0.144),54.1],
+	"PATIENT_RIGHT_3Q":[Vector3(-3.9,2.757,-1.54),Vector3(1.24,1.38,0.163),54.7],
+	"PATIENT_REACTION_CLOSE":[Vector3(-3.53,2.57,1.23),Vector3(1.31,1.452,0.135),52],
 	"TWO_SHOT":[Vector3(0.13,3.152,7.705),Vector3(0,1.522,-0.07),55.0],
 	"PROP_INSERT":[Vector3(1.744,3.265,1.959),Vector3(-0.304,1.367,0.58),37.0],
 	"TREATMENT_SHOT":[Vector3(0.326,3.37,7.526),Vector3(0.083,1.521,-0.263),59.0],
 	"QUEUE_DETAIL":[Vector3(0.113,2.854,2.816),Vector3(4.446,1.311,-0.538),69.0],
 	"ESTABLISHING_WIDE":[Vector3(7.68,4.6,4.16),Vector3(1.526,1.51,-0.31),57.0],
 	"ROOM_WIDE":[Vector3(.48,3.384,7.462),Vector3(0,1.41,-.19),61.0],
-	"PATIENT_MEDIUM":[Vector3(-3.43,2.715,0.331),Vector3(1.207,1.745,0.138),47.0],
-	"PATIENT_CLOSEUP":[Vector3(-2.771,2.479,1.053),Vector3(1.279,1.917,0.155),42.0],
-	"DOCTOR_MEDIUM":[Vector3(2.558,2.598,2.558),Vector3(-1.135,1.791,-0.114),45.0],
-	"DOCTOR_CLOSEUP":[Vector3(2.578,2.361,0.695),Vector3(-1.25,1.977,-0.15),40.0],
-	"OVER_SHOULDER_PATIENT":[Vector3(2.558,2.598,2.558),Vector3(-1.135,1.791,-0.114),45.0],
-	"OVER_SHOULDER_DOCTOR":[Vector3(-2.86,2.633,2.309),Vector3(1.217,1.759,0.112),47.0],
+	"PATIENT_MEDIUM":[Vector3(-3.94,2.683,1.558),Vector3(1.29,1.377,0.165),54.5],
+	"PATIENT_CLOSEUP":[Vector3(-3.53,2.57,1.23),Vector3(1.31,1.452,0.135),52],
+	"DOCTOR_MEDIUM":[Vector3(4.47,2.88,1.55),Vector3(-1.25,1.464,-0.115),50],
+	"DOCTOR_CLOSEUP":[Vector3(3.94,2.635,1.22),Vector3(-1.26,1.585,-0.138),48.7],
+	"OVER_SHOULDER_PATIENT":[Vector3(2.28,2.706,4.65),Vector3(-1.122,1.403,-0.1),48.5],
+	"OVER_SHOULDER_DOCTOR":[Vector3(-2.37,2.749,4.308),Vector3(1.208,1.341,0.144),54.1],
 	"SIDE_TWO_SHOT":[Vector3(0.13,3.152,7.705),Vector3(0,1.522,-0.07),55.0],
-	"PHONE_INSERT":[Vector3(1.744,3.265,1.959),Vector3(-0.304,1.367,0.58),37.0],
+	"PHONE_INSERT":[Vector3(1.872,3.379,2.304),Vector3(-.02,1.293,.645),38.0],
 	"DOOR_TRACKING":[Vector3(-.97,4.017,8.076),Vector3(.64,1.412,-.738),64.0],
 	"TREATMENT_WIDE":[Vector3(.322,3.363,7.627),Vector3(0,1.561,-.311),60.0],
 	"TREATMENT_CLOSEUP":[Vector3(-.973,2.748,5.354),Vector3(.091,1.764,-.109),57.0],
@@ -94,9 +94,19 @@ func go(id,cut=false):
 	if locked_shot!="" or !SHOTS.has(id):return
 	var choice=SHOTS[id]
 	var axis=setup_axis(id)
-	# Bits 1 and 2 belong to the foreground chair and its actor. Bit 3 is the desk monitor.
-	cull_mask=1 if id in ["PROP_INSERT","PHONE_INSERT","DESK_INSERT","QUEUE_DETAIL","WAITING_AREA"] else (3 if axis==1 else (5 if axis==2 else 15))
-	if id=="DOCTOR_SIDE_MEDIUM":cull_mask|=8
+	# Keep desk props out of the reverse angle and the line behind Bimo's camera.
+	const SET=1
+	const DOCTOR=2
+	const PATIENT=4
+	const MONITOR=8
+	const DESK=16
+	const QUEUE=32
+	cull_mask=SET|DOCTOR|PATIENT|DESK|QUEUE
+	if axis==1:cull_mask=SET|DOCTOR|DESK
+	if axis==2:cull_mask=SET|PATIENT|QUEUE
+	if id in ["PHONE_INSERT","PROP_INSERT","DESK_INSERT"]:cull_mask=SET|DESK
+	if id in ["QUEUE_DETAIL","WAITING_AREA"]:cull_mask=SET|QUEUE
+	if id=="DOCTOR_SIDE_MEDIUM":cull_mask|=MONITOR
 	if axis!=setup_axis(shot) or id in ["PHONE_INSERT","PROP_INSERT","DESK_INSERT","QUEUE_ESTABLISHING"] or shot in ["PROP_INSERT","PHONE_INSERT","DESK_INSERT","QUEUE_ESTABLISHING"]:cut=true
 	if transform.origin.distance_to(choice[0])>2.65:cut=true
 	if blend:blend.kill()

@@ -38,6 +38,7 @@ var mood = "idle"
 var rig
 var head
 var mouth
+var teeth
 var lips
 var eyes=[]
 var brows=[]
@@ -85,7 +86,7 @@ func build(job,id):
 		cheek.rotation.y=0.47*i
 		blush.append(cheek)
 		tears.append(P.ball(head,Vector3(0.253*i,-0.16,0.533),Vector3(0.085,0.175,0.049),"6dddff"))
-		P.ring(glasses,Vector3(0.236*i,0,-0.01),0.19,0.023,INK)
+		P.ring(glasses,Vector3(0.236*i,0,-0.01),0.18,0.021,INK)
 		P.rod(glasses,Vector3(0.42*i,0,-0.01),Vector3(0.658*i,0.058,-0.55),0.021,INK)
 		P.rod(glasses,Vector3(0.318*i,0.112,0.005),Vector3(0.35*i,0.063,0.005),0.012,WHITE)
 	sweat=P.group(head,Vector3(.512,.065,.431))
@@ -94,11 +95,12 @@ func build(job,id):
 	P.ball(sweat,Vector3(-.014,.026,.05),Vector3.ONE*.032,WHITE)
 	sweat.visible=false
 	mouth=P.group(head,Vector3(0,-0.233,0.554))
-	P.ball(mouth,Vector3.ZERO,Vector3(0.175,0.14,0.037),"5e2540")
-	P.ball(mouth,Vector3(0,-0.029,0.014),Vector3(0.11,0.063,0.02),"fa6c7d")
+	P.ball(mouth,Vector3.ZERO,Vector3(0.201,0.145,0.043),"5e2540")
+	P.ball(mouth,Vector3(0,-.032,.029),Vector3(.123,.054,.027),"fa6c7d")
+	teeth=P.ball(mouth,Vector3(0,.033,.036),Vector3(.149,.036,.017),"fffcf2")
 	lips=P.group(head,Vector3(0,-0.212,0.562))
 	for i in [-1,1]:
-		P.rod(lips,Vector3.ZERO,Vector3(i*0.065,0.027,-0.003),0.016,"70333a")
+		P.rod(lips,Vector3.ZERO,Vector3(i*.089,.032,-.003),.019,"70333a")
 	P.ball(head,Vector3(0,-0.125,0.58),Vector3(0.076,0.058,0.041),"e98b6e")
 	hair_shell=hair.duplicate()
 	for style in 6:
@@ -127,6 +129,9 @@ func build(job,id):
 			hair.append(P.ball(h,Vector3(0.13,0.678,0.014),Vector3(0.245,0.48,0.235),HAIR[0]))
 			hair.back().rotation.z=-0.82
 	hat=P.group(head)
+	if job=="doctor":
+		hat.position.y=.093
+		for cut in cuts:cut.position.y=.064
 	if job=="nurse":
 		P.box(hat,Vector3(0,0.625,0.205),Vector3(0.81,0.425,0.6),WHITE,0.12)
 		P.cross3(hat,Vector3(0,0.664,0.514),0.224,"fa405d")
@@ -362,7 +367,14 @@ func solve(j,stride,wave):
 	var arm=arms[j]
 	var palm=Vector3(.485*d,.118+.222*sit+wave*.024,.139+.292*sit-stride.x*d)
 	if gestures and speaking:
-		palm+=Vector3(.065*d,amplitude*.139,.112)*(.6+d*.37)
+		var beat=acting.inflection
+		var lead=.5+d*.32
+		palm+=Vector3(.087*d,amplitude*.069,.092)*lead
+		if role=="patient" and sit>.9:
+			var raised=clampf(.25+lead*beat+amplitude*.11,0,1)
+			palm=palm.lerp(Vector3(d*(.488+.148*beat),.982,.698),raised)
+		elif role=="doctor" and sit>.9:
+			palm+=Vector3(d*.05,.167*beat,.089*beat)
 	if mood in ["panic","give_up"] or (mood=="waving" and j==1):
 		palm=Vector3((.822+.08*wave)*d,1.07+.112*sin(13*clock),.253)
 	if mood=="pointing" and j==1:palm=Vector3(.339,.605,.737)

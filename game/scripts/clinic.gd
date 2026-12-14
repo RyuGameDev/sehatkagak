@@ -187,16 +187,26 @@ func talk(audio,actor,text):
 func check_speaker():
 	var cam=room.camera
 	var prefix="PATIENT_" if state=="PATIENT_TALKING" else "DOCTOR_"
+	var centre=speaker.head.global_position
+	var radius=cam.global_basis.x*speaker.shape*.68
+	var face_width=cam.unproject_position(centre-radius).distance_to(cam.unproject_position(centre+radius))/world.size.x
+	if face_width>.65:push_error("Dialogue framing hides upper body")
+	if lock_frame.frames==3:print("RS_FRAMING ",cam.shot," ",snappedf(face_width,.001))
+	if room.sets.ConsultationRoom.moving.bottle.visible:push_error("Medicine visible during dialogue")
 	if cam.changes!=lock_frame.changes or cam.shot!=lock_frame.shot or cam.locked_shot!=cam.shot or !cam.shot.begins_with(prefix) or cam.transform!=lock_frame.pose or cam.fov!=lock_frame.fov:
 		push_error("Speaker camera changed during speech")
 	if !hud.visible or hud.state!=state or hud.rows.is_empty() or hud.rows!=lock_frame.rows or hud.words_visible<lock_frame.words:
 		push_error("Speaker bubble changed during speech")
-	if state=="DOCTOR_TALKING" and (hud.words_visible<1 or (holding and hud.words_visible!=hud.word_starts.size())):
+	if state=="DOCTOR_TALKING" and (hud.words_visible<1 or (holding and hud.words_visible!=hud.speech.starts.size())):
 		push_error("Incomplete word reveal")
 	if ep.get("onPhone",false):
 		var grip=room.sets.ConsultationRoom.anchors.PhoneGripAnchor.global_position+Vector3(.154,-.015,.078)
 		if room.doctor.hands[0].global_position.distance_to(grip)>.021:
 			push_error("Hand detached from receiver")
+	for i in room.crowd.current.size():
+		var extra=room.crowd.extras[i]
+		if extra.position.distance_to(room.crowd.main.spot(i))>.002 or extra.walk!=0:
+			push_error("Queue moved during speech")
 	lock_frame.words=hud.words_visible
 	lock_frame.frames+=1
 

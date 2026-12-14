@@ -1,5 +1,5 @@
 import { doctorBubble } from "../episodes/dialogue.ts"
-import { lines, shortLines } from "./lines.ts"
+import { intent, lines, matchesComplaint, shortLines } from "./lines.ts"
 import { faces, personas, cameraHints } from "../../../shared/acting.ts"
 import { metadata, shortlist, type ActingHints } from "../episodes/acting.ts"
 import { catalogById, variants, type Variant } from "../../../shared/stories.ts"
@@ -51,8 +51,9 @@ export function fallback(p: Prompt): Reply {
     }
   const story = catalogById[variant],
     style = p.cfg.game.personality
-  const [pattern, context] = lines[variant]
-  let answer = new RegExp(pattern, "i").test(p.text) ? context : shortLines[variant]
+  let answer = matchesComplaint(variant, p.text) ? lines[variant][1] : shortLines[variant]
+  if (variant === "WALLET" && !/balik/i.test(p.text) && /saldo|dompet/i.test(p.text))
+    answer = "Coba sini dompetnya. Saya cek, siapa tahu ada yang nyelip."
   if (variant === "WALLET" && !/balik/i.test(p.text) && /ribu|5000/i.test(p.text))
     answer = "Waduh, parkirnya udah bayar belum? Coba sini dompetnya."
   if (variant === "VACATION" && /senin/i.test(p.text))
@@ -65,8 +66,8 @@ export function fallback(p: Prompt): Reply {
       ? "Lho, habis “" + tail + "” kok kosong? Saya lagi serius nyimak."
       : "Lho, udah habis? Padahal saya baru mau nyatet."
     if (permitted(cut)) answer = cut
-    if (/pinjam tangga/i.test(p.text))
-      answer = "Sebentar, tangganya udah dibalikin belum? Saya jadi penasaran."
+    if (variant === "PAPER_TRAIL" && /jilid/i.test(p.text))
+      answer = "Tunggu, itu baru jilid pertama? Suster, kertas kita masih cukup, kan?"
   }
   return {
     dialogue: doctorBubble(answer, p.cfg) ? answer : shortLines[variant],
@@ -89,7 +90,7 @@ export function fallback(p: Prompt): Reply {
 // A phone call is a separate conversation. The generated reply is addressed
 // to the patient and is never split to populate this beat.
 export function directorLine(id?: Variant) {
-  if (id === "VIP_CALL") return "Halo, Pak? Oh, ini keponakan Bapak? Iya, siap, Pak."
+  if (id === "VIP_CALL") return "Halo? Oh, Pak Direktur! Ini keponakan Bapak? Siap, Pak."
   if (id === "HOTLINE") return "Iya, Pak Direktur. Orangnya di sini. Ada pesan, Pak?"
 }
 
@@ -179,6 +180,10 @@ export class OllamaCloudProvider implements AIProvider {
           " kata dan " +
           p.cfg.cinematic.doctorLines +
           " baris, tanpa baris baru. Satu tanggapan saja, boleh lebih singkat. Jangan sebut kejutan visual atau nama tindakan. " +
+          "Ambil satu detail konkret dari keluhan dan beri alasan untuk tindakan berikutnya. Berhenti sebelum hasilnya terlihat. " +
+          (p.plan?.selected
+            ? "Maksud adegan (jangan dibacakan): " + intent[p.plan.selected] + ". "
+            : "") +
           (p.plan?.selected === "VIP_CALL"
             ? "Kamu baru menutup telepon direktur. Pasien ini keponakannya. Tanggapi pasien sekarang, jangan ulangi telepon. "
             : p.plan?.selected === "HOTLINE"

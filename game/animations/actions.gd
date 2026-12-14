@@ -77,7 +77,7 @@ func stop():
 	var desk=room.sets.ConsultationRoom.moving
 	desk.phone.transform=phone_home
 	desk.bottle.transform=bottle_home
-	desk.bottle.visible=true
+	desk.bottle.visible=false
 	id=""
 	variant=""
 	phase=""
@@ -190,6 +190,7 @@ func medicine(t):
 	patient.look=.354*(1.0-rise)
 	patient.walk=0 if pose else sin(out*PI)
 	var bottle=props.bottle
+	bottle.visible=true
 	bottle.position=bottle_home.origin.lerp(Vector3(-.009,1.536,.271),give)
 	bottle.position=bottle.position.lerp(patient.to_global(Vector3(.517,1.216+rise*(.683 if pose else .137),.534)),take)
 	bottle.rotation.z=-.199*sin(give*PI)

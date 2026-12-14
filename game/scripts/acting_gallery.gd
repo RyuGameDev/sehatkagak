@@ -20,7 +20,7 @@ func _init(stage):
 	for id in registry.gestures:items.append(["gesture",id])
 	for id in registry.expressions:items.append(["expression",id])
 	for id in registry.behaviors:items.append(["npc",id])
-	room.configure({"energy":1.0,"intensity":1.0,"npcRate":15,"crowd":3,"nurse":false})
+	room.configure({"energy":1.0,"intensity":1.0,"npcRate":15,"crowd":3})
 	room.crowd.queue([{"id":1,"seed":2},{"id":2,"seed":7},{"id":3,"seed":9}])
 	room.crowd.commit()
 	host.switch("TREATMENT")

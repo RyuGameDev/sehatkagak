@@ -25,7 +25,7 @@ export type ActingHints = z.infer<typeof metadata>
 type Line = ActingHints & { dialogue: string; emotion: string; variant?: Variant }
 const cues: Partial<Record<Variant, Gesture>> = {
   WALLET: "SHAKE_HEAD",
-  HEART: "POINT_AT_MONITOR",
+  HEART: "RUB_CHIN",
   CHICKEN: "COVER_MOUTH_LAUGH",
   GAME: "ADJUST_GLASSES",
   BED_PUSH: "CALL_NURSE",
@@ -34,7 +34,7 @@ const cues: Partial<Record<Variant, Gesture>> = {
   SPRINT: "CALL_NURSE",
   PAPER_TRAIL: "READ_PATIENT_FILE",
   DOOR_JAM: "LEAN_BACK",
-  CIRCUS: "COVER_MOUTH_LAUGH",
+  CIRCUS: "POINT_AT_PATIENT",
   DRIZZLE: "RUB_CHIN",
   CLOUD_SHELTER: "SHRUG",
   UFO: "LOOK_AT_CAMERA",
@@ -43,13 +43,13 @@ const cues: Partial<Record<Variant, Gesture>> = {
   FACEPALM: "FACEPALM",
   VACATION: "DROP_PEN",
   SHIFT_SWAP: "EXHAUSTED_SIGH",
-  VIP_CALL: "CHECK_WATCH",
+  VIP_CALL: "CALL_NURSE",
   GOLD_CHAIR: "CALL_NURSE",
   PAPER_STORM: "POINT_AT_PATIENT",
   HOTLINE: "LEAN_FORWARD",
   PLAZA_DANCE: "NOD_HEAD",
   VICTORY_POSE: "TAP_DESK",
-  HAPPY_WALK: "NOD_HEAD",
+  HAPPY_WALK: "EXHAUSTED_SIGH",
 }
 export function shortlist(c: Config, id?: Variant): Gesture[] {
   return [
@@ -113,6 +113,14 @@ export function actingPlan(
     }))
   const valid = f.metadata && !safe && line.gestures?.every((g) => shortlist(c, id).includes(g.id))
   const spoken = valid && line.gestures ? line.gestures.slice(0, 2) : phrase(auto)
+  // The answering gesture lands on the second clause, leaving room to react.
+  if (!(valid && line.gestures) && !safe && second >= 2.4) {
+    const last = spoken.at(-1)!
+    const start = line.dialogue.search(/[.,!?] +\S/)
+    const clause =
+      start < 0 ? 0.38 : Math.max(0.22, Math.min(0.64, (start + 2) / line.dialogue.length))
+    last.at = Math.min(0.72, Math.max(spoken.length === 1 ? 0.18 : 0.41, clause))
+  }
   const fit = (list: NonNullable<ActingHints["gestures"]>, seconds: number) => {
     let until = 0
     const next = new Map<string, number>()
@@ -179,6 +187,26 @@ export function actingPlan(
   }
   return {
     energy: safe ? 0.62 : energy,
+    opening: safe
+      ? "friendly"
+      : c.game.personality !== "NORMAL_BIMO"
+        ? expression
+        : shock
+          ? "suspicious"
+          : id === "PAPER_TRAIL" || id === "CIRCUS"
+            ? "confused"
+            : "exhausted",
+    closing: safe
+      ? "friendly"
+      : c.game.personality !== "NORMAL_BIMO"
+        ? line.emotion
+        : id === "PAPER_TRAIL"
+          ? "shocked"
+          : id === "HAPPY_WALK"
+            ? "amused"
+            : id === "DOOR_JAM" || id === "CIRCUS"
+              ? "smug"
+              : line.emotion,
     listener: safe ? "friendly" : shock ? "confused" : expression,
     reaction:
       safe || r >= f.reactionRate

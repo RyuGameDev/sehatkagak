@@ -2,30 +2,33 @@ import type { Variant } from "../../../shared/stories.ts"
 
 // The second line of a director call is spoken to the patient, after hanging up.
 export const lines: Record<Variant, [string, string]> = {
-  HAPPY_WALK: ["gaji", "Lho, kita gajian bareng? Pantes dari tadi saya juga susah senyum."],
+  HAPPY_WALK: ["gaji|gajian", "Saya juga belum gajian. Nih, coba senyum dulu, bareng saya."],
   VICTORY_POSE: ["juara|siang", "Lombanya jam berapa, kok kamu sempat ikut?"],
   PLAZA_DANCE: ["joget|musik", "Lho, musiknya udah mati dari tadi. Kok masih lanjut?"],
   SPRINT: ["alarm", "Wah, kalau cara saya ini biasanya langsung bangun, sih."],
-  WALLET: ["lima ribu|5000|5 ribu", "Jangan dibalik dulu. Kalau jatuh, habis semua tabungan kamu."],
+  WALLET: [
+    "lima ribu|5000|5 ribu|saldo|dompet",
+    "Jangan dibalik dulu. Kalau jatuh, habis semua tabungan kamu.",
+  ],
   GAME: [
     "jempol|mabar|kalah|rank",
     "Coba sini jempolnya. Saya pegang sebentar, takut kepencet main lagi.",
   ],
   HEART: ["mimpi", "Ya ampun, sampai di mimpi juga kamu yang nyamperin duluan?"],
   CHICKEN: ["lapar", "Tunggu, tadi yang bunyi perut kamu apa perut saya?"],
-  CIRCUS: ["kucing", "Oh, itu kucing kamu? Boleh minta foto? Eh, sama kucingnya."],
-  DOOR_JAM: ["kepala|dipuji", "Wah, kamu hebat juga, ya. Eh, saya nggak boleh ikut muji, ya?"],
+  CIRCUS: ["kucing", "Kalah sama kucing, ya? Sini, sekarang giliran kamu yang tampil."],
+  DOOR_JAM: ["topi|dipuji", "Wah, kamu hebat juga, ya. Eh, saya nggak boleh ikut muji, ya?"],
   DRIZZLE: ["galau", "Udah, sini duduk dulu. Nggak usah pura-pura kuat di depan saya."],
-  CLOUD_SHELTER: ["mantan", "Pindah kota udah. Nomornya masih kamu simpan, kan?"],
+  CLOUD_SHELTER: ["mantan", "Pindah kota, ya? Coba keluar sebentar. Masih ada yang ngikutin, tuh."],
   BED_PUSH: ["ngantuk", "Suster, pelan-pelan aja. Kayaknya dari tadi saya ngomong sendiri."],
-  BED_RUNAWAY: ["senin", "Saya juga. Bedanya, tadi pagi izin saya ditolak."],
+  BED_RUNAWAY: ["senin", "Saya juga. Suster, tolong antar yang ini. Pelan-pelan, ya."],
   BED_SLEEP: ["lima menit", "Lima menit, ya? Tadi kamu juga bilang gitu jam delapan."],
   FACEPALM: ["lupa", "Aduh, padahal tadi saya udah siap nyatet."],
   PAPER_TRAIL: ["jilid", "Tunggu. Yang kamu baca dari tadi itu baru judulnya?"],
   HOTLINE: ["bekal|kulkas", "Katanya ada nama kamu di kotaknya. Kok beliau tahu, ya?"],
   VIP_CALL: [
     "bisnis|direktur|om saya",
-    "Oh, pantesan. Maaf, tadi saya suruh ambil nomor lagi, ya?",
+    "Aduh, maaf, Dik. Kursinya kurang empuk, ya? Suster, sebentar!",
   ],
   GOLD_CHAIR: ["ongkir", "Sampai depan aja? Sini, saya carikan yang paling nyaman."],
   PAPER_STORM: ["struk", "Sebentar, struknya jangan dibuka dulu. Meja saya kecil."],
@@ -44,7 +47,7 @@ export const shortLines: Record<Variant, string> = {
   GAME: "Mainnya istirahat dulu, sini saya lihat.",
   HEART: "Saya cek dulu, ya. Nggak usah sebut namanya.",
   CHICKEN: "Kok saya jadi lapar juga, ya?",
-  CIRCUS: "Suster, sini sebentar. Saya punya ide.",
+  CIRCUS: "Sebentar, giliran kamu yang tampil. Siap, ya.",
   DOOR_JAM: "Sebentar, coba berdiri dulu. Iya, di situ aja.",
   DRIZZLE: "Pelan-pelan, ya. Saya temani sampai depan.",
   CLOUD_SHELTER: "Tunggu dulu, saya ambil sesuatu buat kamu.",
@@ -62,4 +65,41 @@ export const shortLines: Record<Variant, string> = {
   UFO: "Oh, jemputannya udah dekat. Kita tunggu di luar, ya.",
   VACATION: "Suster, saya izin pulang lebih awal, ya.",
   SHIFT_SWAP: "Oke, boleh. Saya mau duduk di situ sebentar.",
+}
+
+// A playable intention for Bimo, without giving the model a punchline to repeat.
+export const intent: Record<Variant, string> = {
+  HAPPY_WALK: "coba buat pasien tersenyum sebelum melanjutkan hari",
+  VICTORY_POSE: "beri dia kesempatan merayakan hal kecil",
+  PLAZA_DANCE: "ajak pasien mencoba gerakannya di tempat luas",
+  SPRINT: "uji sebentar seberapa cepat pasien bereaksi",
+  WALLET: "cek sendiri apa yang tersisa di dompetnya",
+  GAME: "periksa apa yang membuat jarinya masih bergerak",
+  HEART: "cari tahu siapa yang masih dia ingat",
+  CHICKEN: "periksa asal bunyi atau rasa lapar itu",
+  CIRCUS: "beri pasien kesempatan jadi pusat perhatian di panggung",
+  DOOR_JAM: "uji bagaimana dia bereaksi saat dipuji lagi",
+  DRIZZLE: "temani dia menenangkan diri di luar",
+  CLOUD_SHELTER: "ajak dia keluar untuk membuktikan apa yang masih mengikutinya",
+  BED_PUSH: "minta bantuan mengantar pasien beristirahat",
+  BED_RUNAWAY: "minta suster mengantar pasien dengan sangat hati-hati",
+  BED_SLEEP: "izinkan dia beristirahat sejenak",
+  FACEPALM: "coba tetap profesional walau sudah kehabisan akal",
+  PAPER_TRAIL: "coba rangkum keluhannya dalam satu lembar",
+  HOTLINE: "sampaikan pesan singkat setelah telepon",
+  VIP_CALL: "berubah sangat sopan dan tawarkan tempat duduk yang lebih nyaman",
+  GOLD_CHAIR: "tawarkan cara paling nyaman untuk sampai ke tujuan",
+  PAPER_STORM: "upayakan berkasnya tetap rapi",
+  VAN: "atur jemputan untuk perjalanan pulang",
+  MINI_VAN: "carikan kendaraan paling hemat",
+  UFO: "cek apakah ada cukup ruang parkir bagi penjemputnya",
+  VACATION: "coba minta izin istirahat juga",
+  SHIFT_SWAP: "tawarkan peranmu sebentar kepada pasien",
+}
+
+const topic = Object.fromEntries(
+  Object.entries(lines).map(([id, [pattern]]) => [id, new RegExp(pattern, "i")]),
+) as Record<Variant, RegExp>
+export function matchesComplaint(id: Variant, text: string) {
+  return topic[id].test(text)
 }

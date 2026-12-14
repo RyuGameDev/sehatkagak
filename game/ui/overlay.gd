@@ -19,17 +19,16 @@ var debug_text=""
 var mock_ai=false
 var rows=[]
 var reveal_speed=1.0
-var word_starts=[]
+var speech=preload("res://animations/speech_timing.gd").new()
 var words_visible=0
-var weight=0.0
 
 # The available providers return a WAV but no alignment. Estimate word onsets
 # using the audio clock, giving punctuation and longer words more time.
 func reveal(fraction):
-	if state!="DOCTOR_TALKING" or word_starts.is_empty():return
-	var clock=pow(clampf(fraction/.94,0,1),1.0/reveal_speed)*weight
+	if state!="DOCTOR_TALKING" or speech.starts.is_empty():return
+	var clock=pow(clampf(fraction/.94,0,1),1.0/reveal_speed)*speech.weight
 	var before=words_visible
-	while words_visible<word_starts.size() and word_starts[words_visible]<=clock:
+	while words_visible<speech.starts.size() and speech.starts[words_visible]<=clock:
 		words_visible+=1
 	if before!=words_visible:queue_redraw()
 
@@ -38,7 +37,7 @@ func bubble(patient,author):
 	var ink="1a3041" if patient else "fff6df"
 	var accent="155559" if patient else "ffcf72"
 	var h=72+rows.size()*37
-	var y=1078-h
+	var y=1042-h
 	panel(29,y+7,600,h,"1d162f66",22)
 	panel(29,y,600,h,bg,22,3,"254a54" if patient else "eab962")
 	var start=52
@@ -92,20 +91,14 @@ func set_state(s,e):
 	state=s
 	ep=e
 	rows=[]
-	word_starts=[]
-	weight=0.0
 	words_visible=0
 	if s=="PATIENT_TALKING":
 		rows=e.get("patientLines",[])
 	elif s=="DOCTOR_TALKING":
 		var line=e.call if e.get("onPhone",false) else e
 		rows=line.get("doctorLines",[])
-		for row in rows:
-			for word in row.split(" ",false):
-				word_starts.append(weight)
-				weight+=maxi(3,word.length())+1
-				if word.right(1) in [".","!","?",","]:weight+=3
-		reveal(0.0)
+	speech.prepare(rows)
+	reveal(0.0)
 	stamp=0.0
 	queue_redraw()
 
@@ -150,11 +143,19 @@ func _draw():
 		msg=ep.get("diagnosisLabel","") if ep.get("safe",false) or !ep.has("doctorLines") else ""
 		nameplate=""
 		if state=="RESULT" and !ep.get("safe",false):
-			var impact=smoothstep(.0,.37,stamp)
-			draw_set_transform(Vector2(328,213+10*impact),-.132+.047*stamp,Vector2.ONE*(0.805+.134*(1-impact)+.032*sin(PI*stamp)))
-			panel(-181,-44,362,89,WHITE,19,6,NAVY)
-			panel(-169,-32,338,65,MINT if ep.outcome=="SEMBUH" else YELLOW,10,3,NAVY)
-			txt(ep.outcome.replace("_"," "),-162,16,44,NAVY,324,HORIZONTAL_ALIGNMENT_CENTER,980)
+			var impact=smoothstep(.0,.32,stamp)
+			var color="146b65" if ep.outcome=="SEMBUH" else "94373c"
+			# A small examination slip leaves the patient's expression visible.
+			draw_set_transform(Vector2(337,902+10*impact),-.026,Vector2.ONE)
+			panel(-225,-80,450,177,"142d4355",18)
+			panel(-225,-88,450,177,WHITE,18,3)
+			plus(-187,-47,25,"cf5556")
+			txt("HASIL PEMERIKSAAN",-164,-39,20,NAVY,336,HORIZONTAL_ALIGNMENT_LEFT,940)
+			draw_line(Vector2(-192,-21),Vector2(192,-21),Color("d5c8ad"),2)
+			txt("@"+ep.username,-194,22,23,NAVY,157,HORIZONTAL_ALIGNMENT_LEFT)
+			draw_set_transform(Vector2(416,938+10*impact),-.14,Vector2.ONE*(1.15-.15*impact))
+			panel(-111,-29,222,58,WHITE,7,4,color)
+			txt(ep.outcome.replace("_"," "),-105,11,29,color,210,HORIZONTAL_ALIGNMENT_CENTER,980)
 			draw_set_transform(Vector2.ZERO)
 	if talking and !rows.is_empty():
 		if ep.get("onPhone",false):nameplate+="   •   Telepon direktur"
