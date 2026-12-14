@@ -1,120 +1,192 @@
 extends "res://scenes/set.gd"
 
+const NIGHT="173e49"
+const CREAM="f2e6cf"
+const BRASS="d9af59"
+const REDWOOD="945338"
+const NAVY="1a3447"
 var seat_home
 var photo
 var director_name
 
-func build():
-	room()
-	doorway(3.215,-3.876,"MASUK","2497ac",true,1.788)
-	doorway(-3.993,-3.88,"KORIDOR","278daa",false,1.735)
-	window(1.024,-3.817,2.195)
-	waiting_area()
-	plant(4.636,-3.157,.79)
-	plant(-2.285,-3.166,.71)
-	plant(-2.698,1.289,.883)
-	plant(2.989,1.057,.676)
-	side_details()
-	# Soft pool of colour beneath the consultation area.
-	P.cyl(shell,Vector3(0,.006,0),2.704,.008,"80ced0").scale.z=1.711
-	P.cyl(shell,Vector3(0,.011,0),2.637,.007,"aeebe2").scale.z=1.654
-	var wall=P.group(shell,Vector3(-.242,.146,-1.975))
-	var original=shell
-	shell=wall
-	b(-1.59,2.78,-1.91,0.78,0.935,0.136,"9a5e43",0.053)
-	b(-1.59,2.78,-1.826,0.691,0.856,0.056,GOLD,0.02)
-	b(-1.59,2.82,-1.766,0.601,0.681,0.08,"ffe5a4")
-	b(-1.59,2.482,-1.537,0.704,0.154,0.075,W,0.027)
-	for pair in [[0.381,BLUE],[0.332,W]]:
-		P.cyl(shell,Vector3(-1.577,3.857,-1.817 if pair[1]==BLUE else -1.748),pair[0],0.106,pair[1]).rotation.x=PI/2
-	for k in 12:
-		b(-1.577+0.277*sin(k*PI/6),3.857+0.277*cos(k*PI/6),-1.687,0.019,0.053,0.016,BLUE).rotation.z=-k*PI/6
-	for a in [Vector3(-1.695,3.924,-1.664),Vector3(-1.518,4.066,-1.664)]:
-		P.rod(shell,Vector3(-1.577,3.857,-1.664),a,0.018,BLUE)
-	P.ball(shell,Vector3(-1.577,3.857,-1.639),Vector3.ONE*0.075,RED)
-	b(-0.803,2.794,-1.87,0.731,0.992,0.093,W,0.043)
-	b(-0.803,2.794,-1.8,0.651,0.917,0.064,"ffda75")
-	P.label3(shell,Vector3(-0.803,3.091,-1.762),"KURANGI",0.116,BLUE)
-	P.label3(shell,Vector3(-0.803,2.507,-1.762),"BEGADANG",0.101,BLUE)
-	P.ball(shell,Vector3(-0.803,2.802,-1.751),Vector3(0.395,0.395,0.055),"fb913a")
-	for i in [-1,1]:
-		b(-0.803+i*0.076,2.827,-1.715,0.055,0.022,0.011,BLUE)
-	P.ball(shell,Vector3(-0.803,2.733,-1.715),Vector3(0.065,0.074,0.021),BLUE)
-	# Backlit x-ray with ribs and heart.
-	b(-0.16,2.809,-1.848,0.676,0.965,0.186,W,0.079)
-	b(-0.16,2.81,-1.74,0.602,0.84,0.057,BLUE,0.027)
-	b(-0.16,2.823,-1.696,0.042,0.651,0.034,"84d9ed")
-	for j in 4:
-		for i in [-1,1]:
-			b(-0.16+i*0.157,3.034-j*0.128,-1.695,0.276-j*0.026,0.044,0.022,"91e5f1",0.01).rotation.z=-0.242*i
-	for i in [-1,1]:
-		P.ball(shell,Vector3(-0.086+i*0.047,2.874,-1.65),Vector3(0.136,0.219,0.082),RED).rotation.z=-0.62*i
+var panels=[]
+var finishes=[]
+var barriers=[]
+var sign
 
-	cabinet()
-	shell=original
-	director_name=P.label3(self,Vector3(-1.832,2.625,-3.411),"PAK BOS",.101,BLUE)
+var line_shape="DIAGONAL"
+
+func build():
+	# Long axis of the room is X. The desk is the origin of both reverse angles.
+	b(2,3.55,-4.42,13.46,7.1,.18,CREAM)
+	b(2,1.01,-4.29,13.46,2.02,.13,"397d7c")
+	for j in 3:b(2,[.16,1.95,4.8][j],-4.21,13.46,.111,.113,BRASS if j==1 else REDWOOD)
+	for row in 15:
+		for k in 5:
+			b(-4.45+row*.931,-.053,-3.53+2.73*k+(row%2)*.871,.924,.105,2.724,["ce9b70","daa97e","e7b78b","dba372"][(k+row*3)%4])
+	window(.19,-4.146,2.686)
+	doorway(3.462,-4.18,"KELUAR","924453",true,1.668)
+	doorway(-3.11,-4.18,"STAF",NIGHT,false,1.553)
+	plant(1.958,-3.617,1.109)
+	plant(-1.797,-3.677,.753)
+	var wall=shell
+	# A continuous wall behind Bimo, seen at different angles in the close shots.
+	shell=P.group(wall,Vector3(-4.407,0,.0))
+	shell.rotation.y=PI/2
+	b(0,3.57,0,11.3,7.2,.169,NIGHT)
+	b(0,.82,.105,11.35,1.655,.117,"224958")
+	# Batch neutral slats once. Tint the two meshes separately from the cabinet and trim.
+	for layer in 2:
+		var face=P.group(self,Vector3(-4.407,0,0))
+		face.rotation.y=PI/2
+		for j in 44:
+			if int(j%3==0)!=layer:continue
+			P.box(face,Vector3((j-22)*.237,3.21,.128),Vector3(.189,5.76,.091),"ffffff",.012)
+		P.batch(face)
+		var mesh=face.get_child(-1)
+		mesh.material_override=mesh.material_override.duplicate()
+		panels.append(mesh)
+	for y in [.104,1.344,1.461,4.5,5.17]:
+		b(0,y,.201,10.84,.054,.151,BRASS if y!=1.344 else "804332")
+	# Brass inset and enamel clinic plaque.
+	b(.256,3.271,.248,3.377,.832,.151,BRASS,.074)
+	b(.256,3.271,.316,3.28,.751,.081,NIGHT,.04)
+	P.cross3(shell,Vector3(-.948,3.271,.392),.486,"ffce77")
+	sign=P.label3(shell,Vector3(.473,3.367,.391),"dr. BIMO",.343,"ffdf9a")
+	P.label3(shell,Vector3(.473,3.089,.391),"P O L I    •    0 1",.154,"fff2ce")
+	for side in [-1,1]:
+		var x=side*2.963+.289
+		b(x,1.838,.302,1.594,3.656,.429,"773f30",.044)
+		b(x,2.321,.534,1.349,2.352,.026,"362a34")
+		for k in 4:
+			var y=1.168+k*.756
+			b(x,y,.572,1.459,.087,.509,"ca8c5d",.019)
+			for j in 4:
+				var xp=x-.469+j*.295
+				if (k+side)%3==1:
+					P.bottle(shell,Vector3(xp,y+.061,.697),["cc584a","3bb99c",BRASS,"73add4"][j]).scale=Vector3.ONE*1.28
+				else:
+					b(xp,y+.325,.629,.237,.558,.33,["58768b","b95b47","e5cd98","438580"][(k+j)%4],.012)
+					b(xp,y+.387,.805,.14,.152,.02,CREAM)
+					b(xp,y+.184,.808,.154,.030,.02,BRASS)
+		for j in 3:
+			b(x,.235+j*.356,.542,1.391,.322,.341,"b16c45",.024)
+			b(x,.259+j*.356,.747,.324,.057,.093,BRASS,.019)
+		plant(x-.12,.549,.763).position.y=3.696
+		# Warm pools from the wall sconces
+		b(side*1.84,2.626,.329,.126,.76,.176,BRASS,.028)
+		b(side*1.84,2.672,.446,.192,.477,.171,"fff0ba",.053)
+	# The director photo remains replaceable through the existing role system.
+	shell=wall
+	b(-1.947,2.644,-4.106,.893,1.146,.107,BRASS,.034)
+	b(-1.947,2.7,-4.026,.814,.891,.063,"ffd9aa")
+	director_name=P.label3(self,Vector3(-1.947,2.197,-4.004),"DIREKTUR",.113,NIGHT)
 	photo=Sprite3D.new()
 	add_child(photo)
-	photo.position=Vector3(-1.832,2.971,-3.38)
+	photo.position=Vector3(-1.947,2.703,-3.962)
 	photo.visible=false
-	mark("Portrait",Vector3(-1.832,2.51,-3.655))
-	mark("DoorEntryAnchor",Vector3(3.215,0,-2.851),-.53)
-	mark("DoorExitAnchor",Vector3(3.215,0,-2.851),2.716)
-	mark("StandingAnchor",Vector3(1.135,0,-.582),-1.34)
+	mark("Portrait",Vector3(-1.947,2.353,-3.965))
+	# The reverse angle shows the entry door, electronic counter and side benches.
+	shell=P.group(wall,Vector3(8.577,0,.0))
+	shell.rotation.y=-PI/2
+	b(0,3.42,0,13.7,7,.181,CREAM)
+	b(0,.83,.114,13.715,1.667,.16,NIGHT)
+	b(0,1.69,.131,13.722,.099,.218,BRASS)
+	for j in 32:
+		b(j*.344-4.277,.812,.22,.031,1.597,.051,"397d7c")
+	doorway(2.016,.213,"MASUK","316563",true,1.941)
+	window(-2.879,.216,2.305)
+	b(-.267,2.772,.222,1.828,1.121,.253,REDWOOD,.061)
+	b(-.267,2.772,.358,1.748,1.031,.079,NAVY,.046)
+	P.label3(shell,Vector3(-.267,3.026,.407),"ANTREAN",.181,CREAM)
+	moving.counter=P.label3(shell,Vector3(-.267,2.621,.415),"—",.401,"ffe380")
+	plant(.757,.925,1.179)
+	for j in 3:
+		var x=-1.51-j*1.08
+		P.shadow(shell,x,.841,1.097,.83)
+		b(x,.476,.851,1.023,.18,.746,"b85b53",.081)
+		b(x,.884,.543,1.02,.871,.169,"d87552",.063)
+		for d in [-1,1]:b(x+d*.412,.247,.826,.108,.48,.514,BRASS)
+	shell=wall
+	for j in 3:
+		var rug=P.box(shell,Vector3(0,.005+j*.004,0),Vector3(4.953-j*.142,.008,3.948-j*.14),[NAVY,BRASS,"215261"][j])
+	for j in 2:
+		for k in 3:
+			b(-2.052+4.104*j,.022,-1.5+k*1.5,.143,.009,.143,BRASS).rotation.y=PI/4
+	# Grounded shadows and a diagonal wash of window light on the parquet.
+	for j in 3:
+		b(.165+j*.783,.007,-3.239,.681,.004,1.76,"ffe6a64e").rotation.y=-.19
+	plant(-3.071,-1.685,1.112)
+	plant(-3.318,2.513,.935)
+	mark("DoorEntryAnchor",spot(0),-1.61)
+	mark("StaffAnchor",Vector3(-3.091,0,-3.725))
+	mark("DoorExitAnchor",Vector3(3.451,0,-3.796),2.716)
+	mark("StandingAnchor",Vector3(1.231,0,-.69),-1.34)
 	mark("TreatmentAnchor",Vector3(0,1.315,.061))
 	for i in [-1,1]:chair(i)
 	desk()
+	paperwork()
+	build_rails()
+	for j in 4:
+		var strip=P.group(self)
+		var info=[["174044","743348","21375a"],["b27547","83412f","664233"],["2e6872","a05159","365368"],["dc8256","b75f50","bfa373"]][j]
+		var mesh
+		if j==0:
+			mesh=P.box(strip,Vector3(-4.091,3.271,-.254),Vector3(.061,.758,3.298),info[0],.024)
+		elif j==1:mesh=P.box(strip,Vector3(0,1.104,.032),Vector3(1.414,.117,2.293),info[0],.052)
+		else:
+			var seat=moving.chairs[j-2]
+			mesh=P.box(seat,Vector3(0,.932,-.451),Vector3(1.067,.959,.217),info[0],.1)
+		if j>=2:mesh.layers=2 if j==2 else 4
+		finishes.append([mesh,info])
 
-func waiting_area():
-	for x in [-.284,.909]:
-		P.shadow(shell,x,-2.824,1.25,.87)
-		b(x,.398,-2.831,.993,.135,.685,"269691",.061)
-		b(x,.831,-3.163,.994,.809,.152,"37bcb5",.072)
-		for d in [-1,1]:b(x+d*.376,.226,-2.863,.084,.414,.417,"49677c")
-	b(3.198,3.235,-3.591,1.368,.465,.102,INK,.044)
-	P.label3(shell,Vector3(2.938,3.24,-3.51),"NO.",.132,W)
-	moving.counter=P.label3(self,Vector3(3.484,3.24,-3.51),"—",.225,"74ffce")
-	# Vents, switches, supply stacks, wall calendar and a cable behind the desk.
-	for i in 6:b(-2.883,4.294+i*.061,-3.833,1.244,.028,.095,"588695")
-	for x in [-2.854,2.119,4.537]:
-		b(x,1.372,-3.854,.193,.244,.066,W,.019)
-		for d in [-1,1]:b(x+d*.04,1.392,-3.814,.024,.071,.033,BLUE)
-	b(4.443,2.549,-3.856,.799,.817,.088,W,.03)
-	b(4.443,2.874,-3.793,.8,.17,.05,RED)
-	P.label3(shell,Vector3(4.443,2.867,-3.747),"SENIN",.099,W)
-	P.label3(shell,Vector3(4.443,2.473,-3.798),"32",.317,BLUE)
-	for i in 5:b(.334,1.18+.044*i,-.268,.462,.042,.608,W if i%2 else "69c8c5",.014).rotation.y=i*.074
-	b(.39,1.286,.511,.396,.247,.295,"8ce1df",.042)
-	b(.393,1.442,.515,.235,.142,.056,W,.022).rotation.z=-.224
-	P.rod(shell,Vector3(.1,1.33,-.793),Vector3(.398,1.168,-1.067),.024,INK)
-	P.rod(shell,Vector3(.398,1.168,-1.067),Vector3(.36,.168,-1.019),.023,INK)
-	P.cyl(shell,Vector3(-1.983,.281,-.849),.241,.562,"409cae",1.25)
-	P.cyl(shell,Vector3(-1.983,.573,-.849),.309,.067,BLUE)
-	b(4.428,.712,-2.011,.651,1.424,.541,W,.087)
-	b(4.428,.924,-1.726,.462,.529,.039,BLUE)
-	P.cyl(shell,Vector3(4.428,1.772,-2.011),.295,.748,"41bfd9")
-	for d in [-1,1]:b(4.428+d*.109,1.094,-1.649,.106,.123,.123,RED if d<0 else MINT)
-	b(-4.971,2.59,-2.369,.145,1.846,1.481,TEAL)
-	for i in 5:b(-4.88,3.25-i*.312,-2.352,.04,.185,1.182,W)
-	for i in 3:b(.01,1.674+i*.652,-3.911,9.978,.012,.024,"91cbc6")
+func spot(j):
+	if line_shape=="STRAIGHT":return Vector3(3.26+.951*j,0,-1.489)
+	return Vector3(3.26+.866*j,0,-1.489+.798*j)
 
-func side_details():
-	for d in [-1,1]:
-		var frame=P.group(shell,Vector3(d*5.022,2.967,-.34))
-		frame.rotation.y=-d*PI/2
-		P.box(frame,Vector3.ZERO,Vector3(2.317,1.617,.152),TEAL,.074)
-		P.box(frame,Vector3(0,0,.082),Vector3(2.192,1.495,.057),"ffedc2",.024)
-		P.label3(frame,Vector3(0,.413,.131),"ISTIRAHAT" if d<0 else "JANGAN LUPA",.213,BLUE)
-		P.label3(frame,Vector3(0,-.494,.131),"ITU GRATIS" if d<0 else "BAHAGIA",.215,BLUE)
-		P.ball(frame,Vector3(0,0,.159),Vector3(.509,.505,.079),"ffb742")
-		for j in [-1,1]:
-			P.ball(frame,Vector3(.092*j,.03,.212),Vector3(.041,.059,.035),BLUE)
-			P.rod(frame,Vector3(0,-.103,.206),Vector3(.083*j,-.064,.212),.017,BLUE)
-		for j in 4:
-			P.box(frame,Vector3(2.591-j*.419,.082,.059),Vector3(.267,.956,.062),"7fcbd0",.029)
-	b(.094,4.972,-3.812,1.991,.514,.148,W,.069)
-	P.cross3(shell,Vector3(-.656,4.987,-3.719),.293,RED)
-	P.label3(shell,Vector3(.247,4.968,-3.727),"POLI    01",.252,TEAL)
+func build_rails():
+	for n in barriers:
+		n.visible=false
+		n.queue_free()
+	barriers.clear()
+	for style in 2:
+		var rail=P.group(self)
+		barriers.append(rail)
+		for side in [-1,1]:
+			var last
+			for j in 4:
+				var mark_at=spot(-.38+1.62*j)+(Vector3(-.473*side,0,.631*side) if line_shape=="DIAGONAL" else Vector3(0,0,.82*side))
+				P.shadow(rail,mark_at.x,mark_at.z,.661,.48)
+				P.cyl(rail,mark_at+Vector3.UP*.049,.21,.094,BRASS,.738)
+				P.cyl(rail,mark_at+Vector3.UP*.536,.047,.947,BRASS)
+				P.ball(rail,mark_at+Vector3.UP*1.074,Vector3.ONE*.218,"ffcc66")
+				var top=mark_at+Vector3.UP*.96
+				if j>0:
+					for k in 8:
+						var a=k/8.0
+						var b0=(k+1)/8.0
+						var drop=.213 if style==0 else 0.0
+						P.rod(rail,last.lerp(top,a)-Vector3.UP*drop*sin(PI*a),last.lerp(top,b0)-Vector3.UP*drop*sin(PI*b0),.053,"bc3653" if style==0 else "267079")
+				last=top
+		P.batch(rail)
+		rail.visible=style==0
+
+func finish(c):
+	var arrangement=c.get("arrangement","DIAGONAL")
+	if arrangement!=line_shape:
+		line_shape=arrangement
+		anchors.DoorEntryAnchor.position=spot(0)
+		build_rails()
+	for i in 2:barriers[i].visible=i==int(c.get("barrier","VELVET")=="TEAL") and c.get("waiting",true)
+	var shade=["TEAL","WINE","INDIGO"].find(c.get("palette","TEAL"))
+	for i in panels.size():
+		panels[i].material_override.albedo_color=Color([["24545c","2a5c60"],["753343","894759"],["263561","3c4a75"]][shade][i])
+	var wood=["OAK","MAHOGANY","WALNUT"].find(c.get("furniture","OAK"))
+	for j in finishes.size():
+		var item=finishes[j]
+		item[0].material_override=P.paint(item[1][wood if j==1 else shade])
+
+func paperwork():
 	var pad=P.group(self)
 	moving.pad=pad
 	P.box(pad,Vector3.ZERO,Vector3(.441,.518,.052),"9b6e53",.023)
@@ -125,7 +197,7 @@ func side_details():
 	mark("FileGrip",Vector3(.181,.167,.051),0,pad)
 	var cover=P.group(pad,Vector3(.214,0,.085))
 	moving.cover=cover
-	P.box(cover,Vector3(-.206,0,0),Vector3(.412,.49,.018),"18adad",.008)
+	P.box(cover,Vector3(-.206,0,0),Vector3(.412,.49,.018),"3c8f89",.008)
 	P.cross3(cover,Vector3(-.206,.017,.017),.124,W)
 	var pen=P.group(self,Vector3(-.481,1.215,.369))
 	moving.pen=pen
@@ -139,17 +211,20 @@ func side_details():
 func chair(i):
 	var chair_root=P.group(self,Vector3(1.321*i,0,.134*i))
 	chair_root.rotation.y=-1.342*i
-	var mat="35adbd" if i<0 else "fc9b53"
+	if i<0:moving.chairs=[]
+	moving.chairs.append(chair_root)
+	var mat="2e6872" if i<0 else "dc8256"
 	P.shadow(chair_root,0,.018,1.474,1.129).position.y=.022
 	P.cyl(chair_root,Vector3(0,.082,0),.429,.104,BLUE)
 	P.cyl(chair_root,Vector3(0,.301,0),.084,.385,"6999ad")
 	P.box(chair_root,Vector3(0,.452,0),Vector3(1.006,.114,.712),BLUE,.053)
 	P.box(chair_root,Vector3(0,.548,0),Vector3(1.025,.168,.723),mat,.078)
-	P.box(chair_root,Vector3(0,.952,-.461),Vector3(1.049,.899,.191),mat,.092)
+
 	P.box(chair_root,Vector3(0,.952,-.55),Vector3(.874,.694,.065),BLUE,.03)
 	mark("DoctorSeatAnchor" if i<0 else "SeatAnchor",Vector3(0,.632,0),0,chair_root)
 
 	P.batch(chair_root)
+	P.layer(chair_root,2 if i<0 else 4)
 	if i>0:
 		moving.seat=chair_root
 		seat_home=chair_root.position
@@ -159,13 +234,14 @@ func slide(f):
 
 func desk():
 	P.shadow(shell,0,.02,1.748,2.471).position.y=.022
-	b(0,.515,.047,.741,.971,1.898,"2bafb2",.082)
-	b(0,.523,.981,.61,.71,.085,"18869c",.03)
-	b(0,1.007,.032,1.375,.148,2.154,"e79550",.061)
-	b(0,1.107,.032,1.393,.102,2.175,"ffdfaa",.048)
-	P.cross3(shell,Vector3(0,.563,1.038),.391,W)
-	var monitor=P.group(shell,Vector3(-.045,1.158,-.715))
+	b(0,.515,.047,.741,.971,1.898,"603d39",.082)
+	b(0,.523,.981,.61,.71,.085,NIGHT,.03)
+	b(0,1.007,.032,1.375,.148,2.154,"7c4c34",.061)
+	b(-.192,1.168,.042,.941,.017,1.098,"23545a",.008)
+	b(0,.74,1.049,.571,.033,.033,BRASS)
+	var monitor=P.group(self,Vector3(.146,1.158,-.906))
 	monitor.rotation.y=-.852
+	monitor.scale=Vector3.ONE*.704
 	P.box(monitor,Vector3(0,.032,0),Vector3(.589,.062,.312),BLUE,.027)
 	P.box(monitor,Vector3(0,.189,0),Vector3(.106,.322,.103),BLUE)
 	P.box(monitor,Vector3(0,.493,0),Vector3(.901,.568,.122),INK,.06)
@@ -173,6 +249,8 @@ func desk():
 	for j in 3:
 		P.box(monitor,Vector3(-.119,.609-.113*j,.096),Vector3(.359,.032,.022),"58e5d0")
 	P.cross3(monitor,Vector3(.218,.498,.11),.203,"ff8586")
+	P.batch(monitor)
+	P.layer(monitor,8)
 	b(-.421,1.179,-.283,.328,.041,.544,"7bacc1",.017)
 	for j in 6:b(-.421,1.211,-.475+.078*j,.249,.023,.055,W)
 	var dock=mark("PhoneDock",Vector3(-.308,1.158,.712))
@@ -185,19 +263,8 @@ func desk():
 	for i in [-1,1]:
 		P.ball(receiver,Vector3(i*.271,-.052,0),Vector3(.186,.193,.209),RED)
 	mark("PhoneGripAnchor",Vector3(-.063,.043,0),0,receiver)
-	var medicine=P.bottle(self,Vector3(-.149,1.158,.196),"f29524")
-	medicine.scale=Vector3.ONE*1.462
+	var medicine=P.bottle(self,Vector3(.219,1.158,.567),"f29524")
+	medicine.scale=Vector3.ONE*1.159
 	moving.bottle=medicine
 	mark("MedicineGripAnchor",Vector3(-.1,.123,0),0,medicine)
 	mark("AcceptGrip",Vector3(.098,.123,0),0,medicine)
-
-func cabinet():
-	b(-2.342,1.724,-1.724,0.729,3.13,0.59,"32869a",0.052)
-	b(-2.342,1.82,-1.377,0.683,3.04,0.144,"a5e4ec")
-	for k in 5:
-		b(-2.342,1.111+0.471*k,-1.193,0.743,0.08,0.41,W,0.021)
-		for i in 2:
-			P.bottle(shell,Vector3(-2.501+i*0.313,1.163+0.47*k,-1.202),[RED,"35c3bd",GOLD][(i+k)%3])
-	for k in 3:
-		b(-2.342,0.249+k*0.298,-1.19,0.686,0.276,0.218,W,0.039)
-		b(-2.342,0.249+k*0.298,-1.07,0.207,0.046,0.053,BLUE,0.019)

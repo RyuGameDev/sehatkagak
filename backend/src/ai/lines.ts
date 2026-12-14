@@ -1,7 +1,7 @@
 export const lines = {
   HAPPY_WALK: [
     "gaji|senyum",
-    "Ini vitaminnya. Coba senyum dulu, saya mau lihat yang pulang orang apa beban pikiran.",
+    "Oh, senyumnya sudah saya temukan. Dia duluan ke tanggal gajian. Nih, saya titip vitamin. Coba jalan sambil senyum sedikit. Nah, bagus! Itu tadi senyum uang muka.",
   ],
   VICTORY_POSE: [
     "juara|siang",
@@ -17,7 +17,7 @@ export const lines = {
   ],
   WALLET: [
     "lima ribu|5000|5 ribu",
-    "Lima ribu? Coba lihat layar rontgen ini. Dompetmu sampai tembus pandang, lho.",
+    "Coba kita rontgen dompetnya. Nah, kelihatan, kan? Lembaran lima ribu itu sendirian di pojok. Saya perbesar sedikit, ya. Lumayan, sekarang kelihatan seperti punya uang besar.",
   ],
   GAME: [
     "jempol|mabar",
@@ -30,11 +30,11 @@ export const lines = {
   CHICKEN: ["lapar", "Tadi bilang lapar, kan? Kok yang nongol di layar rontgen malah ayam utuh?"],
   CIRCUS: [
     "kucing",
-    "Kucingmu lebih terkenal? Coba masuk tirai itu. Saya daftarin kamu ke sirkus sekalian.",
+    "Kalau kucingmu sudah punya penggemar, kamu juga perlu ciri khas. Coba masuk ke balik tirai sirkus itu. Nah, sekarang kita lihat siapa yang pertama minta foto bareng.",
   ],
   DOOR_JAM: [
     "kepala",
-    "Sebentar, lihat cermin dulu. Kepalamu makin besar. Pintunya masih muat, nggak, ya?",
+    "Hmm, kepalamu memang makin besar setiap dipuji. Coba berdiri dulu, saya mau periksa sesuatu. Wah, hebat, kamu tinggi juga, ya! Aduh, keceplosan. Masih muat lewat pintu, kan?",
   ],
   DRIZZLE: [
     "galau",
@@ -42,7 +42,7 @@ export const lines = {
   ],
   CLOUD_SHELTER: [
     "mantan",
-    "Nih, bawa payung saya. Kalau awannya ikut neduh juga, saya angkat tangan.",
+    "Saya tahu kenapa awannya masih ngikutin kamu. Alamat rumah sudah diganti, tapi lokasi terkini masih dibagikan ke mantan. Nih, bawa payung saya. Jangan dipinjamkan ke awannya, ya.",
   ],
   BED_PUSH: [
     "ngantuk",
@@ -50,7 +50,7 @@ export const lines = {
   ],
   BED_RUNAWAY: [
     "senin",
-    "Suster, pelan-pelan dorong ranjangnya. Eh, remnya mana? Kok malah saya yang deg-degan?",
+    "Suster, tolong antar pakai ranjang. Kalau hari Senin datang, pura-pura saja kita belum bangun. Eh, remnya mana? Yang kita kejar hari Minggu, kok malah mau nyalip ambulans?",
   ],
   BED_SLEEP: [
     "lima menit",
@@ -59,15 +59,15 @@ export const lines = {
   FACEPALM: ["lupa", "Kamu lupa mau ngeluh apa? Sebentar, saya ikut lupa. Aduh, jidat saya."],
   PAPER_TRAIL: [
     "jilid",
-    "Baru halaman pertama? Berkasmu panjang amat. Ini kalau dibentang bisa sampai parkiran.",
+    "Tiga jilid? Sebentar, saya gelar berkasnya dulu. Suster, tolong pegang ujungnya, ya. Lho, kok suara suster dari parkiran? Itu baru daftar isi!",
   ],
   HOTLINE: [
     "kulkas",
-    "Kulkasnya kosong terus? Sebentar, saya telepon direktur. Jangan-jangan bekal saya juga hilang.",
+    "Saya telepon direktur dulu, ya. Beliau yang pegang kunci kulkas, pasti tahu siapa pelakunya. Kemarin saja beliau tahu bekal saya kurang asin. Sebentar, kok bisa tahu, ya?",
   ],
   VIP_CALL: [
     "bisnis",
-    "Tunggu, ada telepon direktur. Hah, sampai disiapin lift VIP segala buat kamu?",
+    "Kelas bisnis? Wah, kamu pasti tamu penting. Biasanya kalau ada telepon dari direktur, saya disuruh buka lift VIP. Terakhir kali yang turun dari sana cuma paket belanja beliau.",
   ],
   GOLD_CHAIR: [
     "ongkir",
@@ -79,7 +79,7 @@ export const lines = {
   ],
   VAN: [
     "lupa",
-    "Lupa jalan pulang lagi? Saya panggil ambulans. Yang penting sopirnya masih ingat.",
+    "Saya panggil ambulans, ya. Kita ikuti petanya sampai rumah. Sebentar, kok sopirnya minta kartu absen? Wah, benar juga. Rupanya rumahmu sudah resmi jadi kantor cabang.",
   ],
   MINI_VAN: [
     "hemat",
@@ -87,7 +87,7 @@ export const lines = {
   ],
   UFO: [
     "planet",
-    "Rumahmu di planet sebelah? Pantas ambulansnya telat. Yang jemput ternyata dari galaksi lain.",
+    "Planet sebelah? Pantas sopir ambulans minta uang parkirnya dalam bentuk batu bulan. Tunggu di halaman, ya. Kalau lihat cahaya dari atas, lambaikan tangan. Itu jemputanmu.",
   ],
   VACATION: ["bantal", "Bantal kamu minta cuti? Wah, bagus juga idenya. Saya ikut cuti hari ini."],
   SHIFT_SWAP: [

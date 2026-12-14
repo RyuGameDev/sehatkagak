@@ -1,6 +1,6 @@
 # RS. SEHAT KAGAK
 
-[Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri 26 adegan](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
+[Studio dan galeri fase 4](docs/DIRECTION.md) · [Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri 26 adegan](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
 
 Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyiapkan respons dokter dan suara di muka, lalu Godot mengatur kamera, ekspresi, tindakan dan hasil secara otomatis. Seluruh hasil bersifat fiktif. Aplikasi ini bukan layanan kesehatan.
 
@@ -12,6 +12,8 @@ Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyi
 4. Pilih **Rekam lokal** dan **Hentikan output** untuk menyimpan MP4 di `data/`. Tunggu log selesai sebelum menutup server. Tutup dengan **Hentikan.cmd** atau Ctrl+C pada terminal. Menutup jendela Godot saja meninggalkan server aktif.
 
 ## Studio sinematik
+
+Lihat [pengaturan dan perbandingan fase 4](docs/DIRECTION.md) untuk mengatur warna ruang periksa, antrean, pilihan kamera, batas komentar, tempo cerita dan musik. Tab **Suara** menyediakan dua trek orisinal dan satu slot impor. Untuk mencoba alur percakapan panjang, pilih tempo **Hiburan** di **Dialog**, simpan lalu tambahkan komentar contoh di **Antrean pasien**.
 
 Buka **Studio sinematik** untuk memilih salah satu dari 18 avatar, 12 tindakan dan 26 varian cerita. **Putar adegan** mengikuti lokasi yang terikat pada cerita. **Lihat lokasi** memeriksa set yang dipilih. **Uji duduk** dan **Uji kamera** dimulai di ruang pemeriksaan. Centang **Tampilkan anchor saat uji** untuk melihat penanda rig dan properti. Pengaturan debug dalam tab Karakter juga memengaruhi tampilan utama.
 

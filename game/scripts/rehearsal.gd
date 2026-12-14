@@ -49,7 +49,7 @@ func play(m):
 			room.sets.ConsultationRoom.moving.seat.visible=false
 			room.configure(host.room.config.merged({"crowd":3,"waiting":true,"activity":1.0},true))
 			room.crowd.commit()
-		room.camera.go({"gesture":"DOCTOR_MEDIUM","expression":"DOCTOR_CLOSEUP","npc":"WAITING_AREA"}[m.mode],true)
+		room.camera.go({"gesture":"DOCTOR_SIDE_MEDIUM" if m.get("selection","") in ["POINT_AT_MONITOR","READ_PATIENT_FILE","WRITE_PRESCRIPTION"] else "DOCTOR_MEDIUM","expression":"DOCTOR_CLOSEUP","npc":"WAITING_AREA"}[m.mode],true)
 		hud.queue_redraw()
 	elif m.mode=="story":
 		fx.begin(ep.action,"",host.max_people)

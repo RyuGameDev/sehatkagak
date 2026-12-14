@@ -3,8 +3,14 @@ import { join, resolve } from "node:path"
 import { spawn, execFileSync } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import assert from "node:assert/strict"
-import { fixtures as all } from "./phase3-cast.ts"
-const acting = process.argv.includes("--acting")
+import { cast, count } from "./phase4-cast.ts"
+const mode = process.argv.includes("--prototype")
+  ? "proto"
+  : process.argv.includes("--art")
+    ? "art"
+    : "phase3"
+const all = cast(mode)
+const acting = mode !== "phase3" || process.argv.includes("--acting")
 const dir = mkdtempSync(resolve("data/integration-cinema-"))
 const port = acting ? "3276" : "3258",
   url = "http://127.0.0.1:" + port
@@ -13,6 +19,7 @@ const env = {
   PORT: port,
   RS_DATA: dir,
   RS_MUTE: "1",
+  RS_REEL: mode,
   RS_PROFILE: acting ? "1" : "0",
   DEMO: "0",
   ADMIN_TOKEN: "",
@@ -57,6 +64,18 @@ if (acting) {
   db.cfg.stream.bitrate = 3400
   console.log(dir)
 }
+if (mode !== "phase3") {
+  Object.assign(db.cfg.cinematic, {
+    pacing: "ENTERTAINMENT",
+    cutJoke: 100,
+    crowd: 5,
+    closeRate: 64,
+    frontWeight: 45,
+    rare: 35,
+  })
+  db.cfg.game.entry = 1.44
+  db.cfg.game.result = 1.08
+}
 db.cfg.stream.preset = "ultrafast"
 for (const id of variants) db.cfg.cinematic.variants[id].enabled = fixtures.some((r) => r[0] === id)
 db.write("settings", db.cfg)
@@ -73,7 +92,7 @@ const child = spawn(
   { env, stdio: "inherit" },
 )
 const exe = (id: string) => (process.platform === "win32" ? resolve("tools/" + id + ".exe") : id)
-const timeout = acting ? all.length : Number(process.argv[2] || 8)
+const timeout = acting ? count(mode) : Number(process.argv[2] || 8)
 async function request(op = "", args = {}) {
   const r = await fetch(url + "/api/" + (op ? "control" : "status"), {
     method: op ? "POST" : "GET",
@@ -217,7 +236,7 @@ try {
   }
   console.log({ ...summary, voices: summary.voices.length })
   writeFileSync(join(dir, "cinema.json"), JSON.stringify({ summary, history }, null, 2))
-  assert.equal(history.at(-1)?.completed, timeout)
+  assert.equal(history.at(-1)?.completed, timeout) // Finished on the audio clock.
   for (let i = 0; i < timeout; i++)
     assert(
       history.some(

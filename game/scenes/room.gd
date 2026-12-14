@@ -23,6 +23,8 @@ var current=""
 var director_name
 var photo
 var sun
+var fill
+var lighting
 var config={}
 var crowd
 var actors=[]
@@ -39,13 +41,19 @@ func _ready():
 	env.background_color=Color("97e3f5")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("edf4ff")
-	env.ambient_light_energy=.438
+	env.ambient_light_energy=.374
+	lighting=env
 	world.environment=env
 	add_child(world)
 	sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-51,-36,0)
 	sun.light_color=Color("fff6ef")
-	sun.light_energy=1.144
+	sun.light_energy=1.014
+	fill=DirectionalLight3D.new()
+	fill.rotation_degrees=Vector3(-26,109,0)
+	fill.light_color=Color("ffdea9")
+	fill.light_energy=.469
+	add_child(fill)
 	add_child(sun)
 	for key in LOCATIONS:
 		var place=LOCATIONS[key].new()
@@ -79,10 +87,13 @@ func actor(job,id,parent):
 	var n=Actor.new()
 	parent.add_child(n)
 	n.build(job,id)
+	if parent==self and job in ["patient","doctor"]:P.layer(n,4 if job=="patient" else 2)
 	return n
 
 func configure(c):
 	camera.config=c
+	sets.ConsultationRoom.finish(c)
+	apply_lighting(c)
 	config=c
 	for a in actors:
 		a.acting.config=c
@@ -91,6 +102,16 @@ func configure(c):
 		a.gestures=c.get("gestures",true)
 	patient.variety=int(c.get("variety",18))
 	guides(c.get("debug",false))
+
+func apply_lighting(c):
+	var power=c.get("keyLight",1.0)
+	var theme=c.get("theme","DAY")
+	var warm=theme=="SUNSET" or current=="VIPEntrance"
+	sun.light_color=Color("ffd3a5" if warm else ("e2f2ff" if theme=="DUSK" else "fff8ee"))
+	sun.light_energy=power*(1.014 if current!="XRayRoom" else .714)
+	fill.light_energy=power*(.569 if warm else .429)
+	lighting.ambient_light_energy=(.374 if theme!="DUSK" else .291)*(.839 if current=="XRayRoom" else 1)
+	P.contact(c.get("shadowGain",1.0))
 
 func guides(on):
 	if debug!=on:
@@ -105,6 +126,7 @@ func visit(id):
 		active.process_mode=Node.PROCESS_MODE_DISABLED
 	active=sets[id]
 	current=id
+	apply_lighting(config)
 	active.visible=true
 	active.process_mode=Node.PROCESS_MODE_INHERIT
 	transitions+=1
@@ -127,7 +149,7 @@ func consult():
 		a.position=seats[pair[1]]
 		a.rotation.y=active.anchors[pair[1]].global_rotation.y
 		a.sit=1.0
-		a.look=-.354*sign(a.rotation.y)
+		a.look=-.16*sign(a.rotation.y)
 	return changed
 
 func entry(v):
@@ -135,15 +157,15 @@ func entry(v):
 	var down=smoothstep(.49,1.0,v)
 	var stand=active.anchors.StandingAnchor.position
 	var door=active.anchors.DoorEntryAnchor.position
-	patient.scale=Vector3.ONE*(.8+.2*u)
+	patient.scale=Vector3.ONE*(.831+.169*u)
 	patient.position=door.lerp(stand,u).lerp(seats.SeatAnchor,down)
-	patient.rotation.y=lerp_angle(-.541,-1.342,smoothstep(.36,.76,v))
+	patient.rotation.y=lerp_angle(-1.211,-1.342,smoothstep(.36,.76,v))
 	active.slide(1.0-down)
 	patient.lean=.113*sin(PI*down)
 	patient.sit=down
 	patient.walk=(1.0-smoothstep(.411,.752,v))
-	patient.look=.354*down
-	doctor.look=lerpf(.231,-.354,u)
+	patient.look=.161*down
+	doctor.look=lerpf(.341,-.16,u)
 
 func tick(dt):
 	crowd.tick(dt)

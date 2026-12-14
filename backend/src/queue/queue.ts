@@ -4,7 +4,8 @@ import { randomUUID, randomInt } from "node:crypto"
 import { samples, type Action, type Outcome } from "../../../shared/catalog.ts"
 import { sample } from "../../../config/settings.ts"
 import { Store } from "../database/db.ts"
-import { moderate, seed, InputError, unsafe } from "../moderation/index.ts"
+import { comment as present } from "../episodes/dialogue.ts"
+import { seed, InputError, unsafe } from "../moderation/index.ts"
 
 export const pending = "status IN ('WAITING','PREPARING','READY')"
 export interface Patient {
@@ -61,7 +62,7 @@ export class Queue {
     const { s } = this
     if (!/^[\w.-]{1,32}$/.test(g.username) || unsafe.test(g.username) || g.userId.length > 96)
       throw new InputError("Username tidak valid")
-    const { safe } = moderate(comment, s.cfg.game.maxComment)
+    const { safe, displayedComment } = present(comment, s.cfg)
     const now = Date.now()
     if (
       s.get(
@@ -73,7 +74,8 @@ export class Queue {
       )
     )
       throw new InputError("Pengguna sudah antre atau dalam cooldown")
-    const name = g.displayName && !unsafe.test(g.displayName) ? g.displayName.slice(0, 45) : g.username
+    const name =
+      g.displayName && !unsafe.test(g.displayName) ? g.displayName.slice(0, 45) : g.username
     const id = Number(
       s.run(
         `INSERT INTO patients (userId,username,displayName,profilePictureUrl,originalComment,moderatedComment,avatarSeed,joinedAt,status,episodeId,safe,forced,queuePosition)
@@ -83,7 +85,7 @@ export class Queue {
         name,
         g.profilePictureUrl || "",
         comment,
-        comment,
+        displayedComment,
         seed(g.userId),
         now,
         randomUUID(),
@@ -117,7 +119,7 @@ export class Queue {
       const options = samples.filter((c) => c.length <= this.s.cfg.game.maxComment)
       for (let i = 0; i < n; i++) {
         const j = fixture ? i : randomInt(demoNames.length)
-        const user = demoNames[j % demoNames.length] + "_" + (fixture ? "demo" : prefix + i)
+        const user = demoNames[j % demoNames.length] + "_" + (fixture ? "demo" : prefix + "q" + i)
         this.insert(
           { userId: "sim:" + user, username: user },
           options.length
@@ -199,16 +201,21 @@ export class Queue {
   manage(op: string, id = 0) {
     const { s } = this
     return s.tx(() => {
-      if (["up", "down", "first"].includes(op)) this.move(id, op === "up" ? 1 : op === "down" ? -1 : 1e7)
+      if (["up", "down", "first"].includes(op))
+        this.move(id, op === "up" ? 1 : op === "down" ? -1 : 1e7)
       else if (op === "clear")
-        s.run("UPDATE patients SET status='SKIPPED',ended=?,bundle=NULL WHERE " + pending, Date.now())
+        s.run(
+          "UPDATE patients SET status='SKIPPED',ended=?,bundle=NULL WHERE " + pending,
+          Date.now(),
+        )
       else if (op === "pause" || op === "resume") s.write("paused", op === "pause")
       else if (op === "remove" || op === "skip") {
         const result =
           op === "remove"
             ? s.run("DELETE FROM patients WHERE id=? AND " + pending, id)
             : s.run(
-                "UPDATE patients SET status='SKIPPED',ended=?,bundle=NULL WHERE id=? AND " + pending,
+                "UPDATE patients SET status='SKIPPED',ended=?,bundle=NULL WHERE id=? AND " +
+                  pending,
                 Date.now(),
                 id,
               )
@@ -229,7 +236,8 @@ export class Queue {
           ? null
           : p.outcome ||
               (p.forced && !p.event
-                ? variants.map((k) => catalogById[k]).find((v) => v.action === p.forced)?.outcomes[0]
+                ? variants.map((k) => catalogById[k]).find((v) => v.action === p.forced)
+                    ?.outcomes[0]
                 : null) ||
               sample(s.cfg.game),
         id,
@@ -267,7 +275,11 @@ export class Queue {
     return s.tx(() => {
       const p = this.active
       if (!p || p.episodeId !== episodeId) return false
-      s.run("UPDATE patients SET status='COMPLETED',ended=?,bundle=NULL WHERE id=?", Date.now(), p.id)
+      s.run(
+        "UPDATE patients SET status='COMPLETED',ended=?,bundle=NULL WHERE id=?",
+        Date.now(),
+        p.id,
+      )
       s.write("streak", p.priority ? s.read("streak", 0) + 1 : 0)
       this.version++
       return true

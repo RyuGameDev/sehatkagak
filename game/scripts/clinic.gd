@@ -95,6 +95,7 @@ func _ready():
 	AudioServer.add_bus_effect(0,capture_effect)
 	if gallery:
 		room.crowd.queue([{"id":8,"seed":7},{"id":9,"seed":2},{"id":10,"seed":9}])
+		room.crowd.commit()
 		ep.safe=false
 		ep.event=null
 		ep.duration=1.0
@@ -128,7 +129,7 @@ func change(next):
 	room.patient.amplitude=0.0
 	room.doctor.amplitude=0.0
 	if state=="PATIENT_TALKING":
-		talk(ep.a,room.patient,ep.originalComment)
+		talk(ep.a,room.patient,ep.get("displayedComment",ep.originalComment))
 	if state=="DOCTOR_TALKING":
 		room.doctor.mood={"amused":"friendly","tired":"shocked","laughing":"friendly"}.get(ep.emotion,ep.emotion)
 		talk(ep.b,room.doctor,ep.dialogue)
@@ -140,17 +141,18 @@ func change(next):
 		room.director.visible=max_people>=4 and !room.photo.visible
 		if !ep.safe:
 			hud.stamp=0.0
-			sound("stamp")
+			sound("STAMP_APPROVED" if ep.outcome=="SEMBUH" else "STAMP_REJECTED")
 	report()
 
 func sound(key):
 	if mixer.is_inside_tree() and !gallery:mixer.play(key)
 
 func talk(audio,actor,text):
+	audio_time=0.0
 	clip=audio
 	speaker=actor
 	finished=false
-	subtitle_timeout=clamp(text.length()/15.0,1.7,14.0)
+	subtitle_timeout=clamp(text.length()/14.0,1.7,39.0)
 	if audio and audio.key.length()==64 and audio.key.is_valid_hex_number(false):
 		var path=folder.path_join("audio").path_join(audio.key+".wav")
 		if FileAccess.file_exists(path):
@@ -200,6 +202,7 @@ func set_config(c):
 	room.sun.shadow_enabled=p.shadows
 	max_people=int(p.visible)
 	room.director.visible=max_people>=4 and !room.photo.visible
+	hud.reveal_speed=c.cinematic.get("reveal",1.0)
 	hud.legend=c.legend
 	hud.demo=c.demo
 	hud.mock=c.mock
@@ -211,6 +214,11 @@ func set_config(c):
 func receive(m):
 	match m.type:
 		"config":set_config(m)
+		"sfx":mixer.play(m.id)
+		"music_changed":
+			if config.cinematic.track=="IMPORT":
+				mixer.current_track=""
+				mixer.configure(config)
 		"preload":warm.replace(m.list,int(config.perf.prefetch))
 		"rehearse":start_preview(m)
 		"previewStop":end_preview()
@@ -445,6 +453,7 @@ func _process(dt):
 			if timer>=ep.entry:
 				change("PATIENT_TALKING")
 		"PATIENT_TALKING","DOCTOR_TALKING":
+			if finished and state=="DOCTOR_TALKING":hud.subtitle_page(1.0)
 			if finished or (timer>=subtitle_timeout and (!clip or !voice.playing)):
 				print("RS_SPOKEN ",state," ",timer," ",finished)
 				voice.stop()

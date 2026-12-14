@@ -1,0 +1,94 @@
+import type { Variant } from "../shared/stories.ts"
+import { fixtures } from "./phase3-cast.ts"
+type Cast = [Variant, number, string, string][]
+const open: Cast = [
+  [
+    "HAPPY_WALK",
+    8,
+    "tio",
+    "Dok, senyum saya hilang tiap lihat kalender. Gajian masih dua minggu lagi.",
+  ],
+  [
+    "PAPER_TRAIL",
+    3,
+    "mira",
+    "Dok, daftar keluhan saya ada tiga jilid. Jilid pertama soal tetangga yang tiap pagi pinjam tangga buat ambil mangga di halaman saya padahal pohon itu sudah ditebang dua tahun lalu.",
+  ],
+  [
+    "HOTLINE",
+    9,
+    "yuda",
+    "Dok, tiap buka kulkas isinya cuma angin. Bekal saya kok suka hilang di kantor?",
+  ],
+]
+const episodes: Cast = [
+  ...open.slice(0, 2),
+  [
+    "WALLET",
+    1,
+    "bayu",
+    "Dok, saldo tinggal lima ribu. Kalau dompetnya saya balik, ada harapan uangnya nambah nggak?",
+  ],
+  [
+    "CLOUD_SHELTER",
+    11,
+    "kiki",
+    "Dok, sudah pindah kota buat melupakan mantan. Tiap mau keluar malah hujan di atas kepala saya.",
+  ],
+  [
+    "BED_RUNAWAY",
+    7,
+    "dina",
+    "Dok, saya alergi sama hari Senin. Baru dengar alarm saja rasanya pengin kabur sambil tiduran.",
+  ],
+  [
+    "VIP_CALL",
+    12,
+    "wulan",
+    "Dok, saya pesan antrean kelas bisnis. Katanya direktur sendiri yang bakal jawab telepon saya.",
+  ],
+  [
+    "CIRCUS",
+    16,
+    "doni",
+    "Dok, kucing saya lebih terkenal dari saya. Sekarang kalau saya lewat, orang malah nanya kucingnya mana.",
+  ],
+  [
+    "VAN",
+    2,
+    "ardi",
+    "Dok, saya lupa jalan pulang habis lembur. Di peta alamat rumah saya kok masih kantor?",
+  ],
+  [
+    "DOOR_JAM",
+    5,
+    "nadia",
+    "Dok, habis dipuji atasan tadi pagi, topi saya mendadak sempit. Ada apa sama kepala saya?",
+  ],
+  [
+    "UFO",
+    6,
+    "galih",
+    "Dok, rumah saya di planet sebelah. Kalau saya dijemput dari sini, ada tempat parkirnya nggak?",
+  ],
+  [
+    "GOLD_CHAIR",
+    17,
+    "danu",
+    "Dok, saya kecanduan gratis ongkir. Boleh minta diantar sampai depan?",
+  ],
+  ["VACATION", 10, "dimas", "Dok, bantal saya minta cuti."],
+  ["VICTORY_POSE", 15, "ria", "Dok, saya juara bangun siang."],
+  ["BED_SLEEP", 4, "tata", "Dok, saya mau tidur lima menit lagi."],
+  ["GAME", 13, "ino", "Dok, habis mabar jempol saya gerak sendiri."],
+]
+export function cast(mode?: string): Cast {
+  return mode === "proto"
+    ? [...open, ...episodes.slice(3, 9)]
+    : mode === "art"
+      ? episodes
+      : fixtures
+}
+export function count(mode?: string) {
+  return mode === "proto" ? 3 : mode === "art" ? 10 : fixtures.length
+}

@@ -1,5 +1,67 @@
 # Catatan implementasi
 
+## Phase 4 · 14 Desember 2026
+
+Checkpoint lokal awal `checkpoint/pre-art-010e685`. Kode fase 3 berada di `010e685`. [Panduan studio dan perbandingan](docs/DIRECTION.md) · [Data rekaman](docs/benchmarks/phase4.json)
+
+### Audit dan keputusan visual
+
+Saya mengekstrak 148 sampel berkala dari demo lengkap fase 3 dengan selang 2,5 detik, serta 92 sampel dari `hrdcontohlive.mp4` dengan selang dua detik. Saya juga memeriksa tangkapan perbandingan lama, galeri gestur dan cuplikan suara. Pada fase 3, sebagian wajah dan tangan tertutup meja, monitor atau kepala lawan bicara. Bidang lantai kosong dan dominasi biru muda mengurangi pemisahan area depan dan belakang. Rekaman HRD menunjukkan beberapa pilihan yang relevan untuk klinik.
+
+| Waktu acuan | Yang terlihat atau terdengar | Penerapan di klinik |
+| --- | --- | --- |
+| 00:09–00:13 | Antrean berbaris di jalur berpembatas sebelum kamera berbalik ke pembicara. | Meja menghadap jalur antrean, kamera dari belakang lalu potong ke pasien. Avatar diambil dari urutan dan seed pasien berikutnya. |
+| 00:15–00:23 dan 00:35–00:39 | Tiga perempat, pandangan depan, berkas terlihat di tangan, latar panel lebih gelap. | Panel teal, papan kuningan, meja kayu dan alas navy. Lapisan kamera menyembunyikan kursi dan pemain yang menghalangi bidang dekat. Sudut samping tetap memperlihatkan monitor. |
+| 00:25–00:31 dan 00:53–00:59 | Perubahan penampilan, reaksi, jalan keluar dan pergantian sudut. | Gestur, gerak kursi dan benda mengikuti waktu adegan. Kamera mengikuti pemain, memakai potongan langsung ketika berpindah sisi meja. |
+| 01:19–01:28 | Percakapan panjang dan lelucon tentang batas komentar. | Teks pasien terang, teks dokter navy berbingkai emas, pergantian halaman dan tatapan kamera. Teks yang tersembunyi dikecualikan dari permintaan AI. |
+| 01:45–02:16 | Insert dering telepon, ekspresi saat menerima panggilan lalu lift dan rombongan. | Telepon merah, gagang bergerak ke telinga, lift beraksen emas, karpet merah, kursi, pendamping dan lambaian. |
+
+Klip acuan memperdengarkan melodi pendek, bas, jeda dan aksen yang berlanjut di sela dialog. Pengukuran EBU R128 memberi sekitar −14,3 LUFS dan LRA 6,1 LU untuk acuan, −17,7 LUFS dan LRA 14,6 LU untuk demo lama. Seluruh musik dan efek fase ini disintesis untuk proyek. Tidak ada cuplikan, audio atau model HRD dalam distribusi.
+
+### Uji prototipe sebelum lokasi lain
+
+Prototipe lokal **83,13 detik** memuat Tio, Mira dan Yuda. Keenam klip suara selesai. Saya meninjau 54 bingkai sepanjang rekaman dan mendengarkan bagian awal, putaran musik sekitar detik 39 dan telepon menjelang akhir. Angka rata-rata 24,88 FPS. Pola percakapan dan waktu per episode sudah terbaca, termasuk jeda sebelum telepon dan punchline berkas panjang. Timbre suara mock masih mekanis. Dibanding acuan, antrean awal terdesak ke tepi kanan, tangan dokter berada terlalu dekat ke balon dan keluhan kedua bertahan sekitar 9,4 detik di satu sudut. Kamera diperlebar dari belakang antrean, titik bidik medium diturunkan untuk memperlihatkan tangan, dan pengarah bisa memberi potongan reaksi atau perubahan sudut untuk komentar panjang. Saya memeriksa hasil koreksi pada gambar Godot sebelum merampungkan set lainnya.
+
+### Perubahan teknis
+
+- Ruang periksa memakai susunan baru. Lima slot avatar dapat dipakai ulang, diikuti papan antrean, kursi sisi, jalur pembatas dan suster bergerak. Kegiatan latar diperbarui dengan frekuensi terbatas saat terlihat. Lokasi lainnya memakai kayu dan sage di koridor, navy di radiologi, tirai hijau lembut di ruang tindakan, furnitur pastel di rawat inap, dekorasi merah emas di VIP dan fasad terakota di luar.
+- Perencanaan kamera dan akting memakai durasi masing-masing suara. Batas tindakan visual tetap terpisah. Peralihan setelah percakapan mengikuti sinyal pemutar dengan mode subtitel jika sintesis gagal. Jalur antrean, hadiah, kesulitan dan pemilihan hasil tetap di backend. Seleksi varian untuk demo berada pada skrip simulasi terisolasi.
+- Teks mentah diperiksa lebih dulu. Batas grafem, piksel dan durasi pasien berlaku sebelum dokter menanggapi. Pekerjaan antar pasien berjalan di pool terbatas. Perubahan tampilan mempertahankan audio yang sudah siap.
+- Mixer Godot tetap hidup lintas lokasi dengan dua musik orisinal, satu slot WAV lokal, redaman halus, limiter dan 21 pratinjau efek. Tidak ada dependensi baru. Lihat panduan untuk pengaturan impor dan regenerasi aset.
+
+### Pemeriksaan dan pengukuran
+
+Node 26, Windows, 6 vCPU. Godot 4.8 Compatibility memakai ANGLE melalui Microsoft Basic Render Driver. Target 25 FPS, lebar render dunia 480 piksel, hasil komposit vertikal 720 × 1280 dengan H.264 x264 ultrafast dan AAC. Rekaman berjalan memakai data lokal terpisah. Dialog dihasilkan dalam simulasi dengan penyedia mock dan eSpeak NG bahasa Indonesia.
+
+- Semua 26 tes Node lulus, termasuk 3.000 entri antrean, perpindahan prioritas dan gift, pemulihan READY, validasi hasil, moderasi teks lengkap, batas grafem, pengukuran teks, durasi suara dan pemetaan efek. Build TypeScript dan Vite berhasil. Ada peringatan bundler untuk direktif pustaka ikon.
+- Chrome menguji sembilan tampilan, layar sempit, mode HARD, simulator hadiah, kontrol kamera, impor WAV, pratinjau suara, pengaturan tersimpan dan pemuatan ulang. Uji impor dua detik teramati berulang di Godot. Pengujian kontrak penyedia eksternal berlangsung di loopback.
+- Pemeriksaan gambar di Godot Windows mencakup 26 varian di empat momen per varian, 50 pose dan 18 avatar duduk. Masing-masing mencatat nol galat setelah perbaikan. Galeri sebelumnya memakai slot lama ketika berganti kelompok NPC. Saya perbaiki penerapan daftar pemeran saat pergantian uji dan masker kamera pasien pengganti dokter. Semua lokasi muncul dalam pengujian galeri. Demo pilihan menampilkan 6 lokasi.
+- Hasil rekaman pilihan memuat 10 episode dan 20 klip selesai. Durasi episode rata-rata 27,97 detik dengan rentang 24,15–32,60 detik. Jeda pergantian pemain rata-rata 0,041 detik. Tiga avatar siap pada 178 dari 178 sampel selama tindakan. Ada 31 sudut kamera dan 21 jenis gestur dokter yang tercatat.
+- Versi pertama menahan gambar telepon, ambulans dan cermin selama 0,72–1,12 detik. Saya menambahkan gerak kamera saat dering, lambaian suster dan gerakan membungkuk di depan cermin. Saya juga menyesuaikan musik bawaan +3,2 dB dan melembutkan desis hujan. Pada rekaman ulang saya memeriksa 80 bingkai sepanjang sepuluh episode dan mendengarkan ulang efek, musik serta transisi suara. FFmpeg memeriksa seluruh 7.033 frame pada 144 × 256. Tidak terdeteksi layar hitam atau gambar beku selama sedikitnya 0,65 detik pada ambang −50 dB. Loudness akhir −17,6 LUFS, LRA 13,7 LU, true peak −1,8 dBTP. Selisih durasi video dan audio 13 ms. Durasi MP4 4 menit 41,33 detik, 10 bab. Pemutar lokal diuji dengan pencarian, filter langka, lompat ke aksi, awal episode dan lebar 390 piksel.
+
+| Metrik | Hasil |
+| --- | --- |
+| FPS Godot | Rata-rata 24,80, minimum 19, P95 25 |
+| Waktu frame | 7254 sampel dengan rata-rata 40,313 ms, P95 41,67 ms dan maksimum 108,47 ms |
+| Perpindahan lokasi ke frame pertama | 16 perpindahan, rata-rata 20,47 ms, P95 34,91 ms. Pemuatan pertama dikecualikan |
+| Keterlambatan | 32 frame melebihi 60 ms, perkiraan 36 interval terlewat selama perekaman, 0 pemeriksaan pipa encoder tertunda |
+| Mesin keseluruhan | CPU rata-rata 83,80% dan RAM terpakai 7,16 GiB |
+| TTS simulasi | 26 klip termasuk prefetch, WAV pertama 583,1 ms, waktu sintesis dibagi durasi audio 0,028 |
+| Musik dan efek | 1 pemutaran awal, 7 putaran, 40 perubahan status redaman suara, 28 bunyi unik |
+
+CPU proses menggunakan selisih waktu CPU dibagi waktu pengamatan dan enam prosesor logis. Kolom RAM memakai working set. Ada 145 sampel selama FFmpeg dan Godot aktif. Chrome diuji terpisah dengan 27 sampel proses untuk dashboard. Proses Chrome lain di mesin dikecualikan dari uji dashboard.
+
+| Proses | CPU rata-rata | CPU P95 | RAM rata-rata (MiB) | RAM puncak (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Godot | 61,54% | 72,91% | 348,2 | 367,1 |
+| Server Node | 1,57% | 2,47% | 144,1 | 198,7 |
+| FFmpeg | 4,13% | 5,57% | 45,6 | 48,3 |
+| Chrome saat uji terpisah | 8,32% | 16,85% | 584,4 | 704,3 |
+
+Hitungan renderer sejak startup mencapai 40. Estimasi selama rekaman memakai selang frame Godot di atas 1,5 kali target. Perkiraan ini tidak bisa dijumlahkan dengan hitungan renderer atau pipa encoder. Perekam mengacu ke jam audio untuk menjaga sinkronisasi MP4 dan dapat mengulang gambar. Tidak tersedia hitungan pasti gambar unik yang dibuang oleh encoder atau platform siaran. Durasi berkas mengikuti jam audio, sedangkan waktu pengukuran proses mengikuti jam sistem.
+
+Demo, prototipe, pemutar HTML dan berkas sebelum–sesudah lengkap disimpan secara lokal di folder RS Sehat Kagak - Phase 4 di samping repositori. Repositori menyertakan kode, aset audio orisinal, enam lembar perbandingan dan angka pengukuran. Laras, Ollama Cloud, TikTok, RTMP dan Linux VPS belum diuji langsung pada putaran ini. Beban saat siaran dengan penyedia nyata perlu diukur terpisah.
+
 ## Phase 3 · 13 Desember 2026
 
 Saya memeriksa rekaman lengkap fase 2, tangkapan layar dan alur kode dari antrean sampai hasil. Bimo sering terlihat diam saat pasien bicara, sudut kamera menyembunyikan sebagian gerak tangan dan ruang tunggu kosong. Saya membuat checkpoint lokal `checkpoint/pre-acting-5ecdcd3` di `5ecdcd3` sebelum menerapkan perubahan di proyek yang sama. Berkas referensi HRD `1001475660.mp4` tidak ditemukan.

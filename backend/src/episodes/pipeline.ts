@@ -1,3 +1,4 @@
+import { comment, clusters, speechPages } from "./dialogue.ts"
 import { actingPlan } from "./acting.ts"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
@@ -33,7 +34,7 @@ export class Pipeline {
     this.ttsJobs = new Pool(q.s.cfg.tts.concurrency)
     for (const row of q.s.all("SELECT id,bundle FROM patients WHERE status='READY'")) {
       const b = JSON.parse(row.bundle)
-      if (!b.visualId || [b.a, b.b].some((c) => c && !this.exists(c)))
+      if (!b.visualId || !b.displayedComment || [b.a, b.b].some((c) => c && !this.exists(c)))
         q.s.run("UPDATE patients SET status='WAITING',bundle=NULL WHERE id=?", row.id)
     }
   }
@@ -51,8 +52,10 @@ export class Pipeline {
     c = this.q.s.cfg,
     preview = false,
     choice?: Plan,
+    cut = false,
   ): Promise<Reply> {
     const input = {
+      cutJoke: cut && Math.random() * 100 < c.cinematic.cutJoke,
       text,
       outcome,
       cfg: c,
@@ -124,20 +127,52 @@ export class Pipeline {
           : "patient_male"
         : c.tts.patient
     try {
-      const ai = p.safe
-        ? Promise.resolve(safety)
-        : this.doctor(p.id, p.moderatedComment, p.outcome, signal, c, false, choice)
-      const [a, [reply, b]] = await Promise.all([
-        this.say(p.id, p.originalComment, voice, signal, c),
-        ai.then(async (reply) => {
-          signal.throwIfAborted()
-          s.run(
-            "UPDATE patients SET reason='Menunggu audio dokter' WHERE id=? AND status='PREPARING'",
-            p.id,
-          )
-          return [reply, await this.say(p.id, reply.dialogue, c.tts.doctor, signal, c)] as const
-        }),
-      ])
+      // Keep the individual voice bounded before revealing the visible prefix to the doctor.
+      // Different patients still run in parallel, sorted by queue priority.
+      let visible = comment(p.originalComment, c)
+      const speakPatient = () => this.say(p.id, visible.displayedComment, voice, signal, c)
+      let a = await speakPatient()
+      for (let retry = 0; a && a.duration > c.cinematic.patientSeconds; retry++) {
+        if (!c.cinematic.truncation || retry === 3) {
+          a = null
+          break
+        }
+        const limit = Math.floor(
+          ((clusters(visible.displayedComment).length * c.cinematic.patientSeconds) / a.duration) *
+            0.9,
+        )
+        const shorter = comment(p.originalComment, c, limit)
+        if (shorter.displayedComment === visible.displayedComment) {
+          a = null
+          break
+        }
+        visible = shorter
+        a = await speakPatient()
+      }
+      signal.throwIfAborted()
+      const text = visible.displayedComment
+      if (text !== p.moderatedComment) {
+        s.run(
+          "UPDATE patients SET moderatedComment=? WHERE id=? AND status='PREPARING'",
+          text,
+          p.id,
+        )
+        const match = { text, outcome: p.outcome, forced: p.forced, event: p.event }
+        if (!p.safe) {
+          choice = plan(c, match, s.read<History>("storyHistory", { used: {} }))
+          if (choice.selected) this.reserved.set(p.id, choice.selected)
+          else this.reserved.delete(p.id)
+        }
+      }
+      const reply = p.safe
+        ? safety
+        : await this.doctor(p.id, text, p.outcome, signal, c, false, choice, visible.isTruncated)
+      signal.throwIfAborted()
+      s.run(
+        "UPDATE patients SET reason='Menunggu audio dokter' WHERE id=? AND status='PREPARING'",
+        p.id,
+      )
+      const b = await this.say(p.id, reply.dialogue, c.tts.doctor, signal, c)
       signal.throwIfAborted()
       if ([a, b].some((clip) => clip && !this.exists(clip))) {
         s.run(
@@ -147,17 +182,19 @@ export class Pipeline {
         return
       }
       const bundle = {
-        acting: actingPlan(c, p.moderatedComment, reply, a, b, !!p.safe),
+        ...visible,
+        doctorPages: speechPages(reply.dialogue),
+        acting: actingPlan(c, text, reply, a, b, !!p.safe),
         ...reply,
         action: reply.variant ? reply.action : "NONE",
         variant: reply.variant || "",
         ...timeline(c, reply.variant),
         visualId: [p.episodeId, reply.variant || "NONE", c.cinematic.variety].join("/"),
-        subtitles: [p.originalComment, reply.dialogue],
+        subtitles: [text, reply.dialogue],
         id: p.id,
         episodeId: p.episodeId,
         username: p.username,
-        originalComment: p.originalComment,
+        originalComment: text,
         avatarSeed: p.avatarSeed,
         safe: !!p.safe,
         outcome: p.outcome,
@@ -298,6 +335,11 @@ export class Pipeline {
           old.game.custom,
           old.game.humor,
           old.game.maxDialogue,
+          old.game.maxComment,
+          old.cinematic.truncation,
+          old.cinematic.bubbleLines,
+          old.cinematic.patientSeconds,
+          old.cinematic.cutJoke,
           old.game.actions,
           old.cinematic.variants,
           old.cinematic.scenes,
@@ -322,6 +364,11 @@ export class Pipeline {
           c.game.custom,
           c.game.humor,
           c.game.maxDialogue,
+          c.game.maxComment,
+          c.cinematic.truncation,
+          c.cinematic.bubbleLines,
+          c.cinematic.patientSeconds,
+          c.cinematic.cutJoke,
           c.game.actions,
           c.cinematic.variants,
           c.cinematic.scenes,

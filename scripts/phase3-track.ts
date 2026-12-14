@@ -1,7 +1,8 @@
 import { Studio } from "../backend/src/api/studio.ts"
 import { appendFileSync } from "node:fs"
 import { join } from "node:path"
-import { fixtures } from "./phase3-cast.ts"
+import { cast, count } from "./phase4-cast.ts"
+const fixtures = cast(process.env.RS_REEL)
 import assert from "node:assert/strict"
 // Only used via --import by the isolated recording harness. Keep production ranking and validation.
 const tracked = new WeakSet<Studio>()
@@ -24,6 +25,8 @@ Studio.prototype.tick = function () {
         if (row.phase === "TREATMENT")
           console.log("Adegan", row.id, fixtures[(row.id ?? 1) - 1]?.[0], row.t.toFixed(2))
       }
+      if (m.type === "done" && this.q.active?.id === count(process.env.RS_REEL))
+        this.q.manage("pause")
       orig?.(m)
     }
     const build = this.p.build.bind(this.p)

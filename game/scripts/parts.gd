@@ -239,3 +239,11 @@ static func wheel(root,pos,r,depth,metal):
 		cyl(hub,Vector3(0,0,d*.65*depth),r*.217,depth*.132,"203e5b").rotation.x=PI/2
 	batch(hub)
 	return hub
+
+static func layer(root,bits):
+	for visual in root.find_children("*","VisualInstance3D",true,false):
+		visual.layers=bits
+
+static func contact(strength):
+	var m=paint("153c522c")
+	m.albedo_color=Color("153c52",clampf(.175*strength,0,.63))

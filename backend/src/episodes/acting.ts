@@ -67,7 +67,7 @@ export function shortlist(c: Config, id?: Variant): Gesture[] {
   ]
 }
 const duration = (audio?: { duration: number } | null, text = "") =>
-  audio?.duration || Math.max(1.7, Math.min(14, text.length / 15))
+  audio?.duration || Math.max(1.7, Math.min(39, text.length / 14))
 export function actingPlan(
   c: Config,
   text: string,
@@ -84,11 +84,19 @@ export function actingPlan(
     second = duration(b, line.dialogue)
   const shock = /saldo|ribu|juta|kalah|mantan|senin|hilang/i.test(text)
   const response = (id && cues[id]) || "NOD_HEAD"
-  const listen: Gesture = shock
-    ? "WRITE_PRESCRIPTION"
-    : (
-        ["OPEN_PATIENT_FILE", "WRITE_PRESCRIPTION", "READ_PATIENT_FILE", "CHECK_WATCH"] as Gesture[]
-      )[r % 4]
+  const listen: Gesture =
+    id === "PAPER_TRAIL"
+      ? "OPEN_PATIENT_FILE"
+      : shock
+        ? "WRITE_PRESCRIPTION"
+        : (
+            [
+              "OPEN_PATIENT_FILE",
+              "WRITE_PRESCRIPTION",
+              "READ_PATIENT_FILE",
+              "CHECK_WATCH",
+            ] as Gesture[]
+          )[r % 4]
   const react: Gesture = shock
     ? "RAISE_EYEBROW"
     : (["NOD_HEAD", "COVER_MOUTH_LAUGH", "RUB_CHIN", "ADJUST_GLASSES"] as Gesture[])[r % 4]
@@ -99,6 +107,17 @@ export function actingPlan(
         r % 2 ? "ADJUST_GLASSES" : "RUB_CHIN",
         response,
       ]
+  if (!safe && second >= 8 && auto.length === 3) {
+    auto[1] =
+      id === "WALLET"
+        ? "POINT_AT_MONITOR"
+        : id === "PAPER_TRAIL"
+          ? "READ_PATIENT_FILE"
+          : id === "HAPPY_WALK"
+            ? "POINT_AT_PATIENT"
+            : auto[1]
+    if (id === "PAPER_TRAIL" || id === "HAPPY_WALK") auto[2] = "LOOK_AT_CAMERA"
+  }
   const phrase = (ids: Gesture[]) =>
     ids.map((key, i) => ({
       id: key,
@@ -122,7 +141,7 @@ export function actingPlan(
         const limit = Math.max(0.38, (sorted[i + 1]?.at ?? 1) * seconds - at)
         const span = Math.min(
           seconds - at,
-          spec.duration * delay,
+          spec.duration * delay * (g.id === "READ_PATIENT_FILE" && seconds > 6 ? 1.75 : 1),
           spec.interrupt === "finish" ? Math.max(0.67, limit) : limit,
         )
         until = at + span
@@ -139,39 +158,91 @@ export function actingPlan(
         : /GAME|WALLET|CIRCUS/.test(id || "")
           ? "embarrassed"
           : ["confused", "friendly", "shocked", "amused"][r % 4]
-  const lens = (n: number, who: string) =>
-    f.closeup && n < f.closeRate ? who + "_CLOSEUP" : who + "_MEDIUM"
-  const hint = f.metadata && line.cameraHint
+  const listenKeys = fit(
+    phrase(
+      safe
+        ? ["NOD_HEAD"]
+        : first > 6
+          ? [listen, "NOD_HEAD", "READ_PATIENT_FILE", react]
+          : [listen, react],
+    ),
+    first,
+  )
+  const speakKeys = fit(spoken, second)
   const camera = (patient: boolean, seconds: number) => {
-    const who = patient ? "PATIENT" : "DOCTOR",
-      n = patient ? r : (r * 17 + 13) % 100
+    const n = patient ? r : (r * 17 + 13) % 100
+    const front = patient ? "PATIENT_FRONT_MEDIUM" : "DOCTOR_FRONT_MEDIUM"
+    const angle = patient
+      ? ["PATIENT_LEFT_3Q", "PATIENT_RIGHT_3Q"]
+      : ["DOCTOR_LEFT_3Q", "DOCTOR_RIGHT_3Q"]
     const main =
-      f.preset === "SHOULDER" || (f.preset === "STORY" && n % 4 === 0)
-        ? "OVER_SHOULDER_" + (patient ? "DOCTOR" : "PATIENT")
-        : lens(n, who)
-    const firstShot =
-      !f.enabled || f.preset === "WIDE"
-        ? "ROOM_WIDE"
-        : !patient && hint && f.dynamic && (f.closeup || !hint.endsWith("CLOSEUP"))
-          ? hint
-          : main
-    const tracks = [{ at: 0, shot: firstShot }]
-    if (
-      !safe &&
-      f.enabled &&
-      f.dynamic &&
-      f.preset === "STORY" &&
-      seconds >= 2.05 &&
-      n < f.reactionRate
-    ) {
-      if (patient && (shock || n % 2 === 1)) {
-        tracks[0].shot = n % 3 === 0 ? "DOCTOR_MEDIUM" : "SIDE_TWO_SHOT"
-        tracks.push({ at: Math.max(1.08, seconds * 0.52), shot: main })
-      } else
-        tracks.push({
-          at: seconds - (patient ? 1.29 : 1.61),
-          shot: patient ? "DOCTOR_MEDIUM" : n % 2 ? "PATIENT_MEDIUM" : "SIDE_TWO_SHOT",
-        })
+      f.preset === "PORTRAIT" || (f.preset !== "SHOULDER" && n < f.frontWeight)
+        ? front
+        : angle[n % 2]
+    if (!f.enabled || f.preset === "WIDE") return [{ at: 0, shot: "TWO_SHOT", choices: [] }]
+    const hint = !patient && f.metadata && f.dynamic && line.cameraHint
+    const firstShot = hint && (f.closeup || !hint.endsWith("CLOSEUP")) ? hint : main
+    const tracks = [
+      {
+        at: 0,
+        shot: firstShot,
+        choices:
+          hint || !f.dynamic || f.preset === "PORTRAIT"
+            ? []
+            : ([angle[1 - (n % 2)], front, angle[n % 2]] as string[]),
+      },
+    ]
+    if (safe || !f.dynamic || seconds < 3.65) return tracks
+    const add = (at: number, shot: string) => {
+      const prev = tracks.at(-1)!
+      if (at - prev.at >= 1.41 && seconds - at >= 1.12 && prev.shot !== shot)
+        tracks.push({ at, shot, choices: [] })
+    }
+    if (patient) {
+      // Only leave the guest for a meaningful listening reaction.
+      if (f.listen && seconds > 4.1 && n < f.reactionRate) {
+        const key =
+          seconds > 6 ? listenKeys.find((k) => k.id === "READ_PATIENT_FILE") : listenKeys.at(-1)
+        add(
+          Math.max(1.81, (key?.at ?? seconds * 0.64) - 0.27),
+          seconds > 6 ? "DOCTOR_SIDE_MEDIUM" : shock ? "DOCTOR_LEFT_3Q" : "DOCTOR_FRONT_MEDIUM",
+        )
+        if (seconds > 7.4) add(seconds - 1.88, f.closeup ? "PATIENT_REACTION_CLOSE" : front)
+      } else if (seconds > 6.5) {
+        add(seconds * 0.54, firstShot === front ? angle[n % 2] : front)
+      }
+    } else {
+      const last = speakKeys.at(-1)
+      if (seconds >= 7.6) {
+        const turn = speakKeys.find((k) => k.at >= 2.25)
+        const hand = turn?.id || ""
+        add(
+          turn?.at ?? seconds * 0.362,
+          /POINT|CALL|TAP|FILE|WRITE/.test(hand)
+            ? "DOCTOR_SIDE_MEDIUM"
+            : main === front
+              ? angle[n % 2]
+              : front,
+        )
+      }
+      if (
+        seconds > 10.2 &&
+        n < f.reactionRate &&
+        !/POINT|CALL|FILE|DROP_PEN|CHECK_WATCH|WRITE|TAP_DESK/.test(last?.id || "")
+      )
+        add(seconds * 0.59, f.closeup ? "PATIENT_REACTION_CLOSE" : "PATIENT_FRONT_MEDIUM")
+      const hands = last && /POINT|CALL|FILE|DROP_PEN|CHECK_WATCH|WRITE|TAP_DESK/.test(last.id)
+      if (hands)
+        add(
+          Math.max(seconds * 0.57, (last?.at ?? 0) - 0.25),
+          last?.id === "POINT_AT_MONITOR" ? "DOCTOR_SIDE_MEDIUM" : "DOCTOR_LEFT_3Q",
+        )
+      else if (f.closeup && (n * 31 + 11) % 100 < f.closeRate)
+        add(seconds - Math.min(2.66, seconds * 0.425), "DOCTOR_FRONT_CLOSE")
+      else if (n < f.reactionRate)
+        add(seconds - 1.62, f.closeup ? "PATIENT_REACTION_CLOSE" : "PATIENT_FRONT_MEDIUM")
+      if (tracks.at(-1)!.shot.startsWith("PATIENT_") && seconds > 10)
+        add(seconds - 1.96, "DOCTOR_FRONT_MEDIUM")
     }
     return tracks
   }
@@ -183,8 +254,8 @@ export function actingPlan(
       : f.metadata && line.patientReaction
         ? line.patientReaction.toLowerCase()
         : reaction,
-    listen: fit(phrase(safe ? ["NOD_HEAD"] : [listen, react]), first),
-    speak: fit(spoken, second),
+    listen: listenKeys,
+    speak: speakKeys,
     guest: camera(true, first),
     doctor: camera(false, second),
     first,

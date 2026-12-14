@@ -22,6 +22,7 @@ func _init(stage):
 	for id in registry.behaviors:items.append(["npc",id])
 	room.configure({"energy":1.0,"intensity":1.0,"npcRate":15,"crowd":3,"nurse":false})
 	room.crowd.queue([{"id":1,"seed":2},{"id":2,"seed":7},{"id":3,"seed":9}])
+	room.crowd.commit()
 	host.switch("TREATMENT")
 	DirAccess.make_dir_recursive_absolute(host.folder.path_join("acting"))
 	actual=DisplayServer.get_name()!="headless"
@@ -36,7 +37,7 @@ func advance(dt):
 		host.acting.reset()
 		host.ep.diagnosisLabel=key.replace("_"," ")
 		host.hud.queue_redraw()
-		room.camera.go({"gesture":"DOCTOR_MEDIUM","expression":"DOCTOR_CLOSEUP","npc":"WAITING_AREA"}[mode],true)
+		room.camera.go({"gesture":"DOCTOR_SIDE_MEDIUM" if key in ["POINT_AT_MONITOR","READ_PATIENT_FILE","WRITE_PRESCRIPTION"] else "DOCTOR_MEDIUM","expression":"DOCTOR_CLOSEUP","npc":"WAITING_AREA"}[mode],true)
 		if mode=="expression":role.mood=key
 		if mode=="npc":
 			room.patient.visible=false

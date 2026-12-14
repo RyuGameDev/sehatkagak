@@ -18,27 +18,59 @@ var stamp=0.0
 var debug_text=""
 var pages=[]
 var page=0
+var reveal_speed=1.0
+var line_weight=0.0
+var total=0.0
+var progress=0.0
 
 func subtitle_page(fraction):
-	if pages.size()<2:return
-	var next=0
-	for j in pages.size():
-		if fraction>=pages[j][0]:next=j
-	if next!=page:
-		page=next
-		queue_redraw()
+	if pages.is_empty() or state!="DOCTOR_TALKING":return
+	var clock=clampf(fraction,0,1)*total
+	var dest=0
+	while dest<pages.size()-1 and clock>=pages[dest].weight:
+		clock-=pages[dest].weight
+		dest+=1
+	page=dest
+	var ratio=clock/maxf(.01,pages[page].weight)
+	# Complete every page before advancing, even at the slowest reveal setting.
+	progress=clampf(pow(ratio,1.0/reveal_speed)*1.17+.055,0,1)
+	queue_redraw()
 
-func paginate(line):
-	var part=""
-	var offset=0
-	for word in line.split(" ",false):
-		if part.length()>=56 or (part.length()>34 and part[-1] in [".","!","?",","] and line.length()-offset-part.length()>16):
-			pages.append([float(offset)/line.length(),part])
-			offset+=part.length()+1
-			part=""
-		if !part.is_empty():part+=" "
-		part+=word
-	if part!="":pages.append([float(offset)/line.length(),part])
+func bubble(patient,author):
+	var content=pages[page]
+	var rows=content.rows
+	var bg="fff8e8" if patient else "192e3f"
+	var ink="1a3041" if patient else "fff6df"
+	var accent="155559" if patient else "ffcf72"
+	var h=72+rows.size()*37
+	var y=1078-h
+	panel(29,y+7,600,h,"1d162f66",22)
+	panel(29,y,600,h,bg,22,3,"254a54" if patient else "eab962")
+	var start=52
+	if patient:
+		if pic:draw_texture_rect(pic,Rect2(start,y+13,39,39),false)
+		else:
+			panel(start,y+11,40,40,"c2e5d9",20)
+			txt(author.substr(1,1).to_upper(),start,y+39,22,accent,40)
+		start+=53
+	else:
+		plus(start+12,y+31,22,accent)
+		start+=38
+	txt(author,start,y+39,23,accent,394,HORIZONTAL_ALIGNMENT_LEFT,950)
+	if pages.size()>1:txt(str(page+1)+" / "+str(pages.size()),516,y+38,18,accent,83)
+	var left=content.weight*(1.0 if patient else progress)
+	for j in rows.size():
+		var row=rows[j]
+		var visible_row=""
+		var size=28
+		var font=P.font(820)
+		while size>12 and font.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>552:size-=1
+		for glyph in row:
+			if left<=0.0:break
+			visible_row+=glyph
+			left-=5 if glyph in [".","!","?",","] else 1
+		if patient or progress>=1.0:visible_row=row
+		txt(visible_row,54,y+80+37*j,size,ink,552,HORIZONTAL_ALIGNMENT_LEFT,820)
 var styles={}
 
 func panel(x,y,w,h,col,r=24,border=0,stroke=NAVY):
@@ -68,10 +100,14 @@ func set_state(s,e):
 	state=s
 	ep=e
 	page=0
-	pages.clear()
-	if state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
-		var line=e.originalComment if s=="PATIENT_TALKING" else e.dialogue
-		if line.length()>70:paginate(line)
+	total=0.0
+	progress=.09
+	pages=[]
+	if s=="PATIENT_TALKING" and e.has("patientLines"):
+		pages=[{"rows":e.patientLines,"weight":1}]
+	elif s=="DOCTOR_TALKING" and e.has("doctorPages"):
+		pages=e.doctorPages
+	for item in pages:total+=item.weight
 	stamp=1.0 if state in ["PATIENT_EXIT","NEXT_PATIENT"] else 0
 	queue_redraw()
 
@@ -110,7 +146,7 @@ func _draw():
 		msg=""
 		nameplate="@"+ep.username+"    /    #"+str(int(ep.id))
 	elif talking:
-		msg=pages[page][1] if !pages.is_empty() else (ep.originalComment if who else ep.dialogue)
+		msg=ep.get("displayedComment",ep.originalComment) if who else ep.dialogue
 		nameplate="@"+ep.username+"    /    #"+str(int(ep.id)) if who else "dr. "+stats.get("doctor","Bimo")
 	elif state in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT"]:
 		msg=ep.get("diagnosisLabel","")
@@ -122,6 +158,10 @@ func _draw():
 			panel(-169,-32,338,65,MINT if ep.outcome=="SEMBUH" else YELLOW,10,3,NAVY)
 			txt(ep.outcome.replace("_"," "),-162,16,44,NAVY,324,HORIZONTAL_ALIGNMENT_CENTER,980)
 			draw_set_transform(Vector2.ZERO)
+	if talking and !pages.is_empty():
+		bubble(who,nameplate)
+		msg=""
+		nameplate=""
 	var fs=30 if talking else 25
 	var f=P.font(820)
 	var ht=0.0
@@ -150,4 +190,5 @@ func _draw():
 	txt("SIMULASI KOMEDI AI  •  BUKAN LAYANAN KESEHATAN",40,1116,18,WHITE,570)
 	if mock or demo:
 		var label=("DEMO   " if demo else "")+("SUARA MOCK" if mock else "LARAS")
-		txt(label,36,1153,16,NAVY,579)
+		panel(192,1132,267,30,"142d43ea",12)
+		txt(label,197,1154,16,WHITE,257)

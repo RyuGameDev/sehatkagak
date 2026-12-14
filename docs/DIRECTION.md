@@ -1,0 +1,64 @@
+# Mengarahkan siaran · Fase 4
+
+Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontrol. Uji kamera atau pratinjau dapat dipakai di simulasi dengan Godot tersambung dan perekaman berhenti.
+
+| Tab | Pengaturan yang bisa diperiksa |
+| --- | --- |
+| Tampilan | Pagi, Senja, Petang, warna panel dan kursi, kayu meja, intensitas cahaya dan bayangan kontak. |
+| Ruang tunggu | Tampilkan 0–5 avatar dari antrean. Pilih jalur diagonal atau lurus, pembatas, gerakan latar dan suster. Perubahan urutan selama percakapan diterapkan pada pergantian pemain. |
+| Kamera | Bobot frontal memengaruhi pilihan awal dalam mode cerita. Sudut lain mengikuti aksi tangan, reaksi, pengulangan dua sudut terakhir dan instruksi akting yang valid. Pilih Uji kamera untuk menguji posisi statis. |
+| Dialog | Target kata untuk model AI, batas karakter tanggapan, kecepatan teks, jumlah baris dan batas panjang komentar serta durasi suara pasien. |
+| Cerita | Cepat, Seimbang, Hiburan atau Kustom. Mode Kustom membuka durasi tindakan biasa dan spesial. Masing-masing varian memiliki batas sendiri. Pengaturan ini mengubah tindakan visual. Fase bicara menunggu pemutar suara selesai. |
+| Suara | Suara dokter dan pasien, volume efek, suasana, musik, redaman, pilihan musik, impor dan pratinjau efek. |
+
+### Komentar dan privasi
+
+1. Periksa teks lengkap hingga 1.500 titik kode Unicode. Teks yang melanggar batas masukan ditolak. Keluhan serius yang dikenali melewati jalur aman tanpa penanganan komedi, lelucon potongan atau stempel.
+2. Simpan sumber terpisah di SQLite. Teks sumber hanya diperlukan oleh pengelola dan untuk perhitungan ulang. Penghapusan identitas dan komentar berjalan setiap menit untuk riwayat yang sudah berakhir lebih dari tujuh hari. Salinan cadangan yang dibuat admin terpisah dari pembersihan ini.
+3. Ukur baris dari lebar glif Nunito 820 ukuran 28 pada kanvas 720 × 1280. Tabel bawaan dihasilkan oleh Godot. Ada cadangan ruang untuk kerning dan ukuran konservatif untuk glif di luar tabel. Karakter gabungan dipotong dengan `Intl.Segmenter`. Ketersediaan bentuk emoji tetap bergantung pada fon renderer.
+4. Default baru memakai 150 grafem termasuk elipsis, empat baris dan 16 detik. Dengan pemotongan mati, teks yang melampaui ruang ditolak. Sintesis pasien dapat diulang paling banyak tiga kali dengan teks lebih pendek bila suara terlalu panjang. Jika masih melampaui batas, gunakan subtitel pasien tanpa memutar klip terpotong.
+5. AI menerima teks terakhir yang ditampilkan. Metadata `displayedComment`, `isTruncated`, `truncationReason` dan `patientLines` berada pada paket. Alasan pemotongan dapat berupa `character_limit`, `bubble_limit` atau `audio_limit`. Nama lama `originalComment` di paket Godot hanya memuat teks tampilan. Teks dokter dibagi menjadi beberapa halaman, sementara klip diputar utuh. Kecepatan kemunculan teks diestimasi dari durasi audio, panjang baris dan tanda baca.
+6. Pengaturan yang memengaruhi isi dialog memicu persiapan ulang entri tertunda. Perubahan kamera, warna, tempo visual dan mixer dapat menggunakan kembali audio READY. Episode yang sudah tampil menuntaskan dialognya.
+
+### Audio
+
+Dua komposisi instrumental orisinal memakai sintesis periodik 16 birama, pola bas, petikan, pukulan bilah, kunci lembut dan perkusi ringan. **Poli Pagi** berjalan pada 96 BPM selama 40 detik. **Jaga Sore** berjalan pada 90 BPM selama 42,67 detik. Berkas `.score` adalah Ogg Vorbis stereo 24 kHz. Untuk membuat ulang gunakan `node scripts/score.ts` dengan FFmpeg tersedia.
+
+Pemutar berada pada node utama Godot, di luar tujuh lokasi. Perubahan trek atau mode loop memuat ulang pemutar. Mode tanpa jeda memakai loop internal audio. Jika dimatikan, trek diputar lagi melalui sinyal selesai. Mute menangguhkan trek. Gain awal untuk instalasi baru adalah 100% per suara, 13% musik, 54% efek, 8% suasana. Redaman 60% memberi pengali 0,4 atau sekitar −8 dB saat stabil. Serangan dan pelepasan memakai interpolasi eksponensial. Master memasang limiter sebelum perekaman. Sebanyak 21 efek bisa diuji dari dashboard. Berbagai bunyi tambahan mengikuti tindakan seperti gesekan kertas dan kursi.
+
+Impor menerima berkas yang dapat dibaca browser hingga 32 MB, durasi 1–120 detik. Gunakan musik yang sudah diizinkan pemiliknya untuk siaran. Pemilih berkas mengganti satu slot lokal. Browser mengirim PCM mono 24 kHz melalui endpoint admin. Server membatasi ukuran, menghaluskan tepi 10 ms dan menyimpan WAV di direktori data. Untuk hasil mulus, potong materi pada ketukan yang cocok sebelum mengimpor. Aplikasi tidak mengatur tempo atau menyambungkan frasa yang berbeda secara otomatis.
+
+### Menjalankan ulang pemeriksaan
+
+Jalankan dari root proyek setelah penyiapan biasa. Contoh PowerShell berikut menggunakan folder simulasi tersendiri. Pada Windows, profil proses memerlukan PowerShell 7. Fungsi perekaman mengosongkan kredensial untuk proses uji dan menggunakan suara mock bahasa Indonesia. Urutan cerita hanya dipilih oleh skrip pengujian dan tetap melewati validasi kesesuaian hasil permainan.
+
+```powershell
+$env:RS_DATA = Join-Path (Resolve-Path data) "integration-art"
+npm.cmd test
+npm.cmd run build
+node scripts/cinematic-demo.ts --prototype
+node scripts/cinematic-demo.ts --art
+```
+
+Setiap rekaman mencetak lokasi `data/integration-cinema-...` sendiri. Untuk menambahkan bab MP4 dan merangkum metrik gunakan folder yang sesuai sebagai argumen kedua.
+
+```powershell
+node scripts/phase3-report.ts data/integration-cinema-XXXXX data/phase4 proto
+node scripts/phase3-report.ts data/integration-cinema-YYYYY data/phase4 art
+```
+
+Untuk meregenerasi tabel fon jalankan Godot dengan `--headless --path game --script res://scripts/measure_font.gd`. Pemeriksaan gambar di Windows memakai Compatibility dan `--rendering-driver opengl3_angle` pada jendela Godot dengan argumen proyek `-- --showcase --gallery`. Opsi `--seats` memeriksa avatar dan `--acting-test` memeriksa pose. Opsi `--showcase` sendiri menangkap susunan kamera.
+
+### Galeri pengujian
+
+[Studio dengan panel anggur dan meja walnut](preview/phase4/studio.jpg) · [Pose dokter dan antrean](preview/phase4/pose.jpg)
+
+### Perbandingan dua rekaman
+
+| | |
+| --- | --- |
+| ![Antrean dan pasien](preview/phase4/perbandingan-1.jpg) | ![Profil dan ekspresi](preview/phase4/perbandingan-2.jpg) |
+| ![Berkas dan dialog](preview/phase4/perbandingan-3.jpg) | ![Radiologi dan koridor](preview/phase4/perbandingan-4.jpg) |
+| ![Telepon dan lift](preview/phase4/perbandingan-5.jpg) | ![Tirai dan fasad](preview/phase4/perbandingan-6.jpg) |
+
+Lihat [catatan uji](../DEVELOPMENT_PROGRESS.md) dan [profil demo](benchmarks/phase4.json).

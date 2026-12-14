@@ -51,8 +51,8 @@ func props(key,u,w):
 			var write=key in ["WRITE_PRESCRIPTION","DROP_PEN"]
 			var lift=smoothstep(.134,.344,u)*(1.0-smoothstep(.676,.883,u))
 			if !write:
-				desk.pad.position+=Vector3(.043,.307,-.112)*lift
-				desk.pad.rotation.x+=.813*lift
+				desk.pad.position+=Vector3(.041,.516,-.112)*lift
+				desk.pad.rotation.x+=1.029*lift
 				desk.pad.rotation.y-=.826*lift
 			desk.cover.rotation.y=-2.83*lift
 			d.reach(1,grip.FileGrip.global_position,minf(1,w*1.53))
@@ -132,7 +132,7 @@ func play(dt,t,who):
 	for j in tracks.size():
 		if j>shot and tracks[j].at<=t:
 			shot=j
-			if room.camera.shot!=tracks[j].shot:room.camera.go(tracks[j].shot)
+			room.camera.dialogue(tracks[j].shot,tracks[j].get("choices",[]))
 	var keys=plan.get("listen" if who else "speak",[])
 	var active=""
 	var u=0.0
@@ -161,16 +161,18 @@ func play(dt,t,who):
 	if who:
 		p.mood="friendly" if safe else ("sad" if reaction=="sad" else ("confused" if pct<.55 else "neutral"))
 		p.acting.cue("LEAN_FORWARD",pct,.58*strength)
-		p.tilt=0
+		p.tilt=.041*sin(pct*TAU*1.7)
+		p.look=.16+.07*sin(pct*TAU*1.36)
+		if room.camera.shot.begins_with("PATIENT"):room.camera.track(0,0,.108*smoothstep(.03,.92,pct))
 	else:
 		p.mood=reaction if v>.22 else "curious"
 		var shy=reaction in ["embarrassed","sad"]
 		p.acting.cue("LEAN_BACK" if reaction in ["panic","shocked"] else ("SHRUG" if shy else "NOD_HEAD"),smoothstep(.24,.997,pct),strength*.85)
 		p.tilt=.289*v if shy else -.063*v
-		p.look=.354+(.561*v if reaction=="panic" else 0.0)
-		if room.camera.shot.begins_with("DOCTOR"):room.camera.track(0,0,.145*smoothstep(.35,.9,pct))
+		p.look=.167+(.561*v if reaction=="panic" else 0.0)
+		if room.camera.shot.begins_with("DOCTOR"):room.camera.track(0,0,.085*smoothstep(.35,.9,pct))
 		if ep.get("variant")=="SPRINT" and pct>.83:
-			var entry=room.active.anchors.DoorEntryAnchor.position
+			var entry=room.active.anchors.StaffAnchor.position
 			room.nurse.visible=true
 			room.nurse.position=entry+Vector3(.367,0,-.42)*(1-smoothstep(.83,1,pct))
 			room.nurse.look=-.51
@@ -185,7 +187,7 @@ func idle(t):
 	var at=t*f.get("idleRate",1.0)
 	var key=[f.get("idleGesture","NOD_HEAD"),"CHECK_WATCH","RUB_CHIN","READ_PATIENT_FILE"][int(at/5)%4]
 	d.acting.energy=f.get("energy",1.0)
-	d.look=-.639+.32*sin(at*.71)
+	d.look=-.259+.32*sin(at*.71)
 	if f.get("gestures",true) and f.get("idleRate",1.0)>0:
 		apply(key,clampf(fmod(at,5)/1.58,0,1),.83)
 	else:apply("",0,0)

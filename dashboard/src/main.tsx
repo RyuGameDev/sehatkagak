@@ -286,7 +286,13 @@ function App() {
           )}
         </main>
       </div>
-      {modal && <Add call={call} close={() => show(false)} max={cfg.config.game.maxComment} />}
+      {modal && (
+        <Add
+          call={call}
+          close={() => show(false)}
+          max={cfg.config.cinematic.truncation ? 1500 : cfg.config.game.maxComment}
+        />
+      )}
       {notice}
     </div>
   )

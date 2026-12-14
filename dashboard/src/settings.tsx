@@ -485,7 +485,7 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(g, "personality", "Kepribadian", personalities)}
               {g.personality === "CUSTOM" && field(g, "custom", "Kepribadian khusus")}
               {field(g, "humor", "Intensitas humor (0–10)")}
-              {field(g, "maxDialogue", "Batas dialog (85–180)")}
+              {field(g, "maxDialogue", "Batas dialog (85–480)")}
               {field(g, "maxComment", "Batas komentar (15–180)")}
               {field(g, "entry", "Masuk (0,5–1,5 dtk)")}
               {field(g, "result", "Hasil (0,5–1,5 dtk)")}
@@ -528,7 +528,7 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(ai, "model", "Model")}
               {keyInput("aiKey", "API key")}
               {field(ai, "effort", "Reasoning", ["low", "medium", "high", "off"])}
-              {field(ai, "words", "Target panjang (10–32 kata)")}
+              {field(ai, "words", "Target panjang (10–65 kata)")}
               {field(c.cinematic, "metadata", "Petunjuk akting dari AI")}
               {field(ai, "temperature", "Temperature (0–2)")}
               {field(ai, "timeout", "Timeout (ms)")}

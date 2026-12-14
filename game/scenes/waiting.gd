@@ -1,6 +1,5 @@
 extends RefCounted
 const P=preload("res://scripts/parts.gd")
-const SPOTS=[Vector3(3.215,0,-2.851),Vector3(0.909,0,-2.82),Vector3(-.284,0,-2.82)]
 var room
 var main
 var extras=[]
@@ -20,7 +19,7 @@ var staff_clock=0.0
 func _init(owner):
 	room=owner
 	main=owner.sets.ConsultationRoom
-	for j in 3:
+	for j in 5:
 		var n=room.actor("patient",j+9,main)
 		n.visible=false
 		extras.append(n)
@@ -47,11 +46,11 @@ func queue(list):
 
 func commit(skip=-1):
 	var config=room.config
-	current=next.filter(func(r):return int(r.id)!=int(skip)).slice(0,int(config.get("crowd",3)) if config.get("waiting",true) else 0)
+	current=next.filter(func(r):return int(r.id)!=int(skip)).slice(0,int(config.get("crowd",4)) if config.get("waiting",true) else 0)
 	shift=0.0
 	advancing=skip!=-1 and skip!=last_skip
 	last_skip=skip
-	for j in 3:
+	for j in 5:
 		var a=extras[j]
 		a.visible=j<current.size()
 		for obj in kits[j]:obj.visible=false
@@ -60,10 +59,10 @@ func commit(skip=-1):
 		a.variety=int(config.get("variety",18))
 		a.customize(row.seed)
 		a.acting.config=config
-		a.scale=Vector3.ONE*(.8 if j==0 else .735)
-		a.position=Vector3(2.038,0,-2.985) if j==0 and advancing else SPOTS[j]
-		a.rotation.y=-.361 if j==0 else (.132 if j==2 else -.154)
-		a.sit=0.0 if j==0 else 1.0
+		a.scale=Vector3.ONE*.831
+		a.position=main.spot(j+1 if advancing else j)
+		a.rotation.y=-1.211 if j==0 else -1.546
+		a.sit=0.0
 		a.animate(0)
 	pause=0.0
 	main.moving.counter.text="A"+str(int(current[0].id)).pad_zeros(2).right(3) if !current.is_empty() else "—"
@@ -71,29 +70,29 @@ func commit(skip=-1):
 func tick(dt):
 	if room.current!="ConsultationRoom":return
 	var f=room.config
-	var rate=f.get("activity",1.0)
+	var rate=f.get("activity",1.0) if f.get("idleNPC",true) else 0.0
 	clock+=dt*rate
 	shift+=dt
 	pause+=dt
-	var close=room.camera.shot.ends_with("CLOSEUP")
+	var close=room.camera.shot.ends_with("CLOSEUP") or room.camera.shot.ends_with("_CLOSE")
 	if pause<1.0/f.get("npcRate",7)*(2 if close else 1):return
 	var delta=pause
 	pause=0
 	for j in current.size():
 		var a=extras[j]
-		if !room.camera.is_position_in_frustum(a.position+Vector3.UP*1.3) and fixed=="":continue
+		if shift>1.7 and !room.camera.is_position_in_frustum(a.position+Vector3.UP*1.3) and fixed=="":continue
 		var offset=int(current[j].seed)%29+j*11
 		var t=clock+offset*.83
 		var u=fmod(t,3.5)/3.5
-		var key=fixed if fixed!="" else a.acting.library.behaviors[(int(t/3.5)+offset)%10]
+		var key=fixed if fixed!="" else (a.acting.library.behaviors[(int(t/3.5)+offset)%10] if rate>0 else "")
 		var w=sin(PI*u)
 		a.look=.203*sin(t)
 		a.mood="neutral"
 		a.tilt=0
 		a.lean=0
 		a.walk=0
-		a.sit=0 if j==0 else 1
-		a.position=SPOTS[j]
+		a.sit=0
+		a.position=main.spot(j)
 		a.strengths=[0.0,0.0]
 		a.acting.cue("",0)
 		for obj in kits[j]:obj.visible=false
@@ -113,28 +112,25 @@ func tick(dt):
 				if j>0:a.acting.foot_phase=t*4.5;a.walk=.29*w
 			"CHAT":a.look=(1 if j==2 else -1)*.7*w;a.acting.cue("NOD_HEAD",u,.71)
 			"STAND_UP":
-				if j>0:
-					a.sit=1-smoothstep(.0,.45,u)+smoothstep(.67,1,u)
-					a.position.z+=.478*(1-a.sit)
-			_:a.look=.585*sin(t*1.52)
-		if j==0 and advancing and shift<1.52 and fixed=="":
-			var advance=smoothstep(.328,1.493,shift)
-			a.position=Vector3(2.038,0,-2.985).lerp(SPOTS[0],advance)
-			a.rotation.y=lerp_angle(1.146,-.361,smoothstep(.84,1.512,shift))
-			a.look=-.38
-			a.walk=.79*sin(PI*advance)
-			a.sit=.42*(1-smoothstep(.08,.548,shift))
+				a.lean=.12*sin(u*PI)
+				a.walk=.17*w
+			"LOOK_AROUND":a.look=.38*sin(t*1.52)
+		if advancing and shift<1.6 and fixed=="":
+			var advance=smoothstep(.165+j*.072,1.217+j*.072,shift)
+			a.position=main.spot(j+1).lerp(main.spot(j),advance)
+			a.rotation.y=lerp_angle(-2.237,-1.207 if j==0 else -1.544,advance)
+			a.walk=.691*sin(PI*advance)
 			a.mood="curious"
 			for obj in kits[j]:obj.visible=false
 			a.strengths=[0.0,0.0]
 			a.acting.cue("",0)
-		a.animate(delta*rate)
+		a.animate(delta*rate if !advancing or shift>=1.6 else delta)
 	var v=fmod(clock+2.3,14.0)/6.8
-	service.visible=f.get("nurse",true) and v<1 and !room.nurse.visible
+	service.visible=rate>0 and f.get("nurse",true) and v<1 and !room.nurse.visible
 	visitor.visible=service.visible
 	if service.visible:
 		service.scale=Vector3.ONE*.737
-		service.position=Vector3(-4.106+2.711*sin(PI*v),0,-2.204)
+		service.position=Vector3(-3.24+3.112*sin(PI*v),0,-2.51)
 		service.rotation.y=1.25-2.5*smoothstep(.43,.58,v)
 		service.walk=.722*abs(cos(v*PI))
 		service.look=-.472*sign(service.rotation.y)

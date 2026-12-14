@@ -136,8 +136,7 @@ func tick(progress):
 	for i in story.shots.size():
 		if i<=shot_index or t<story.shots[i][0]:continue
 		shot_index=i
-		if i>0 and story.notes!="":
-			if i==story.shots.size()-1:change_set(story.notes)
+		if i>0 and story.notes!="" and (story.shots[i][1] in ["VIP","VIP_LOW","EXTERIOR_WIDE"] or i==story.shots.size()-1):change_set(story.notes)
 		var shot=story.shots[i][1]
 		if !room.config.get("enabled",true):shot=SHOTS[room.current]
 		if !room.config.get("dynamic",true) and i>0 and story.notes=="":continue
@@ -171,7 +170,7 @@ func medicine(t):
 	var pose=variant=="VICTORY_POSE"
 	var pos=room.seats.SeatAnchor
 	doctor.acting.gesture="HOLD_MEDICINE" if t<.224 else "HANDOVER_MEDICINE"
-	var stand=Vector3(1.247,0,-.692)
+	var stand=Vector3(1.109,0,-.933)
 	patient.position=pos.lerp(stand,rise).lerp(anchors.DoorExitAnchor.position,out if !pose else 0.0)
 	if !pose and out>.996:patient.visible=false
 	room.active.slide(rise)
@@ -190,13 +189,13 @@ func medicine(t):
 	doctor.mood="waving" if t>.694 else "friendly"
 	patient.mood="laughing" if t>.431 else "curious"
 	if pose and t>.688:pool.confetti(t)
-	if !pose:room.camera.track(.483*out,-.176*out)
+	if !pose:room.camera.track(1.262*out,-1.717*out,.483*out)
 
 func injection(t):
 	var u=smoothstep(.01,.435,t)
 	var exit_u=smoothstep(.517,.994,t)
 	var rise=smoothstep(.342,.568,t)
-	var start=anchors.DoorEntryAnchor.position
+	var start=anchors.StaffAnchor.position
 	travel(nurse,start,Vector3(1.144,0,-1.83),u,-.174)
 	doctor.visible=count>=3
 	nurse.mood="friendly"
@@ -208,7 +207,7 @@ func injection(t):
 	patient.look=.354-1.379*smoothstep(.115,.317,t)+1.025*rise
 	patient.position=room.seats.SeatAnchor.lerp(Vector3(1.076,0,-.589),rise)
 	patient.position=patient.position.lerp(anchors.DoorExitAnchor.position,exit_u)
-	patient.position.x+=.45*sin(exit_u*PI)
+	patient.position.x-=.334*sin(exit_u*PI)
 	patient.rotation.y=lerp_angle(-1.342,-3.86,rise)
 	patient.walk=sin(exit_u*PI)
 	room.active.slide(rise)
@@ -231,7 +230,9 @@ func scan(t):
 	props.ray.visible=t<.481
 	props.icon.visible=t>=.431
 	props.icon.scale=Vector3.ONE*(.019+.981*smoothstep(.431,.548,t)+sin(PI*smoothstep(.539,.663,t))*.088)
-	var labels={"WALLET":"Rp 0","GAME":"LEVEL  99","HEART":"HATI RETAK","CHICKEN":"KUKURUYUK!"}
+	var text=stage.ep.get("displayedComment","").to_lower()
+	var money="Rp 5.000" if "lima ribu" in text or "5000" in text or "5 ribu" in text else "Rp 0"
+	var labels={"WALLET":money,"GAME":"LEVEL  99","HEART":"HATI RETAK","CHICKEN":"KUKURUYUK!"}
 	for key in labels:props[key].visible=key==variant
 	props.label.text=labels[variant]
 	room.camera.track(.025,0,.388*smoothstep(.437,.91,t))
@@ -256,7 +257,7 @@ func clown(t):
 func balloon(t):
 	props.curtain.visible=false
 	props.mirror.visible=true
-	var inflate=smoothstep(.102,.361,t)
+	var inflate=smoothstep(.067,.361,t)
 	var u=smoothstep(.389,.748,t)
 	var bounce=sin(PI*smoothstep(.727,.894,t))
 	travel(patient,Vector3(.656,0,-.103),anchors.DoorExitAnchor.position,u,lerp_angle(-1.357,-3.371,u))
@@ -265,12 +266,13 @@ func balloon(t):
 		patient.look=-1.046*smoothstep(.744,.88,t)
 		patient.rotation.y-=1.796*smoothstep(.776,.958,t)
 	if t<=.776:patient.look=.344*(1-u)
-	patient.tilt=-.158*sin(PI*inflate)
+	patient.tilt=-.158*sin(PI*inflate)+.112*sin(PI*smoothstep(0,.198,t))
+	patient.lean=.139*sin(PI*smoothstep(0,.226,t))
 	patient.acting.cue("SHRUG",smoothstep(.741,.984,t))
 	patient.grow=1+.566*inflate+.066*sin(inflate*PI)+.126*bounce
 	patient.mood="shocked" if t>.281 else "curious"
 	patient.rotation.z=sin(t*47)*sin(PI*smoothstep(.722,.943,t))*.077
-	room.camera.track(.712*u,-.885*u,.352*inflate,bounce)
+	room.camera.track(.712*u,-.885*u,.243*inflate+.135*smoothstep(0,.209,t),bounce)
 
 func outside():
 	props.van.visible=false
@@ -344,12 +346,15 @@ func bed(t):
 func facepalm(t):
 	var u=smoothstep(.152,.436,t)
 	if variant=="PAPER_TRAIL":
-		var h=.342+1.117*u
+		var h=.342+1.117*u+.072*sin(t*26)*sin(t*PI)
 		var file=pool.show_at("file",Vector3(-1.027,1.508-h*.5,.752))
 		file.scale.y=h
 		doctor.reach(0,file.position+Vector3(-.278,h*.421,0),1)
 		doctor.tilt=.171*u
 		doctor.mood="shocked" if t<.619 else "tired"
+		doctor.acting.cue("EXHAUSTED_SIGH",smoothstep(.506,.908,t))
+		patient.acting.cue("COVER_MOUTH_LAUGH",smoothstep(.535,.987,t))
+		room.camera.track(-.19*u,0,.665*smoothstep(.326,.914,t))
 	else:
 		var down=smoothstep(.684,.854,t)
 		doctor.look=-.36-.692*u
@@ -366,6 +371,7 @@ func phone(t):
 	var raise=smoothstep(.216,.415,v)-smoothstep(.716,.919,v)
 	doctor.acting.gesture="PICKUP_PHONE" if v<.5 else "PUTDOWN_PHONE"
 	var receiver=props.phone
+	if room.camera.shot=="PHONE_INSERT":room.camera.track(-.035*smoothstep(0,.31,v),0,.191*smoothstep(0,.32,v))
 	doctor.look=-.375-.268*raise
 	doctor.tilt=.176*sin(v*41)*raise
 	doctor.mood="suspicious" if v<.315 else ("shocked" if v<.682 else "smug")
@@ -485,6 +491,7 @@ func ambulance(t):
 	nurse.rotation.y=-.47
 	nurse.mood="waving" if t>.714 else "friendly"
 	nurse.look=-.46+.821*leave
+	if t>.743:nurse.reach(1,nurse.to_global(Vector3(.817+.122*sin(t*64),1.855+.096*sin(t*47),.271)),smoothstep(.743,.814,t))
 	nurse.reach(0,anchors["RearGrip-1"].global_position,smoothstep(.01,.119,t)*(1-smoothstep(.663,.737,t)))
 	var follow=1.833*smoothstep(.674,.978,t)
 	room.camera.track(follow if t>.701 else -.243*walk_in,0,.22*open)
@@ -499,6 +506,7 @@ func resign(t):
 		doctor.position.x=-1.321+.057*u
 		doctor.visible=t<.581
 		if t>.58:
+			if room.camera.shot=="DOCTOR_MEDIUM":room.camera.cull_mask=7
 			patient.position=room.seats.DoctorSeatAnchor
 			patient.rotation.y=.918
 			patient.look=-.81

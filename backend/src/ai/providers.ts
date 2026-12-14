@@ -17,7 +17,14 @@ const reply = z.strictObject({
   diagnosisLabel: z.string().trim().min(2).max(48),
 })
 export type Reply = z.infer<typeof reply> & ActingHints
-export type Prompt = { text: string; outcome: Outcome; cfg: Config; secrets: Secrets; plan?: Plan }
+export type Prompt = {
+  cutJoke?: boolean
+  text: string
+  outcome: Outcome
+  cfg: Config
+  secrets: Secrets
+  plan?: Plan
+}
 export interface AIProvider {
   generate: (input: Prompt, signal: AbortSignal) => Promise<Reply>
 }
@@ -94,6 +101,14 @@ export function fallback(p: Prompt): Reply {
       answer = "Kalah sepuluh kali? Coba lihat layar ini. Stik game kamu saja kelihatan capek."
     if (variant === "FACEPALM" && /lembur|capek/i.test(p.text))
       answer = "Capek kerja? Sama. Kamu bisa duduk santai, jidat saya masih kebagian lembur."
+    if (p.cutJoke) {
+      const tail = p.text.replace(/…$/, "").match(/(\p{L}{2,12})$/u)?.[1]
+      const tag =
+        tail && /^[a-z]+$/i.test(tail)
+          ? "Baru sampai ‘" + tail + "’ kok sudah habis kertasnya? "
+          : "Lho, ujung ceritamu ikut terpotong. "
+      if ((tag + answer).length <= p.cfg.game.maxDialogue && permitted(tag)) answer = tag + answer
+    }
     const prefix = {
       FRIENDLY: "Tenang, ya. ",
       STRICT: "Dengar dulu. ",
@@ -229,9 +244,14 @@ export class OllamaCloudProvider implements AIProvider {
           game.humor +
           "/10. Hasil tetap " +
           p.outcome +
-          ". Target 10–" +
+          (p.cutJoke
+            ? ". Boleh buat lelucon ringan tentang kata yang terputus. Jangan menyimpulkan kelanjutan yang hilang. "
+            : ". ") +
+          "Biasanya sekitar " +
+          Math.min(15, ai.words) +
+          "–" +
           ai.words +
-          " kata. Gunakan konteks ini, jangan menyalin contohnya. " +
+          " kata, ikuti kebutuhan cerita. Gunakan konteks ini, jangan menyalin contohnya. " +
           (p.plan?.selected
             ? JSON.stringify({
                 action: catalogById[p.plan.selected].action,

@@ -152,6 +152,7 @@ test("changing acting controls reuses the READY audio and the original viewer co
     cfg.cinematic.dynamic = false
     cfg.cinematic.intensity = 0.51
     cfg.cinematic.listen = false
+    cfg.cinematic.pacing = "CUSTOM"
     cfg.cinematic.normal = 3.11
     cfg.cinematic.special = 4.25
     cfg.game.entry = 1.23

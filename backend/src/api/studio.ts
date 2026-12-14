@@ -24,7 +24,7 @@ function times() {
 export function token() {
   return randomBytes(32).toString("hex")
 }
-export function save(folder: string, file: string, data: string) {
+export function save(folder: string, file: string, data: string | Buffer) {
   const dest = join(folder, file),
     temp = dest + "." + randomUUID() + ".tmp"
   writeFileSync(temp, data, { mode: 0o600, flag: "wx" })
@@ -158,7 +158,7 @@ export class Studio {
     const stats = {
       ...q.counts(),
       waiting: s.cfg.cinematic.waiting
-        ? q.list(4).map((r) => ({ id: r.id, seed: r.avatarSeed }))
+        ? q.list(6).map((r) => ({ id: r.id, seed: r.avatarSeed }))
         : [],
       legend,
       doctor: doctor?.username || s.cfg.game.doctor,
@@ -313,7 +313,7 @@ export class Studio {
         ? {
             id: active.id,
             username: active.username,
-            comment: active.originalComment,
+            comment: active.moderatedComment,
             ...JSON.parse(active.bundle),
             a: undefined,
             b: undefined,
@@ -359,6 +359,7 @@ export class Studio {
     const k = this.p.k
     return {
       config: this.s.cfg,
+      importedMusic: existsSync(join(this.s.folder, "studio.wav")),
       keys: { aiKey: !!k.aiKey, larasToken: !!k.larasToken, streamKey: !!k.streamKey },
       reviewed: process.env.LIVE_GIFTS_REVIEWED === "1",
     }

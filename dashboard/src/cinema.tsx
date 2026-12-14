@@ -1,4 +1,6 @@
-import { gestureIds, faces, behaviors } from "../../shared/acting.ts"
+import { importMusic } from "./music.ts"
+import { beatDuration } from "../../shared/pacing.ts"
+import { cues, gestureIds, faces, behaviors } from "../../shared/acting.ts"
 import { useState } from "react"
 import {
   Clapperboard,
@@ -48,6 +50,9 @@ export function Cinema({ s, cfg, call }: Props) {
     npc: "READ_FORM",
   })
   const [tab, select] = useState(0)
+  const [cue, selectCue] = useState<string>(cues[0])
+  const [musicInfo, report] = useState("")
+  const [available, imported] = useState(!!cfg.importedMusic)
   const [busy, lock] = useState(false)
   const f = config.cinematic,
     story = catalogById[variant],
@@ -135,13 +140,42 @@ export function Cinema({ s, cfg, call }: Props) {
     </div>
   )
   const last = s.history?.used?.[variant]
-  const duration = Math.max(
-    2.5,
-    Math.min(
-      v.max,
-      ((story.special ? f.special : f.normal) * f.durationScale) / config.game.actionSpeed,
-    ),
+  const duration = beatDuration(config, variant)
+  const menu = (key: string, label: string, options: Record<string, string>) => (
+    <label>
+      {label}
+      <select
+        value={f[key as keyof typeof f] as string}
+        onChange={(e) => put(f, key, e.target.value)}
+      >
+        {Object.entries(options).map(([k, v]) => (
+          <option key={k} value={k}>
+            {v}
+          </option>
+        ))}
+      </select>
+    </label>
   )
+  const pacing = menu("pacing", "Tempo cerita", {
+    FAST: "Cepat",
+    BALANCED: "Seimbang",
+    ENTERTAINMENT: "Hiburan",
+    CUSTOM: "Kustom",
+  })
+  async function upload(file: File) {
+    lock(true)
+    report("Mengolah audio…")
+    try {
+      const seconds = await importMusic(file)
+      imported(true)
+      put(f, "track", "IMPORT")
+      report("Trek tersimpan · " + seconds.toFixed(1) + " detik. Simpan untuk menerapkan pilihan.")
+    } catch (e) {
+      report(e instanceof Error && e.name === "Error" ? e.message : "Format audio tidak didukung.")
+    } finally {
+      lock(false)
+    }
+  }
   return (
     <>
       <div className="save">
@@ -289,6 +323,8 @@ export function Cinema({ s, cfg, call }: Props) {
                 "Ruang tunggu",
                 "Suara",
                 "Uji akting",
+                "Tampilan",
+                "Dialog",
               ].map((v, i) => (
                 <button key={v} className={i === tab ? "active" : ""} onClick={() => select(i)}>
                   {v}
@@ -300,6 +336,9 @@ export function Cinema({ s, cfg, call }: Props) {
                 <>
                   {toggle(f, "enabled", "Kamera sinematik")}
                   {toggle(f, "dynamic", "Pilih sudut sesuai dialog")}
+                  {toggle(f, "establish", "Buka dari belakang antrean")}
+                  {toggle(f, "repeatShots", "Hindari sudut berulang")}
+                  {num(f, "frontWeight", "Bobot frontal (%)", 0, 100)}
                   {num(f, "closeRate", "Frekuensi close-up (%)", 0, 100)}
                   {num(f, "reactionRate", "Peluang reaksi (%)", 0, 100)}
                   {toggle(f, "closeup", "Close-up dinamis")}
@@ -319,8 +358,13 @@ export function Cinema({ s, cfg, call }: Props) {
               {tab === 1 && (
                 <>
                   {num(f, "durationScale", "Pengali durasi", 0.8, 1.35, 0.05)}
-                  {num(f, "normal", "Normal (detik)", 2.5, 4, 0.05)}
-                  {num(f, "special", "Spesial (detik)", 2.5, 6, 0.05)}
+                  {pacing}
+                  {f.pacing === "CUSTOM" && (
+                    <>
+                      {num(f, "normal", "Normal (detik)", 2.5, 9, 0.05)}
+                      {num(f, "special", "Spesial (detik)", 2.5, 15, 0.05)}
+                    </>
+                  )}
                   {num(f, "rare", "Peluang langka (%)", 0, 100)}
                   {toggle(f, "prevent", "Cegah pengulangan")}
                 </>
@@ -372,7 +416,16 @@ export function Cinema({ s, cfg, call }: Props) {
                 <>
                   {toggle(f, "waiting", "Tampilkan pasien berikutnya")}
                   {toggle(f, "nurse", "Suster pembawa berkas")}
-                  {num(f, "crowd", "Kapasitas antrean", 0, 3)}
+                  {num(f, "crowd", "Kapasitas antrean", 0, 5)}
+                  {menu("arrangement", "Susunan antrean", {
+                    DIAGONAL: "Diagonal",
+                    STRAIGHT: "Lurus",
+                  })}
+                  {menu("barrier", "Pembatas", {
+                    VELVET: "Merah & emas",
+                    TEAL: "Toska & kuningan",
+                  })}
+                  {toggle(f, "idleNPC", "Aktivitas latar")}
                   {num(f, "npcRate", "Pembaruan per detik", 2, 15)}
                   {num(f, "activity", "Frekuensi gerak", 0, 2, 0.1)}
                   <p className="full">Pergantian avatar mengikuti transisi pasien berikutnya.</p>
@@ -380,15 +433,94 @@ export function Cinema({ s, cfg, call }: Props) {
               )}
               {tab === 6 && (
                 <>
+                  {toggle(f, "bgm", "Musik latar")}
+                  {toggle(f, "seamless", "Ulang tanpa jeda")}
+                  {menu("track", "Trek musik", {
+                    POLI: "Poli Pagi",
+                    SORE: "Jaga Sore",
+                    ...(available ? { IMPORT: "Musik impor" } : {}),
+                  })}
+                  <label>
+                    Impor audio · 1–120 dtk
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      disabled={busy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        e.target.value = ""
+                        if (file) void upload(file)
+                      }}
+                    />
+                  </label>
+                  <p className="full" role="status">
+                    {musicInfo ||
+                      "Gunakan musik berlisensi untuk siaran. Impor mengganti trek lokal sebelumnya."}
+                  </p>
                   {num(f, "doctorGain", "Suara dokter (%)", 0, 100)}
                   {num(f, "patientGain", "Suara pasien (%)", 0, 100)}
                   {num(config.tts, "sfx", "Efek suara (%)", 0, 100)}
                   {num(f, "ambience", "Suasana RS (%)", 0, 100)}
                   {num(f, "music", "Musik (%)", 0, 100)}
                   {num(f, "duck", "Redam saat bicara (%)", 0, 100)}
+                  <label>
+                    Efek untuk diuji
+                    <select value={cue} onChange={(e) => selectCue(e.target.value)}>
+                      {cues.map((key) => (
+                        <option key={key} value={key}>
+                          {key.replaceAll("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="cin-buttons">
+                    <button
+                      disabled={!enabled}
+                      onClick={async () => {
+                        if (!dirty || (await save())) await call("sfx", { id: cue })
+                      }}
+                    >
+                      <Play />
+                      Uji efek
+                    </button>
+                  </div>
                   <p className="full">
                     Volume dialog utama {config.tts.volume}%. Sintesis {s.speech?.rendered || 0}{" "}
                     klip · RTF {s.speech?.rtf?.toFixed(3) || "—"} · Cache {s.cache}%.
+                  </p>
+                </>
+              )}
+              {tab === 8 && (
+                <>
+                  {menu("theme", "Cahaya", { DAY: "Pagi", SUNSET: "Senja", DUSK: "Petang" })}
+                  {menu("palette", "Warna ruang periksa", {
+                    TEAL: "Teal laut",
+                    WINE: "Anggur",
+                    INDIGO: "Nila",
+                  })}
+                  {menu("furniture", "Kayu meja", {
+                    OAK: "Ek madu",
+                    MAHOGANY: "Mahoni",
+                    WALNUT: "Walnut",
+                  })}
+                  {num(f, "keyLight", "Intensitas cahaya", 0.65, 1.35, 0.05)}
+                  {num(f, "shadowGain", "Kepekatan bayangan", 0, 2, 0.05)}
+                </>
+              )}
+              {tab === 9 && (
+                <>
+                  {pacing}
+                  {toggle(f, "truncation", "Potong komentar panjang")}
+                  {num(config.game, "maxComment", "Batas karakter pasien", 15, 180)}
+                  {num(f, "bubbleLines", "Baris balon pasien", 2, 5)}
+                  {num(f, "patientSeconds", "Maks. suara pasien (detik)", 3, 35)}
+                  {num(f, "cutJoke", "Lelucon potongan (%)", 0, 100)}
+                  {num(config.game, "maxDialogue", "Batas karakter dokter", 85, 480)}
+                  {num(config.ai, "words", "Target kata AI", 10, 65)}
+                  {num(f, "reveal", "Kecepatan teks", 0.75, 1.7, 0.05)}
+                  <p className="full">
+                    Jika pemotongan mati, komentar yang terlalu panjang ditolak. Audio yang sedang
+                    diputar tetap selesai.
                   </p>
                 </>
               )}

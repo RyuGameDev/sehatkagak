@@ -1,4 +1,7 @@
-import { gestureIds, faces, behaviors } from "../../../shared/acting.ts"
+import { existsSync } from "node:fs"
+import { join } from "node:path"
+import { cues, gestureIds, faces, behaviors } from "../../../shared/acting.ts"
+import { comment } from "../episodes/dialogue.ts"
 import { actingPlan } from "../episodes/acting.ts"
 import { scenes, shots, variants, catalogById } from "../../../shared/stories.ts"
 import { timeline } from "../episodes/stories.ts"
@@ -26,6 +29,11 @@ export async function control(app: Studio, body: Record<string, unknown>) {
   }
   const deadline = AbortSignal.timeout(55000)
   switch (op) {
+    case "sfx":
+      if (!h.game || !app.sim || app.output.state !== "Off")
+        throw new InputError("Uji efek suara saat simulasi berhenti merekam")
+      h.send({ type: "sfx", id: z.enum(cues).parse(body.id) })
+      break
     case "previewStop":
       h.send({ type: "previewStop" })
       app.endPreview()
@@ -179,6 +187,8 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       break
     case "config": {
       const config = schema.parse(body.config)
+      if (config.cinematic.track === "IMPORT" && !existsSync(join(s.folder, "studio.wav")))
+        throw new InputError("Impor musik dahulu di Studio sinematik")
       endpoint("ai", config)
       endpoint("tts", config)
       if (config.gifts.live && process.env.LIVE_GIFTS_REVIEWED !== "1")
@@ -218,12 +228,22 @@ export async function control(app: Studio, body: Record<string, unknown>) {
     }
     case "testAI": {
       const text = z.string().parse(body.text)
-      const result = moderate(text, s.cfg.game.maxComment)
+      const result = comment(text, s.cfg)
       if (result.safe) throw new InputError("Jalur aman aktif, AI dilewati")
-      const answer = await p.doctor(0, text, "SEMBUH", deadline, s.cfg, true)
+      const answer = await p.doctor(
+        0,
+        result.displayedComment,
+        "SEMBUH",
+        deadline,
+        s.cfg,
+        true,
+        undefined,
+        result.isTruncated,
+      )
       return {
         ...answer,
-        acting: actingPlan(s.cfg, text, answer),
+        ...result,
+        acting: actingPlan(s.cfg, result.displayedComment, answer),
         mock: p.mock,
         ms: p.ai.latency,
       }

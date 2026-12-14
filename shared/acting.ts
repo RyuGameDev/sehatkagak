@@ -82,3 +82,27 @@ export function persona(key: string) {
   return legacy[key] ?? personalities.find((n) => n === key) ?? "NORMAL_BIMO"
 }
 export { registry }
+
+export const cues = [
+  "COMEDIC_STING",
+  "DRAMATIC_SHOCK",
+  "WRONG_ANSWER",
+  "RECORD_SCRATCH",
+  "CARTOON_BOING",
+  "SAD_TROMBONE",
+  "COMEDIC_POP",
+  "CIRCUS_JINGLE",
+  "WHOOSH",
+  "ROYAL_FANFARE",
+  "SCI_FI_REVEAL",
+  "STAMP_APPROVED",
+  "STAMP_REJECTED",
+  "PHONE_RING",
+  "LIFT_DING",
+  "DOOR_OPEN",
+  "FOOTSTEP",
+  "UMBRELLA_OPEN",
+  "LIGHT_RAIN",
+  "AMBULANCE_SIREN",
+  "SCANNER_REVEAL",
+] as const

@@ -50,8 +50,14 @@ func _ready():
 		ep={"id":27,"username":"nananina","avatarSeed":7,"originalComment":"Dok, saya alergi sama hari Senin. Baru lihat kalender saja sudah lemas.","dialogue":"Waduh, alergi hari kerja! Suster, siapkan kamar rebahan!","outcome":"RAWAT_INAP","diagnosisLabel":"Sindrom Senin","action":"HOSPITAL_BED","variant":"BED_RUNAWAY","entry":.94}
 		room.patient.customize(ep.avatarSeed)
 		DirAccess.make_dir_recursive_absolute(folder.path_join("shots"))
-		shots=room.camera.SHOTS.keys().slice(0,12)
+		room.configure({"crowd":5,"nurse":false,"npcRate":10})
+		shows_cast()
+		shots=room.camera.SHOTS.keys().slice(0,14)
 		switch("PATIENT_ENTER")
+
+func shows_cast():
+	room.crowd.queue([{"id":8,"seed":8},{"id":9,"seed":17},{"id":10,"seed":3},{"id":11,"seed":9},{"id":12,"seed":4}])
+	room.crowd.commit()
 
 func switch(next):
 	if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","TREATMENT","IDLE","WAITING_FOR_READY_EPISODE"]:acting.reset()
@@ -72,14 +78,14 @@ func switch(next):
 		"IDLE","WAITING_FOR_READY_EPISODE":
 			cut=room.consult()
 			room.patient.visible=false
-			room.doctor.look=-1.087
-			shot="ESTABLISHING_WIDE"
+			room.doctor.look=-.465
+			shot="DOCTOR_LEFT_3Q"
 		"PATIENT_ENTER":
 			cut=room.consult()
 			room.entry(0.0)
 			sound("step")
-			if camera_id=="ROOM_WIDE" or camera_id=="SIDE_TWO_SHOT":cut=true
-			shot="ESTABLISHING_WIDE"
+			cut=true
+			shot="QUEUE_ESTABLISHING" if c.get("establish",true) else "TWO_SHOT"
 		"PATIENT_TALKING","DOCTOR_TALKING":
 			var who=state=="PATIENT_TALKING"
 			var focus="PATIENT" if who else "DOCTOR"
@@ -90,11 +96,14 @@ func switch(next):
 				room.entry(1.0)
 			else:
 				room.doctor.tilt=0.0
-				room.doctor.look=-.354
+				room.doctor.look=-.16
 				room.doctor.lean=0
 				room.doctor.strengths=[0.0,0.0]
 			var tracks=ep.get("acting",{}).get("guest" if who else "doctor",[])
-			if !tracks.is_empty():shot=tracks[0].shot
+			if !tracks.is_empty():
+				room.camera.dialogue(tracks[0].shot,tracks[0].get("choices",[]))
+				acting.shot=0
+				shot=""
 			room.patient.speaking=who
 			room.doctor.speaking=!who
 	if !cinematic and shot!="":shot="ROOM_WIDE"
@@ -112,6 +121,13 @@ func pose(delta):
 	room.tick(delta)
 	if state=="RESULT":
 		hud.stamp=timer/maxf(.01,ep.get("result",.71))
+		if ep.get("variant","") in ["VAN","MINI_VAN"] and room.camera.shot=="AMBULANCE_DEPARTURE":
+			var u=clampf(hud.stamp,0,1)
+			var a=room.nurse
+			a.look=.361-.38*smoothstep(.344,.979,u)
+			a.tilt=.085*sin(u*PI)
+			a.reach(1,a.to_global(Vector3(.817+.133*sin(u*13),1.855+.099*sin(u*12),.271)),1.0-smoothstep(.57,.968,u))
+			room.camera.track(1.833-.347*smoothstep(.0,1.0,u),0,.135*u)
 		hud.queue_redraw()
 
 func snap(path):
@@ -133,7 +149,7 @@ func _process(delta):
 				snap("shots/ESTABLISHING_WIDE")
 				switch("PATIENT_TALKING")
 				shot_index=1
-				room.camera.go(shots[shot_index])
+				room.camera.go(shots[shot_index],true)
 		elif timer>.613:
 			snap("shots/"+shots[shot_index])
 			timer=0
@@ -141,7 +157,8 @@ func _process(delta):
 			if shot_index>=shots.size():
 				get_tree().quit()
 				return
-			if shot_index==4:switch("DOCTOR_TALKING")
-			if shot_index==8:switch("TREATMENT")
-			room.camera.go(shots[shot_index])
+			if shot_index==2:switch("DOCTOR_TALKING")
+			if shot_index==6:switch("PATIENT_TALKING")
+			if shot_index==10:switch("TREATMENT")
+			room.camera.go(shots[shot_index],true)
 	pose(delta)

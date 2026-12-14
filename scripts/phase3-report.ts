@@ -3,7 +3,10 @@ import { join, resolve } from "node:path"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { DatabaseSync } from "node:sqlite"
-import { fixtures } from "./phase3-cast.ts"
+import { cast, count } from "./phase4-cast.ts"
+const mode = process.argv[4]
+const phase4 = mode === "proto" || mode === "art"
+const fixtures = cast(mode).slice(0, count(mode))
 import { catalogById } from "../shared/stories.ts"
 const dir = resolve(process.argv[2]),
   out = resolve(process.argv[3] || "data/phase3")
@@ -54,7 +57,7 @@ const samples = (values: number[]) => {
   }
 }
 const frames = Array.from(
-  logs.matchAll(/RS_FRAME ([\d.]+) ([A-Z_]+) ([A-Z_]+) ([A-Z_]*) ([^\r\n]+)/g),
+  logs.matchAll(/RS_FRAME ([\d.]+) ([A-Z_]+) ([A-Z_0-9]+) ([A-Z_0-9]*) ([^\r\n]+)/g),
 )
 assert.ok(frames.length > 0, "Run the capture with --acting to log Godot frames")
 const frameTimes = frames.map((f) => Number(f[1]))
@@ -104,7 +107,9 @@ const aiTimes = database
     return match ? [Number(match[1])] : []
   })
 database.close()
-const preview = history.filter((v: any) => v.id <= 22 && v.phase === "TREATMENT")
+const preview = history.filter(
+  (v: any) => v.id <= (phase4 ? fixtures.length : 22) && v.phase === "TREATMENT",
+)
 const stats = {
   mode: "Windows ANGLE, Godot 4.8, 480 px, x264 ultrafast, mock",
   frames: samples(frameTimes),
@@ -122,8 +127,12 @@ const stats = {
     (n, ms) => n + (ms > 60 ? Math.round(ms / 40) - 1 : 0),
     0,
   ),
+  rendererDroppedCounter: summary.final.dropped,
   encoderBackpressure: summary.final.lost,
-  switchMs: samples(summary.switches.map((s: any) => s[1])),
+  scoreStarts: (logs.match(/RS_SCORE_START/g) ?? []).length,
+  scoreLoops: (logs.match(/RS_SCORE_LOOP/g) ?? []).length,
+  duckEvents: (logs.match(/RS_DUCK/g) ?? []).length,
+  switchMs: !summary.switches.length ? null : samples(summary.switches.map((s: any) => s[1])),
   seconds: samples(rows.map((r) => r.end - r.enter)),
   entrySeconds: samples(rows.map((r) => r.patient - r.enter)),
   delayBetween: samples(rows.slice(1).map((r, i) => r.enter - rows[i].end)),
@@ -134,21 +143,31 @@ const stats = {
   speech,
   acting: [...new Set(frames.map((f) => f[4]).filter(Boolean))],
   shots: [...new Set(frames.map((f) => f[3]))],
-  places: [...new Set(rows.map((r) => r.location))],
+  shotFrames: Object.fromEntries(
+    [...new Set(frames.map((f) => f[3]))].map((k) => [k, frames.filter((f) => f[3] === k).length]),
+  ),
+  cues: [...new Set(Array.from(logs.matchAll(/RS_FX (\w+)/g), (m) => m[1]))],
+  voices: summary.voices,
+  places: [...new Set(history.map((r: { scene: string }) => r.scene).filter(Boolean))],
   episodes: rows,
 }
-const filename = join(out, "profil.json")
+const filename = join(out, mode === "proto" ? "profil-prototipe.json" : "profil.json")
 writeFileSync(filename, JSON.stringify(stats, null, 2) + "\n")
 console.log(filename, stats.fps, stats.frames, stats.seconds)
-for (const [name, part] of [
-  ["Demo", rows.slice(0, 17)],
-  ["Lengkap", rows],
-] as const) {
-  const stop =
-    part.length === rows.length ? Number(source.streams[0].nb_frames) : rows[part.length].start - 2
+for (const [name, part] of phase4
+  ? ([[mode === "proto" ? "Prototipe" : "Demo", rows]] as const)
+  : ([
+      ["Demo", rows.slice(0, 17)],
+      ["Lengkap", rows],
+    ] as const)) {
+  const stop = phase4
+    ? Math.min(Number(source.streams[0].nb_frames), Math.ceil((rows.at(-1)!.end + 0.16) * 25))
+    : part.length === rows.length
+      ? Number(source.streams[0].nb_frames)
+      : rows[part.length].start - 2
   const chapters = [
     ";FFMETADATA1",
-    "title=RS. Sehat Kagak · Phase 3 · " + part.length + " episode",
+    "title=RS. Sehat Kagak · Phase " + (phase4 ? 4 : 3) + " · " + part.length + " episode",
     "comment=Simulasi lokal · Suara mock",
   ]
   part.forEach((r, i) =>
@@ -160,7 +179,7 @@ for (const [name, part] of [
       "title=" + String(i + 1).padStart(2, "0") + " · " + r.title + (r.rare ? " · Langka" : ""),
     ),
   )
-  const file = join(out, "RS-Sehat-Kagak-Phase3-" + name + ".mp4")
+  const file = join(out, "RS-Sehat-Kagak-Phase" + (phase4 ? 4 : 3) + "-" + name + ".mp4")
   const meta = join(dir, name + ".ffmeta")
   writeFileSync(meta, chapters.join("\n") + "\n")
   execFileSync(

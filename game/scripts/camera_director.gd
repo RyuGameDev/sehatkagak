@@ -1,22 +1,36 @@
 extends Camera3D
-# Position, point of interest, vertical field of view. All dialogue stays on the +Z side.
+# The shared eyeline runs along X. Singles use a clean reverse angle without an occluding foreground actor.
 const SHOTS={
-	"ESTABLISHING_WIDE":[Vector3(-.958,5.47,7.648),Vector3(0,1.297,-.46),68.0],
+	"QUEUE_ESTABLISHING":[Vector3(8.06,5.094,3.52),Vector3(1.862,1.559,-.423),59.0],
+	"DOCTOR_FRONT_MEDIUM":[Vector3(3.24,2.71,.812),Vector3(-1.184,1.676,-.12),48.0],
+	"DOCTOR_FRONT_CLOSE":[Vector3(2.578,2.361,0.695),Vector3(-1.25,1.904,-.15),40.0],
+	"DOCTOR_LEFT_3Q":[Vector3(2.558,2.598,2.558),Vector3(-1.135,1.653,-0.114),46.0],
+	"DOCTOR_RIGHT_3Q":[Vector3(3.587,2.717,-.844),Vector3(-1.118,1.611,-0.15),46.0],
+	"DOCTOR_SIDE_MEDIUM":[Vector3(1.726,2.856,4.186),Vector3(-0.577,1.413,-0.073),49.0],
+	"PATIENT_FRONT_MEDIUM":[Vector3(-3.53,2.954,.333),Vector3(1.207,1.745,0.138),47.0],
+	"PATIENT_LEFT_3Q":[Vector3(-2.86,2.633,2.309),Vector3(1.217,1.759,0.112),47.0],
+	"PATIENT_RIGHT_3Q":[Vector3(-3.43,2.72,-.813),Vector3(1.235,1.767,0.21),47.0],
+	"PATIENT_REACTION_CLOSE":[Vector3(-2.981,2.523,1.053),Vector3(1.279,1.917,0.155),42.0],
+	"TWO_SHOT":[Vector3(0.13,3.152,7.705),Vector3(0,1.522,-0.07),55.0],
+	"PROP_INSERT":[Vector3(1.744,3.265,1.959),Vector3(-0.304,1.367,0.58),37.0],
+	"TREATMENT_SHOT":[Vector3(0.326,3.37,7.526),Vector3(0.083,1.521,-0.263),59.0],
+	"QUEUE_DETAIL":[Vector3(0.113,2.854,2.816),Vector3(4.446,1.311,-0.538),69.0],
+	"ESTABLISHING_WIDE":[Vector3(7.68,4.6,4.16),Vector3(1.526,1.51,-0.31),57.0],
 	"ROOM_WIDE":[Vector3(.48,3.384,7.462),Vector3(0,1.41,-.19),61.0],
-	"PATIENT_MEDIUM":[Vector3(-2.34,2.714,4.85),Vector3(.953,1.684,.175),52.0],
-	"PATIENT_CLOSEUP":[Vector3(-1.861,2.432,3.639),Vector3(1.231,1.862,.139),47.0],
-	"DOCTOR_MEDIUM":[Vector3(2.483,2.81,4.584),Vector3(-.97,1.681,-.061),51.0],
-	"DOCTOR_CLOSEUP":[Vector3(2.142,2.447,3.424),Vector3(-1.202,1.855,-.109),46.0],
-	"OVER_SHOULDER_PATIENT":[Vector3(3.585,2.521,2.182),Vector3(-.841,1.714,-.019),51.0],
-	"OVER_SHOULDER_DOCTOR":[Vector3(-3.647,2.722,2.064),Vector3(.827,1.74,.138),52.0],
-	"SIDE_TWO_SHOT":[Vector3(-.561,2.681,7.442),Vector3(0,1.421,0),59.0],
-	"PHONE_INSERT":[Vector3(1.104,3.382,3.826),Vector3(-.592,1.704,.526),50.0],
+	"PATIENT_MEDIUM":[Vector3(-3.43,2.715,0.331),Vector3(1.207,1.745,0.138),47.0],
+	"PATIENT_CLOSEUP":[Vector3(-2.771,2.479,1.053),Vector3(1.279,1.917,0.155),42.0],
+	"DOCTOR_MEDIUM":[Vector3(2.558,2.598,2.558),Vector3(-1.135,1.791,-0.114),45.0],
+	"DOCTOR_CLOSEUP":[Vector3(2.578,2.361,0.695),Vector3(-1.25,1.977,-0.15),40.0],
+	"OVER_SHOULDER_PATIENT":[Vector3(2.558,2.598,2.558),Vector3(-1.135,1.791,-0.114),45.0],
+	"OVER_SHOULDER_DOCTOR":[Vector3(-2.86,2.633,2.309),Vector3(1.217,1.759,0.112),47.0],
+	"SIDE_TWO_SHOT":[Vector3(0.13,3.152,7.705),Vector3(0,1.522,-0.07),55.0],
+	"PHONE_INSERT":[Vector3(1.744,3.265,1.959),Vector3(-0.304,1.367,0.58),37.0],
 	"DOOR_TRACKING":[Vector3(-.97,4.017,8.076),Vector3(.64,1.412,-.738),64.0],
 	"TREATMENT_WIDE":[Vector3(.322,3.363,7.627),Vector3(0,1.561,-.311),60.0],
 	"TREATMENT_CLOSEUP":[Vector3(-.973,2.748,5.354),Vector3(.091,1.764,-.109),57.0],
 	"EXTERIOR_WIDE":[Vector3(-1.335,3.072,9.195),Vector3(0,1.884,-.454),61.0],
 	"EXIT_TRACKING":[Vector3(.642,3.167,7.816),Vector3(.206,1.589,-.616),60.0],
-	"CORRIDOR":[Vector3(-.416,3.52,9.491),Vector3(0,1.245,-.2),60.0],
+	"CORRIDOR":[Vector3(-.416,3.52,9.491),Vector3(0,.919,-.2),58.0],
 	"VIP":[Vector3(.184,3.143,8.404),Vector3(0,1.652,-.33),60.0],
 	"XRAY":[Vector3(-.445,2.759,7.42),Vector3(0,1.709,-.361),61.0],
 	"WARD":[Vector3(-.626,3.698,7.508),Vector3(0,1.161,-.35),58.0],
@@ -29,11 +43,11 @@ const SHOTS={
 	"EXTERIOR_REACTION":[Vector3(-1.29,2.272,5.27),Vector3(-0.228,2.026,-0.523),54.0],
 	"UFO_REVEAL":[Vector3(1.73,2.22,9.54),Vector3(-0.194,2.646,-0.511),57.0],
 	"SCAN_INSERT":[Vector3(1.44,2.456,4.19),Vector3(1.175,2.063,-0.38),56.0],
-	"SCAN_REACTION":[Vector3(2.23,2.517,6.967),Vector3(1.572,1.85,-0.381),59.0],
+	"SCAN_REACTION":[Vector3(2.23,2.517,6.967),Vector3(1.222,1.675,-0.381),64.0],
 	"VIP_LOW":[Vector3(-1.767,1.512,8.291),Vector3(0,1.644,0.048),61.0],
-	"CORRIDOR_CHASE":[Vector3(1.894,2.769,9.49),Vector3(0,1.286,-0.246),56.0],
+	"CORRIDOR_CHASE":[Vector3(1.894,2.769,9.49),Vector3(0,.983,-0.246),55.0],
 	"DESK_INSERT":[Vector3(0.443,3.602,2.742),Vector3(-0.692,1.449,0.087),49.0],
-	"WAITING_AREA":[Vector3(1.78,2.279,.992),Vector3(1.468,1.18,-2.772),94.0],
+	"WAITING_AREA":[Vector3(0.113,2.854,2.816),Vector3(4.446,1.311,-0.538),69.0],
 	"EXIT_REACTION":[Vector3(-0.17,2.742,5.613),Vector3(1.411,1.87,-2.54),56.0],
 }
 var config={}
@@ -48,10 +62,35 @@ var offset=Vector3.ZERO
 var zoom=0.0
 var shake=0.0
 var changes=0
+var history=[]
+
+func setup_axis(id):
+	if id.begins_with("DOCTOR_") or id=="OVER_SHOULDER_PATIENT":return 1
+	if id.begins_with("PATIENT_") and id!="PATIENT_EXIT_CLOSEUP" or id=="OVER_SHOULDER_DOCTOR":return 2
+	return 0
+
+func dialogue(id,choices):
+	if !config.get("repeatShots",true) or !config.get("dynamic",true) or choices.is_empty():
+		go(id)
+		return
+	if history.has(id):
+		for option in choices:
+			if !history.has(option) and setup_axis(option)==setup_axis(id):
+				id=option
+				break
+	history.push_front(id)
+	if history.size()>2:history.pop_back()
+	if id!=shot:go(id)
 
 func go(id,cut=false):
 	if !SHOTS.has(id):return
 	var choice=SHOTS[id]
+	var axis=setup_axis(id)
+	# Bits 1 and 2 belong to the foreground chair and its actor. Bit 3 is the desk monitor.
+	cull_mask=1 if id in ["PROP_INSERT","PHONE_INSERT","DESK_INSERT","QUEUE_DETAIL","WAITING_AREA"] else (3 if axis==1 else (5 if axis==2 else 15))
+	if id=="DOCTOR_SIDE_MEDIUM":cull_mask|=8
+	if axis!=setup_axis(shot) or id in ["PHONE_INSERT","PROP_INSERT","DESK_INSERT","QUEUE_ESTABLISHING"] or shot in ["PROP_INSERT","PHONE_INSERT","DESK_INSERT","QUEUE_ESTABLISHING"]:cut=true
+	if transform.origin.distance_to(choice[0])>2.65:cut=true
 	if blend:blend.kill()
 	var from=choice[0]
 	var aim=choice[1]

@@ -1,3 +1,4 @@
+import { beatDuration } from "../../../shared/pacing.ts"
 import { variants, catalogById, type Tag, type Variant } from "../../../shared/stories.ts"
 import type { Outcome, Action } from "../../../shared/catalog.ts"
 import type { Config } from "../../../config/settings.ts"
@@ -78,11 +79,7 @@ export function timeline(c: Config, id?: Variant) {
     }
   const s = catalogById[id],
     v = f.variants[id]
-  const duration = Math.min(
-    s.max,
-    v.max,
-    Math.max(2.5, ((s.special ? f.special : f.normal) * f.durationScale) / c.game.actionSpeed),
-  )
+  const duration = beatDuration(c, id)
   return {
     scene: s.scene,
     nextScene: s.notes,

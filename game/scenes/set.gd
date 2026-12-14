@@ -26,26 +26,26 @@ func mark(id,pos,yaw=0.0,parent=null):
 func b(x,y,z,w,h,d,c,r=0.0):
 	return P.box(shell,Vector3(x,y,z),Vector3(w,h,d),c,r)
 
-func room(z=-4.0,base="6bc4c2",wall="d1efe3"):
+func room(z,base,wall,trim,wood,tile_a,tile_b):
 	b(0,3.8,z-.101,19,8,.2,wall)
 	b(0,.828,z,19,1.656,.11,base)
 	for k in range(-14,15):
-		b(k*.613,.821,z+.058,.022,1.639,.011,"4cb0b0")
-	b(0,1.64,z+.068,19,.106,.118,W,.025)
-	b(0,.115,z+.061,19,.23,.14,TEAL,.032)
-	b(0,4.67,z+.005,19,.087,.088,W)
+		b(k*.613,.821,z+.058,.022,1.639,.011,trim)
+	b(0,1.64,z+.068,19,.106,.118,wood,.025)
+	b(0,.115,z+.061,19,.23,.14,wood,.032)
+	b(0,4.67,z+.005,19,.087,.088,wood)
 	b(0,4.874,z+.005,19,.274,.07,base)
-	b(0,5.621,z+.003,19,1.22,.036,"b3e8e2")
-	b(0,6.313,z,19,.204,.238,W)
+	b(0,5.621,z+.003,19,1.22,.036,wall)
+	b(0,6.313,z,19,.204,.238,wood)
 	for d in [-1,1]:
 		var x=d*5.18
 		b(x,3.5,2,.16,7,12,wall)
 		b(x,.84,2,.187,1.68,12,base)
-		b(x,1.661,2,.239,.136,12,W)
-		b(x,.104,2,.235,.208,12,TEAL)
+		b(x,1.661,2,.239,.136,12,wood)
+		b(x,.104,2,.235,.208,12,wood)
 	for i in range(-5,6):
 		for j in range(-4,7):
-			b(i*1.15,-.055,j*1.15+.51,1.144,.11,1.144,("e3f4e8" if (i+j)%2==0 else "badfde"))
+			b(i*1.15,-.055,j*1.15+.51,1.144,.11,1.144,(tile_a if (i+j)%2==0 else tile_b))
 
 func plant(x,z,sc=1.0):
 	var pot=P.group(shell,Vector3(x,0,z))
@@ -57,6 +57,8 @@ func plant(x,z,sc=1.0):
 		var stem=P.group(pot,Vector3(0,.56,0))
 		stem.rotation.y=j*2.4
 		P.ball(stem,Vector3(.213,.312+j*.038,0),Vector3(.284,.97,.183),["18977b","53c672","86d65f"][j%3]).rotation.z=-1.0+j*.13
+
+	return pot
 
 func doorway(x,z,txt,col="2593a5",open=false,width=1.96):
 	b(x,1.835,z,width+.266,3.67,.261,W,.076)

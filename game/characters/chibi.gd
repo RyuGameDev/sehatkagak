@@ -4,7 +4,7 @@ const P = preload("res://scripts/parts.gd")
 
 const SKIN = ["ffc495","d88f5d","ab6245","ffcfad","eaa579","ba7455"]
 const HAIR = ["372641","653531","232941","482642","a64428","4a3036","225377"]
-const WEAR = ["ff9741","805ee9","30b1b0","f65f7b","5587eb","fdbe39"]
+const WEAR = ["d76a3d","85478e","279282","e35367","546eb1","efab32"]
 const INK = "241e37"
 const WHITE = "fff9ee"
 var acting=preload("res://characters/acting_controller.gd").new()
@@ -281,7 +281,7 @@ func customize(id):
 	style=posmod(id,variety) if role=="patient" else 0
 	var skin=SKIN[rng.randi()%6] if id!=0 else SKIN[0]
 	var hc=HAIR[rng.randi()%7] if id!=0 else HAIR[2]
-	var shirt={"doctor":WHITE,"nurse":"f5749b","director":"263555"}.get(role,WEAR[rng.randi()%6])
+	var shirt={"doctor":WHITE,"nurse":"de527b","director":"263555"}.get(role,WEAR[rng.randi()%6])
 	if role=="patient":
 		shirt={1:"323859",2:"ffc33b",5:"6bbddc",7:WHITE,8:"87c093",11:"296aff",12:"332e46",14:"f34c58"}.get(style,shirt)
 		for j in closet.size():
