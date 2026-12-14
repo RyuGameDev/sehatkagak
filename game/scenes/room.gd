@@ -24,6 +24,7 @@ var director_name
 var photo
 var sun
 var config={}
+var crowd
 var actors=[]
 var change_time=0
 var latency=0.0
@@ -38,13 +39,13 @@ func _ready():
 	env.background_color=Color("97e3f5")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("edf4ff")
-	env.ambient_light_energy=.54
+	env.ambient_light_energy=.438
 	world.environment=env
 	add_child(world)
 	sun=DirectionalLight3D.new()
-	sun.rotation_degrees=Vector3(-44,-28,0)
+	sun.rotation_degrees=Vector3(-51,-36,0)
 	sun.light_color=Color("fff6ef")
-	sun.light_energy=1.068
+	sun.light_energy=1.144
 	add_child(sun)
 	for key in LOCATIONS:
 		var place=LOCATIONS[key].new()
@@ -70,6 +71,7 @@ func _ready():
 	for key in ["DoctorSeatAnchor","SeatAnchor"]:
 		var a=main.anchors[key]
 		seats[key]=a.global_position-Vector3.UP*.632
+	crowd=preload("res://scenes/waiting.gd").new(self)
 	consult()
 	camera.go("ESTABLISHING_WIDE",true)
 
@@ -83,6 +85,7 @@ func configure(c):
 	camera.config=c
 	config=c
 	for a in actors:
+		a.acting.config=c
 		a.speed=c.get("speed",1.0)
 		a.expression=c.get("expression",1.0)
 		a.gestures=c.get("gestures",true)
@@ -132,14 +135,18 @@ func entry(v):
 	var down=smoothstep(.49,1.0,v)
 	var stand=active.anchors.StandingAnchor.position
 	var door=active.anchors.DoorEntryAnchor.position
+	patient.scale=Vector3.ONE*(.8+.2*u)
 	patient.position=door.lerp(stand,u).lerp(seats.SeatAnchor,down)
 	patient.rotation.y=lerp_angle(-.541,-1.342,smoothstep(.36,.76,v))
 	active.slide(1.0-down)
+	patient.lean=.113*sin(PI*down)
 	patient.sit=down
 	patient.walk=(1.0-smoothstep(.411,.752,v))
 	patient.look=.354*down
 	doctor.look=lerpf(.231,-.354,u)
 
 func tick(dt):
+	crowd.tick(dt)
+	if current=="ConsultationRoom" and director.visible:director.animate(dt*.655)
 	for a in actors:
 		if a.visible:a.animate(dt)

@@ -1,6 +1,15 @@
+import { personalities, persona } from "../shared/acting.ts"
 import { scenes, variants, tags, defaultsById, catalogById } from "../shared/stories.ts"
 import { z } from "zod"
-import { ids, defaultPrompt, events, voices, type Action, outcomes, presets } from "../shared/catalog.ts"
+import {
+  ids,
+  defaultPrompt,
+  events,
+  voices,
+  type Action,
+  outcomes,
+  presets,
+} from "../shared/catalog.ts"
 const num = (min: number, max: number) => z.int().min(min).max(max)
 const dec = (min: number, max: number) => z.number().min(min).max(max)
 const bool = z.boolean(),
@@ -28,6 +37,28 @@ export const rule = z
   .refine((r) => r.max === null || r.max >= r.min, "Rentang koin terbalik")
 const cinematic = z.strictObject({
   enabled: bool,
+  intensity: dec(0, 1.5).default(1),
+  idleRate: dec(0, 2).default(1),
+  head: dec(0, 1.4).default(1),
+  listen: bool.default(true),
+  reaction: dec(0, 1.5).default(1),
+  lips: dec(0, 1).default(0.5),
+  crowd: num(0, 3).default(3),
+  waiting: bool.default(true),
+  nurse: bool.default(true),
+  npcRate: num(2, 15).default(7),
+  activity: dec(0, 2).default(1),
+  dynamic: bool.default(true),
+  closeRate: num(0, 100).default(35),
+  reactionRate: num(0, 100).default(74),
+  durationScale: dec(0.8, 1.35).default(1),
+  doctorGain: num(0, 100).default(100),
+  patientGain: num(0, 100).default(100),
+  ambience: num(0, 100).default(19),
+  music: num(0, 100).default(0),
+  duck: num(0, 100).default(72),
+  metadata: bool.default(true),
+  actingDebug: bool.default(false),
   blend: dec(0.25, 0.5),
   motion: dec(0, 1.3),
   closeup: bool,
@@ -96,20 +127,27 @@ export const schema = z.strictObject({
       .array(num(0, 100))
       .length(3)
       .refine((a) => a.reduce((x, y) => x + y, 0) === 100, "Total hasil harus 100%"),
-    personality: z.enum([
-      "Friendly",
-      "Galak tapi lucu",
-      "Sarkastik ringan",
-      "Absurd",
-      "Dokter capek shift malam",
-      "Custom",
-    ]),
+    personality: z.preprocess(
+      (v) =>
+        typeof v === "string" &&
+        [
+          "Friendly",
+          "Galak tapi lucu",
+          "Sarkastik ringan",
+          "Absurd",
+          "Dokter capek shift malam",
+          "Custom",
+        ].includes(v)
+          ? persona(v)
+          : v,
+      z.enum(personalities),
+    ),
     custom: z.string().max(350),
     humor: num(0, 10),
     maxDialogue: num(85, 180),
     maxComment: num(15, 180),
     cooldown: num(0, 3600),
-    entry: dec(0.5, 1),
+    entry: dec(0.5, 1.5),
     result: dec(0.5, 1.5),
     actionSpeed: dec(0.8, 1.25),
     idle: num(0, 900),
@@ -132,10 +170,13 @@ export const schema = z.strictObject({
     effort: z.enum(["low", "medium", "high", "off"]),
     timeout: num(500, 90000),
     concurrency: num(1, 8),
+    words: num(10, 32).default(22),
     prompt: z.string().trim().min(20).max(5000),
   }),
   tts: z.strictObject({
     provider: z.enum(["mock", "laras"]),
+    style: z.enum(["auto", "normal", "expressive"]).default("auto"),
+    expressive: path.default(""),
     baseURL: z.url().max(256),
     doctor: z.enum(voices.slice(0, 2)),
     patient: z.enum(["auto", "patient_male", "patient_female"]),
@@ -164,7 +205,10 @@ export const schema = z.strictObject({
     url: z
       .string()
       .max(320)
-      .refine((v) => !v || /^rtmps?:\/\/[\w.-]+(:\d+)?(\/[\w.-]+)*\/?$/.test(v), "URL RTMP tanpa key"),
+      .refine(
+        (v) => !v || /^rtmps?:\/\/[\w.-]+(:\d+)?(\/[\w.-]+)*\/?$/.test(v),
+        "URL RTMP tanpa key",
+      ),
     bitrate: num(400, 12000),
     audio: num(48, 320),
     fps: num(15, 30),
@@ -190,13 +234,13 @@ export function defaults(env: NodeJS.ProcessEnv = {}): Config {
     game: {
       difficulty: "NORMAL",
       weights: [50, 30, 20],
-      personality: "Friendly",
+      personality: "NORMAL_BIMO",
       custom: "",
       humor: 7,
       maxDialogue: 145,
       maxComment: 150,
       cooldown: 30,
-      entry: 0.92,
+      entry: 1.12,
       result: 0.71,
       actionSpeed: 1,
       idle: 55,

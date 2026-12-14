@@ -1,3 +1,4 @@
+import { actingPlan } from "./acting.ts"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -117,7 +118,11 @@ export class Pipeline {
       c = s.cfg
     this.protectedClips.set(signal, new Set())
     const voice =
-      c.tts.patient === "auto" ? (p.avatarSeed % 2 ? "patient_female" : "patient_male") : c.tts.patient
+      c.tts.patient === "auto"
+        ? p.avatarSeed % 2
+          ? "patient_female"
+          : "patient_male"
+        : c.tts.patient
     try {
       const ai = p.safe
         ? Promise.resolve(safety)
@@ -142,6 +147,7 @@ export class Pipeline {
         return
       }
       const bundle = {
+        acting: actingPlan(c, p.moderatedComment, reply, a, b, !!p.safe),
         ...reply,
         action: reply.variant ? reply.action : "NONE",
         variant: reply.variant || "",
@@ -213,7 +219,10 @@ export class Pipeline {
           this.live.get(row.id)?.abort()
           this.live.delete(row.id)
           this.reserved.delete(row.id)
-          q.s.run("UPDATE patients SET status='WAITING',bundle=NULL WHERE id=? AND " + pending, row.id)
+          q.s.run(
+            "UPDATE patients SET status='WAITING',bundle=NULL WHERE id=? AND " + pending,
+            row.id,
+          )
           row.status = "WAITING"
         } else {
           history.last = booked
@@ -222,7 +231,8 @@ export class Pipeline {
       }
       const promotion =
         row.id === order[0] && Array.from(this.live.keys()).some((id) => !order.includes(id))
-      if (row.status !== "WAITING" || this.live.size >= c.perf.workers + (promotion ? 1 : 0)) continue
+      if (row.status !== "WAITING" || this.live.size >= c.perf.workers + (promotion ? 1 : 0))
+        continue
       const p = q.prepare(row.id)
       if (p) {
         const ctrl = new AbortController()
@@ -246,7 +256,14 @@ export class Pipeline {
     }
   }
   packet(p: Patient) {
-    return { ...JSON.parse(p.bundle), event: p.event }
+    const b = JSON.parse(p.bundle)
+    const cfg = this.q.s.cfg
+    return {
+      ...b,
+      ...timeline(cfg, b.variant || undefined),
+      acting: actingPlan(cfg, p.moderatedComment, b, b.a, b.b, !!p.safe),
+      event: p.event,
+    }
   }
   stop() {
     for (const c of this.live.values()) c.abort()
@@ -260,12 +277,17 @@ export class Pipeline {
     const { s } = this.q,
       old = s.cfg
     const changed = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b)
-    const reroll = changed([c.game.difficulty, c.game.weights], [old.game.difficulty, old.game.weights])
+    const reroll = changed(
+      [c.game.difficulty, c.game.weights],
+      [old.game.difficulty, old.game.weights],
+    )
     const reset =
       changed(
         [
           old.ai,
           old.tts.registry,
+          old.tts.style,
+          old.tts.expressive,
           old.tts.provider,
           old.tts.baseURL,
           old.tts.doctor,
@@ -282,17 +304,14 @@ export class Pipeline {
           old.cinematic.rare,
           old.cinematic.prevent,
           old.cinematic.variety,
-          old.cinematic.special,
-          old.cinematic.normal,
-          old.game.entry,
-          old.game.result,
-          old.game.actionSpeed,
           this.k.aiKey,
           this.k.larasToken,
         ],
         [
           c.ai,
           c.tts.registry,
+          c.tts.style,
+          c.tts.expressive,
           c.tts.provider,
           c.tts.baseURL,
           c.tts.doctor,
@@ -309,11 +328,6 @@ export class Pipeline {
           c.cinematic.rare,
           c.cinematic.prevent,
           c.cinematic.variety,
-          c.cinematic.special,
-          c.cinematic.normal,
-          c.game.entry,
-          c.game.result,
-          c.game.actionSpeed,
           k.aiKey,
           k.larasToken,
         ],
@@ -340,7 +354,9 @@ export class Pipeline {
     const pins = new Set<string>()
     for (const clips of this.protectedClips.values()) for (const key of clips) pins.add(key)
     if (this.idle) pins.add(this.idle.key)
-    for (const r of this.q.s.all("SELECT bundle FROM patients WHERE status IN ('READY','PLAYING')")) {
+    for (const r of this.q.s.all(
+      "SELECT bundle FROM patients WHERE status IN ('READY','PLAYING')",
+    )) {
       const b = JSON.parse(r.bundle)
       for (const clip of [b.a, b.b]) if (clip) pins.add(clip.key)
     }

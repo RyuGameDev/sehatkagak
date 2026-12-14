@@ -30,11 +30,12 @@ func build():
 		b(.947*j,1.848,-4.427,1.701,3.249,.146,"76ceec")
 		b(.939*j,1.479,-4.331,1.73,.241,.08,"d2f8f8")
 		b(.188*j,1.665,-4.239,.092,.677,.109,GOLD,.035)
-	P.cyl(shell,Vector3(-2.747,1.023,-1.939),.046,2.056,INK)
-	b(-2.747,2.213,-1.934,.711,.724,.096,"3375ba",.064)
-	P.label3(shell,Vector3(-2.747,2.227,-1.874),"P",.516,W)
+	P.cyl(shell,Vector3(-3.518,1.023,-1.939),.046,2.056,INK)
+	b(-3.518,2.213,-1.934,.711,.724,.096,"3375ba",.064)
+	P.label3(shell,Vector3(-3.518,2.227,-1.874),"P",.516,W)
 	mark("DoorExitAnchor",Vector3(-.919,.023,-3.215),-.479)
 	mark("TreatmentAnchor",Vector3(.566,0,-.328))
+	district()
 	make_van()
 	var saucer=P.group(self)
 	moving.ufo=saucer
@@ -43,7 +44,7 @@ func build():
 	for j in 7:
 		var a=j*PI/6
 		P.ball(saucer,Vector3(1.361*cos(a),0,1.157*sin(a)),Vector3.ONE*.187,"ffd952" if j%2 else "f4fef6")
-	P.cyl(saucer,Vector3(0,-1.938,0),1.137,3.595,"7cfff473",.411)
+	moving.beam=P.cyl(saucer,Vector3(0,-1.938,0),1.137,3.595,"7cfff473",.411)
 	P.batch(saucer)
 	saucer.visible=false
 
@@ -54,12 +55,42 @@ func tree(x,z,sc):
 	for j in 3:
 		P.ball(trunk,Vector3((j-1)*.584,2.262+j%2*.586,.084*j),Vector3(1.436,1.762,1.45),["4eb87f","85d65e","67ce77"][j])
 
+func district():
+	# Forecourt, loading bay and a receding street at the edges of the tracking shot.
+	b(0,.026,-2.661,3.954,.091,1.781,"c9d5d7")
+	for j in [-1,1]:
+		for k in 3:
+			b(j*1.754,.162*k,-3.29-.364*k,.621,.218,.378,"f7ead9")
+		for i in 6:
+			var x=j*(5.882+2.317*i)
+			var height=4.391+2.113*(i%3)
+			b(x,height*.5,-8.91,2.624,height,1.846,"96c6d7" if i%2 else "639ebe")
+			for k in 4:b(x,2.221+k*1.337,-7.949,1.646,.53,.111,"c6e6ed")
+		b(j*7.55,.025,-3.719,6.897,.191,1.132,"7fbe64")
+		for k in 10:b(j*(5.433+.432*k),.624,-3.72,.093,1.13,.126,W)
+		for y in [.339,.932]:b(j*7.39,y,-3.72,4.228,.081,.071,W)
+		var x=j*4.259
+		P.cyl(shell,Vector3(x,1.695,-1.844),.054,3.388,BLUE)
+		P.rod(shell,Vector3(x,3.381,-1.844),Vector3(x-j*.484,3.67,-1.814),.046,BLUE)
+		P.ball(shell,Vector3(x-j*.543,3.624,-1.814),Vector3(.571,.204,.359),"ffeaab")
+		for k in 3:b(j*(2.93+1.021*k),.023,2.511,.672,.018,.102,W)
+		b(j*5.812,.03,-1.168,4.631,.062,.141,"f6d574")
+	for d in [-1,1]:b(3.24+d*.521,.321,-2.29,.097,.591,.41,BLUE)
+	b(3.24,.634,-2.29,1.429,.133,.51,"c38a5a",.045)
+	b(3.24,.952,-2.56,1.429,.522,.12,"e3af6f",.041)
+	b(-3.518,1.595,-1.908,1.188,.364,.119,RED,.038)
+	P.label3(shell,Vector3(-3.518,1.569,-1.826),"IGD  →",.188,W)
+	for k in 5:b(-2.673+.248*k,.013,-1.196,.135,.016,.65,W)
+	moving.shade=P.shadow(self,0,-.426,4.02,1.9)
+	moving.shade.position.y=.069
+	moving.shade.visible=false
+
 func make_van():
 	var van=P.group(self)
 	moving.van=van
 	var body=P.group(van)
 	P.shadow(body,0,0,4.74,2.55)
-	P.box(body,Vector3(-.561,1.34,0),Vector3(3.006,2.022,1.654),W,.178)
+	P.box(body,Vector3(-.01,1.34,0),Vector3(1.241,2.022,1.654),W,.178)
 	P.box(body,Vector3(1.137,1.001,0),Vector3(1.485,1.348,1.615),W,.132)
 	P.box(body,Vector3(1.796,.834,0),Vector3(.776,.954,1.556),W,.143)
 	P.box(body,Vector3(1.121,1.67,0),Vector3(1.239,1.026,1.492),W,.13)
@@ -68,25 +99,38 @@ func make_van():
 	P.box(body,Vector3(-.009,.964,.815),Vector3(4.101,.263,.104),RED,.025)
 	P.box(body,Vector3(2.142,.531,0),Vector3(.236,.192,1.613),INK,.068)
 	P.box(body,Vector3(2.132,1.033,.606),Vector3(.227,.29,.411),GOLD,.069)
-	P.box(body,Vector3(-1.473,1.557,.838),Vector3(.913,1.423,.061),INK,.026)
 	P.cross3(body,Vector3(-.266,1.712,.869),.83,RED)
 	P.label3(body,Vector3(-.266,1.212,.877),"AMBULANS",.194,BLUE)
+	# An open rear compartment, with two hinged doors and a short boarding step.
+	for d in [-1,1]:
+		P.box(body,Vector3(-1.228,1.338,d*.787),Vector3(1.694,1.988,.091),W,.041)
+		P.box(body,Vector3(-1.112,.806,d*.482),Vector3(1.091,.28,.435),"40b8ba",.091)
+	P.box(body,Vector3(-1.11,2.24,0),Vector3(1.912,.214,1.612),W,.075)
+	P.box(body,Vector3(-1.391,.476,0),Vector3(1.54,.235,1.589),"5b7990",.058)
+	P.box(body,Vector3(-2.22,.271,0),Vector3(.389,.123,1.28),INK,.051)
+	P.box(body,Vector3(-.671,1.34,0),Vector3(.051,1.489,1.316),"33567a")
+	var emblem=P.group(body,Vector3(-.736,1.52,0))
+	emblem.rotation.y=-PI/2
+	P.cross3(emblem,Vector3.ZERO,.453,W)
+	moving.doors=[]
+	for d in [-1,1]:
+		var hinge=P.group(van,Vector3(-2.092,1.39,.816*d))
+		var panel=P.group(hinge,Vector3(0,0,-.403*d))
+		P.box(panel,Vector3.ZERO,Vector3(.101,1.803,.799),W,.041)
+		P.box(panel,Vector3(-.063,.346,0),Vector3(.051,.643,.676),BLUE,.023)
+		P.box(panel,Vector3(-.068,-.386,0),Vector3(.035,.26,.801),RED)
+		P.box(panel,Vector3(-.092,-.081,-.217*d),Vector3(.133,.203,.074),INK)
+		mark("RearGrip"+str(d),Vector3(-.152,-.075,-.232*d),0,panel)
+		P.batch(panel)
+		moving.doors.append(hinge)
+	moving.tires=[]
 	for i in [-1,1]:
 		for side in [-1,1]:
-			var center=Vector3(i*1.362,.423,.749*side)
-			P.cyl(body,center,.417,.284,INK).rotation.x=PI/2
-			P.cyl(body,center+Vector3(0,0,side*.159),.251,.067,W).rotation.x=PI/2
-			P.cyl(body,center+Vector3(0,0,side*.211),.104,.035,BLUE).rotation.x=PI/2
+			var wheel=P.wheel(van,Vector3(i*1.362,.423,.749*side),.419,.28,BLUE)
+			moving.tires.append(wheel)
 	P.batch(body)
-	var hatch=P.group(van)
-	moving.hatch=hatch
-	P.box(hatch,Vector3.ZERO,Vector3(.961,1.479,.069),W,.03)
-	P.box(hatch,Vector3(0,-.586,.04),Vector3(.961,.263,.062),RED)
-	P.box(hatch,Vector3(0,.278,.04),Vector3(.739,.589,.066),"77bede",.032)
-	P.box(hatch,Vector3(-.338,-.185,.071),Vector3(.082,.232,.062),INK)
-	P.batch(hatch)
 	P.box(van,Vector3(.363,2.342,0),Vector3(1.06,.13,.467),BLUE,.052)
 	for j in [-1,1]:
 		moving["beacon"+str(j)]=P.box(van,Vector3(.363+j*.237,2.507,0),Vector3(.467,.243,.41),RED if j==-1 else "2983ff",.094)
-	mark("AmbulanceDoor",Vector3(-1.473,0,.962),0,van)
+	mark("AmbulanceDoor",Vector3(-2.23,.325,0),0,van)
 	van.visible=false

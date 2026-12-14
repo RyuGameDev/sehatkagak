@@ -30,10 +30,28 @@ func play(m):
 	room.patient.variety=18
 	room.patient.customize(ep.avatarSeed)
 	room.consult()
+	room.sets.ConsultationRoom.moving.seat.visible=true
 	room.camera.go("ROOM_WIDE",true)
 	room.guides(m.debug)
 	switch("TREATMENT")
-	if m.mode=="story":
+	room.crowd.fixed=""
+	room.crowd.queue([{"id":11,"seed":2},{"id":12,"seed":9},{"id":13,"seed":3}])
+	room.crowd.commit()
+	if m.mode in ["gesture","expression","npc"]:
+		ep.diagnosisLabel=m.selection.replace("_"," ")
+		room.doctor.acting.base_pose="sit"
+		room.doctor.look=-.727 if m.mode=="expression" else -.514
+		room.doctor.mood=m.selection if m.mode=="expression" else "friendly"
+		room.crowd.fixed=m.selection if m.mode=="npc" else ""
+		if m.mode=="npc":
+			room.patient.visible=false
+			room.doctor.visible=false
+			room.sets.ConsultationRoom.moving.seat.visible=false
+			room.configure(host.room.config.merged({"crowd":3,"waiting":true,"activity":1.0},true))
+			room.crowd.commit()
+		room.camera.go({"gesture":"DOCTOR_MEDIUM","expression":"DOCTOR_CLOSEUP","npc":"WAITING_AREA"}[m.mode],true)
+		hud.queue_redraw()
+	elif m.mode=="story":
 		fx.begin(ep.action,"",host.max_people)
 	elif m.mode=="seat":
 		switch("PATIENT_ENTER")
@@ -52,15 +70,33 @@ func play(m):
 		hud.queue_redraw()
 	else:
 		ep.diagnosisLabel=m.shot.replace("_"," ")
-		if m.scene!="ConsultationRoom":
-			fx.change_set(m.scene)
+		var which=m.scene
+		if m.shot=="WAITING_AREA":
+			room.patient.visible=false
+			room.sets.ConsultationRoom.moving.seat.visible=false
+		if m.mode=="camera":
+			if m.shot in ["ENTRANCE_WIDE","SIDEWALK_TRACKING","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","PATIENT_EXIT_CLOSEUP","EXTERIOR_REACTION","UFO_REVEAL","EXTERIOR_WIDE","EXIT_TRACKING"]:which="HospitalExterior"
+			if m.shot in ["VIP_LOW","VIP"]:which="VIPEntrance"
+			if m.shot in ["SCAN_INSERT","SCAN_REACTION","XRAY"]:which="XRayRoom"
+			if m.shot in ["CORRIDOR","CORRIDOR_CHASE"]:which="HospitalCorridor"
+			if m.shot=="WARD":which="InpatientRoom"
+			if m.shot in ["TREATMENT_WIDE","TREATMENT_CLOSEUP","EXIT_REACTION"]:which="TreatmentRoom"
+		if which!="ConsultationRoom":
+			fx.change_set(which)
 			room.patient.position=room.active.anchors.TreatmentAnchor.global_position
-			if m.scene=="XRayRoom":room.active.moving.icon.visible=false
-			if m.scene=="TreatmentRoom":room.active.moving.curtain.visible=false
+			if which=="XRayRoom":room.active.moving.icon.visible=false
+			if which=="TreatmentRoom":room.active.moving.curtain.visible=false
+			var preview_id={"HospitalExterior":"VAN","VIPEntrance":"GOLD_CHAIR","InpatientRoom":"BED_SLEEP","HospitalCorridor":"BED_PUSH","XRayRoom":"GAME","TreatmentRoom":"CIRCUS"}[which]
+			if m.shot=="UFO_REVEAL":preview_id="UFO"
+			if m.shot=="EXIT_REACTION":preview_id="DOOR_JAM"
+			ep.variant=preview_id
+			ep.action=fx.stories[preview_id].action
+			fx.begin(ep.action,"",host.max_people)
+			fx.tick(.484 if which=="HospitalExterior" else .798)
 		hud.queue_redraw()
 
-func chime(freq):
-	host.chime(freq)
+func sound(key):
+	host.sound(key)
 
 func stop():
 	active=false
@@ -73,6 +109,7 @@ func _process(dt):
 	if !active:return
 	timer+=dt
 	elapsed_time+=dt
+	if request.mode=="gesture":acting.preview(request.selection,timer)
 	if request.mode=="story" and state=="TREATMENT":
 		fx.advance(dt,timer)
 		if fx.finished:switch("RESULT")

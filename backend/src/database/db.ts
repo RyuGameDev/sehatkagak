@@ -1,3 +1,4 @@
+import { previousPrompt, defaultPrompt } from "../../../shared/catalog.ts"
 import { DatabaseSync, backup, type SQLInputValue } from "node:sqlite"
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
@@ -30,6 +31,7 @@ export class Store {
  UPDATE patients SET status='READY',started=NULL,reason='Putar ulang setelah restart' WHERE status='PLAYING';
  `)
     this.cfg = schema.parse(this.read("settings", defaults(env)))
+    if (this.cfg.ai.prompt === previousPrompt) this.cfg.ai.prompt = defaultPrompt
     this.write("settings", this.cfg)
   }
   run(q: string, ...a: SQLInputValue[]) {

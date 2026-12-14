@@ -1,3 +1,5 @@
+import { gestureIds, faces, behaviors } from "../../../shared/acting.ts"
+import { actingPlan } from "../episodes/acting.ts"
 import { scenes, shots, variants, catalogById } from "../../../shared/stories.ts"
 import { timeline } from "../episodes/stories.ts"
 import { randomUUID } from "node:crypto"
@@ -33,7 +35,17 @@ export async function control(app: Studio, body: Record<string, unknown>) {
         throw new InputError("Gunakan simulasi dengan Godot aktif dan perekaman berhenti")
       const variant = z.enum(variants).parse(body.variant)
       const story = catalogById[variant]
-      const mode = z.enum(["story", "camera", "seat", "location"]).parse(body.mode)
+      const mode = z
+        .enum(["story", "camera", "seat", "location", "gesture", "expression", "npc"])
+        .parse(body.mode)
+      const selection =
+        mode === "gesture"
+          ? z.enum(gestureIds).parse(body.selection)
+          : mode === "expression"
+            ? z.enum(faces).parse(body.selection)
+            : mode === "npc"
+              ? z.enum(behaviors).parse(body.selection)
+              : ""
       const avatarSeed = z.int().min(0).max(4294967295).parse(body.avatarSeed)
       const debug = z.boolean().parse(body.debug)
       const shot = z.enum(shots).parse(body.shot)
@@ -58,17 +70,22 @@ export async function control(app: Studio, body: Record<string, unknown>) {
         duration,
         until: Date.now() + duration * 1000 + 3200,
       }
-      h.send({ type: "rehearse", mode, bundle, debug, key, shot, scene, duration })
+      h.send({ type: "rehearse", mode, selection, bundle, debug, key, shot, scene, duration })
       return app.rehearsal
     }
     case "add": {
       const name = guest.parse(body.username)
       return {
-        id: q.add({ userId: "sim:" + name.toLowerCase(), username: name }, z.string().parse(body.text)),
+        id: q.add(
+          { userId: "sim:" + name.toLowerCase(), username: name },
+          z.string().parse(body.text),
+        ),
       }
     }
     case "bulk":
-      q.bulk(z.union([z.literal(1), z.literal(10), z.literal(100), z.literal(1000)]).parse(body.count))
+      q.bulk(
+        z.union([z.literal(1), z.literal(10), z.literal(100), z.literal(1000)]).parse(body.count),
+      )
       break
     case "action": {
       const action = z.enum(ids).parse(body.action)
@@ -148,7 +165,8 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       break
     case "purge":
       confirm()
-      if (app.input.status !== "Offline") throw new InputError("Putuskan TikTok sebelum menghapus ledger")
+      if (app.input.status !== "Offline")
+        throw new InputError("Putuskan TikTok sebelum menghapus ledger")
       s.tx(() => {
         s.run("DELETE FROM patients WHERE status IN ('COMPLETED','FAILED','SKIPPED')")
         s.run("DELETE FROM ledger")
@@ -177,15 +195,20 @@ export async function control(app: Studio, body: Record<string, unknown>) {
           throw new InputError("Format kunci tidak valid")
       const k = { ...p.k, ...newKeys }
       if (config.ai.baseURL !== s.cfg.ai.baseURL && newKeys.aiKey === undefined) k.aiKey = ""
-      if (config.tts.baseURL !== s.cfg.tts.baseURL && newKeys.larasToken === undefined) k.larasToken = ""
-      if (config.stream.url !== s.cfg.stream.url && newKeys.streamKey === undefined) k.streamKey = ""
+      if (config.tts.baseURL !== s.cfg.tts.baseURL && newKeys.larasToken === undefined)
+        k.larasToken = ""
+      if (config.stream.url !== s.cfg.stream.url && newKeys.streamKey === undefined)
+        k.streamKey = ""
       if (
         new URL(config.tts.baseURL).hostname !== "127.0.0.1" &&
         config.tts.provider === "laras" &&
         !k.larasToken
       )
         throw new InputError("Server Laras terpisah memerlukan token")
-      if (app.output.state !== "Off" && JSON.stringify(config.stream) !== JSON.stringify(s.cfg.stream))
+      if (
+        app.output.state !== "Off" &&
+        JSON.stringify(config.stream) !== JSON.stringify(s.cfg.stream)
+      )
         throw new InputError("Hentikan FFmpeg sebelum mengubah output")
       if (JSON.stringify(k) !== JSON.stringify(p.k)) app.persist(k)
       p.update(config, k)
@@ -197,8 +220,10 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       const text = z.string().parse(body.text)
       const result = moderate(text, s.cfg.game.maxComment)
       if (result.safe) throw new InputError("Jalur aman aktif, AI dilewati")
+      const answer = await p.doctor(0, text, "SEMBUH", deadline, s.cfg, true)
       return {
-        ...(await p.doctor(0, text, "SEMBUH", deadline, s.cfg, true)),
+        ...answer,
+        acting: actingPlan(s.cfg, text, answer),
         mock: p.mock,
         ms: p.ai.latency,
       }

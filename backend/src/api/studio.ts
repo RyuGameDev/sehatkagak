@@ -1,3 +1,4 @@
+import { personas } from "../../../shared/acting.ts"
 import { cpus, freemem, totalmem } from "node:os"
 import { randomBytes, randomUUID } from "node:crypto"
 import { readFileSync, existsSync, writeFileSync, renameSync } from "node:fs"
@@ -102,7 +103,8 @@ export class Studio {
     }
     if (
       !q.counts().queue &&
-      (process.argv.includes("--demo") || (process.env.DEMO !== "0" && !s.read("initialized", false)))
+      (process.argv.includes("--demo") ||
+        (process.env.DEMO !== "0" && !s.read("initialized", false)))
     )
       q.bulk(8, !s.read("initialized", false))
     s.write("initialized", true)
@@ -120,7 +122,11 @@ export class Studio {
     } = this.s.cfg
     this.hub.send({
       type: "config",
-      cinematic,
+      cinematic: {
+        ...cinematic,
+        idleGesture: personas[game.personality][5],
+        energy: personas[game.personality][1],
+      },
       perf,
       legend: game.legend,
       mock: tts.provider === "mock",
@@ -151,6 +157,9 @@ export class Studio {
       .join("   •   ")
     const stats = {
       ...q.counts(),
+      waiting: s.cfg.cinematic.waiting
+        ? q.list(4).map((r) => ({ id: r.id, seed: r.avatarSeed }))
+        : [],
       legend,
       doctor: doctor?.username || s.cfg.game.doctor,
       director: director?.username || s.cfg.game.director,
@@ -210,7 +219,8 @@ export class Studio {
     if (this.lastPlan !== signature) {
       this.lastPlan = signature
       this.expected = new Map(list.map((r) => [r.visualId, r.episodeId]))
-      for (const id of this.prepared) if (!list.some((r) => r.visualId === id)) this.prepared.delete(id)
+      for (const id of this.prepared)
+        if (!list.some((r) => r.visualId === id)) this.prepared.delete(id)
       this.hub.send({ type: "preload", list })
     }
   }
@@ -223,7 +233,8 @@ export class Studio {
     const active = q.active
     if (
       h.game &&
-      (Date.now() - h.last > 10000 || (!this.rehearsal && active && Date.now() - active.started > 120000))
+      (Date.now() - h.last > 10000 ||
+        (!this.rehearsal && active && Date.now() - active.started > 120000))
     ) {
       h.game.terminate()
       return
@@ -241,7 +252,8 @@ export class Studio {
     }
     if (h.game && !active && !this.rehearsal) {
       const first = q.list(1)[0]
-      if (first?.status !== "READY" || !this.prepared.has(p.packet(q.row(first.id)!).visualId)) return
+      if (first?.status !== "READY" || !this.prepared.has(p.packet(q.row(first.id)!).visualId))
+        return
       const row = q.play()
       if (row) {
         const bundle = p.packet(row)
@@ -324,6 +336,15 @@ export class Studio {
       lost: this.output.dropped,
       aiMs: p.ai.latency,
       ttsMs: p.tts.latency,
+      speech: {
+        firstMs: p.audio.firstAudioMs,
+        totalMs: p.audio.synthMs,
+        seconds: p.audio.seconds,
+        rendered: p.audio.rendered,
+        rtf: p.audio.seconds ? p.audio.synthMs / 1000 / p.audio.seconds : 0,
+        hits: p.audio.hits,
+        misses: p.audio.misses,
+      },
       cache: Math.round((p.audio.hits / Math.max(1, p.audio.hits + p.audio.misses)) * 100),
       cacheMB: p.audio.size / 1048576,
       error: Math.round(((p.ai.errors + p.tts.errors) / Math.max(count, 1)) * 1000) / 10,

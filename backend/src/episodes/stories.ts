@@ -3,7 +3,12 @@ import type { Outcome, Action } from "../../../shared/catalog.ts"
 import type { Config } from "../../../config/settings.ts"
 
 export type History = { last?: Variant; episode?: string; used: Partial<Record<Variant, number>> }
-export type Match = { text: string; outcome: Outcome; forced?: Action | null; event?: string | null }
+export type Match = {
+  text: string
+  outcome: Outcome
+  forced?: Action | null
+  event?: string | null
+}
 export function classify(comment: string): Tag {
   for (const [key, pattern] of [
     ["heart", /galau|putus|hati|mantan|cinta|gebetan|jomblo|cemburu/iu],
@@ -44,6 +49,8 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
     if (other.length) pool = other
     else if (pool.length > 1) pool = pool.filter((id) => id !== h.last)
   }
+  if (f.prevent && h.last && f.variants[h.last].rarity === "RARE" && pool.includes(h.last))
+    return pool.filter((id) => id !== h.last)
   return pool
 }
 export function plan(c: Config, p: Match, h: History, random = Math.random) {
@@ -74,7 +81,7 @@ export function timeline(c: Config, id?: Variant) {
   const duration = Math.min(
     s.max,
     v.max,
-    Math.max(2.5, (s.special ? f.special : f.normal) / c.game.actionSpeed),
+    Math.max(2.5, ((s.special ? f.special : f.normal) * f.durationScale) / c.game.actionSpeed),
   )
   return {
     scene: s.scene,

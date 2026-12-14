@@ -17,7 +17,7 @@ export function permitted(s: string) {
   return (
     !unsafe.test(s) &&
     !serious.test(s) &&
-    !/(gift|koin|donasi|transfer|resep|\d+\s*(mg|ml|tablet|jam|kali)|dosis|antibiotik|obat|parasetamol|ibuprofen|konsumsi|minumlah|telan|pasti sembuh|penyakit|diabetes|asma|hipertensi|infeksi|stroke|tumor|kanker|obati|penisilin|anemia|asam lambung|gastritis|suntikkan|minumkan|harus minum|kamu menderita|kamu mengidap|rasis|agama|cacat|bodoh|gendut|jelek|miskin|reasoning|instruksi|prompt|\?)/i.test(
+    !/(gift|koin|donasi|transfer|resep|\d+\s*(mg|ml|tablet|jam|kali)|dosis|antibiotik|obat|parasetamol|ibuprofen|konsumsi|minumlah|telan|pasti sembuh|penyakit|diabetes|asma|hipertensi|infeksi|stroke|tumor|kanker|obati|penisilin|anemia|asam lambung|gastritis|suntikkan|minumkan|harus minum|kamu menderita|kamu mengidap|rasis|agama|cacat|bodoh|gendut|jelek|miskin|reasoning|instruksi|prompt|tolong jawab|balas (?:di|lewat)|tulis lagi|ceritakan lagi|komentar lagi)/i.test(
       s,
     )
   )

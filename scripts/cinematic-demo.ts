@@ -3,14 +3,17 @@ import { join, resolve } from "node:path"
 import { spawn, execFileSync } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import assert from "node:assert/strict"
+import { fixtures as all } from "./phase3-cast.ts"
+const acting = process.argv.includes("--acting")
 const dir = mkdtempSync(resolve("data/integration-cinema-"))
-const port = "3258",
+const port = acting ? "3276" : "3258",
   url = "http://127.0.0.1:" + port
 const env = {
   ...process.env,
   PORT: port,
   RS_DATA: dir,
   RS_MUTE: "1",
+  RS_PROFILE: acting ? "1" : "0",
   DEMO: "0",
   ADMIN_TOKEN: "",
   OLLAMA_API_KEY: "",
@@ -26,27 +29,34 @@ import { catalogById, variants, type Variant } from "../shared/stories.ts"
 
 // Only the isolated demo DB is scripted. Speech, playback, outcome validation,
 // prefetch, socket handshake and encoding use the same production pipeline.
-const fixtures: [Variant, number, string, string][] = [
-  ["HAPPY_WALK", 3, "nana", "Dok, saya susah bangun kalau belum gajian."],
-  ["VAN", 2, "bayu", "Dok, saya lupa jalan pulang setiap habis lembur."],
-  ["BED_RUNAWAY", 7, "tika", "Dok, saya alergi sama hari Senin."],
-  ["GOLD_CHAIR", 0, "danu", "Dok, saya kecanduan gratis ongkir."],
-  ["CLOUD_SHELTER", 11, "kiki", "Dok, saya patah hati tiap lihat mantan."],
-  ["WALLET", 9, "riri", "Dok, saldo saya tinggal lima ribu."],
-  ["CIRCUS", 16, "doni", "Dok, kucing saya lebih terkenal dari saya."],
-  ["HOTLINE", 4, "yuda", "Dok, tiap buka kulkas isinya cuma angin."],
-  ["DOOR_JAM", 6, "nadia", "Dok, isi kepala saya kok cuma tanggal libur."],
-  ["VACATION", 8, "rahmat", "Dok, bantal saya minta cuti."],
-  ["SPRINT", 5, "indah", "Dok, saya kaget tiap alarm bunyi."],
-  ["FACEPALM", 12, "dimas", "Dok, saya lupa mau mengeluh apa."],
-]
+const fixtures: [Variant, number, string, string][] = acting
+  ? all
+  : [
+      ["HAPPY_WALK", 3, "nana", "Dok, saya susah bangun kalau belum gajian."],
+      ["VAN", 2, "bayu", "Dok, saya lupa jalan pulang setiap habis lembur."],
+      ["BED_RUNAWAY", 7, "tika", "Dok, saya alergi sama hari Senin."],
+      ["GOLD_CHAIR", 0, "danu", "Dok, saya kecanduan gratis ongkir."],
+      ["CLOUD_SHELTER", 11, "kiki", "Dok, saya patah hati tiap lihat mantan."],
+      ["WALLET", 9, "riri", "Dok, saldo saya tinggal lima ribu."],
+      ["CIRCUS", 16, "doni", "Dok, kucing saya lebih terkenal dari saya."],
+      ["HOTLINE", 4, "yuda", "Dok, tiap buka kulkas isinya cuma angin."],
+      ["DOOR_JAM", 6, "nadia", "Dok, isi kepala saya kok cuma tanggal libur."],
+      ["VACATION", 8, "rahmat", "Dok, bantal saya minta cuti."],
+      ["SPRINT", 5, "indah", "Dok, saya kaget tiap alarm bunyi."],
+      ["FACEPALM", 12, "dimas", "Dok, saya lupa mau mengeluh apa."],
+    ]
 const db = new Store(dir),
   q = new Queue(db)
 db.cfg.ai.provider = "mock"
 db.cfg.tts.provider = "mock"
 db.cfg.game.idle = 0
 db.cfg.cinematic.normal = 3.75
-db.cfg.cinematic.special = 4.85
+db.cfg.cinematic.special = acting ? 5.35 : 4.85
+if (acting) {
+  db.cfg.perf.width = "480"
+  db.cfg.stream.bitrate = 3400
+  console.log(dir)
+}
 db.cfg.stream.preset = "ultrafast"
 for (const id of variants) db.cfg.cinematic.variants[id].enabled = fixtures.some((r) => r[0] === id)
 db.write("settings", db.cfg)
@@ -57,9 +67,13 @@ for (const [v, look, username, txt] of fixtures) {
   q.add({ userId: "sim:" + username + n, username }, txt, undefined, catalogById[v].action)
 }
 db.close()
-const child = spawn(process.execPath, ["backend/src/main.ts", "--game"], { env, stdio: "inherit" })
+const child = spawn(
+  process.execPath,
+  [...(acting ? ["--import", "./scripts/phase3-track.ts"] : []), "backend/src/main.ts", "--game"],
+  { env, stdio: "inherit" },
+)
 const exe = (id: string) => (process.platform === "win32" ? resolve("tools/" + id + ".exe") : id)
-const timeout = Number(process.argv[2] || 8)
+const timeout = acting ? all.length : Number(process.argv[2] || 8)
 async function request(op = "", args = {}) {
   const r = await fetch(url + "/api/" + (op ? "control" : "status"), {
     method: op ? "POST" : "GET",
@@ -85,6 +99,21 @@ try {
   }
   assert.ok(ready, "no graphics renderer")
 
+  if (acting && process.platform === "win32")
+    spawn(
+      process.env.RS_PWSH || "pwsh.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        resolve("scripts/profile.ps1"),
+        "-ServerId",
+        String(child.pid),
+        "-Directory",
+        dir,
+      ],
+      { windowsHide: true, stdio: "inherit" },
+    )
   await request("record")
   await sleep(1150)
   await request("resume")
@@ -111,7 +140,7 @@ try {
     completed: number
   }> = []
   const start = Date.now()
-  while (Date.now() - start < 200000) {
+  while (Date.now() - start < (acting ? 580000 : 200000)) {
     await sleep(400)
     const s = await request()
     assert.equal(s.stream, "Merekam")
@@ -139,6 +168,11 @@ try {
     })
     if (s.total >= timeout) break
   }
+  if (acting) {
+    const status = await request()
+    writeFileSync(join(dir, "speech.json"), JSON.stringify(status.speech))
+    await sleep(350)
+  }
   await request("stop")
   await sleep(3200)
   const values = (key: keyof (typeof history)[number]) => {
@@ -164,14 +198,12 @@ try {
     Number(m[2]),
   ]).slice(1)
   const summary = {
-    voices: spoken
-      .slice(0, timeout * 2)
-      .map((v, i) => ({
-        speaker: v[1],
-        duration: +audio[i][2],
-        phase: +v[2],
-        completed: v[3] === "true",
-      })),
+    voices: spoken.slice(0, timeout * 2).map((v, i) => ({
+      speaker: v[1],
+      duration: +audio[i][2],
+      phase: +v[2],
+      completed: v[3] === "true",
+    })),
     fps: values("fps"),
     ms: values("ms"),
     cpu: values("cpu"),
@@ -188,7 +220,9 @@ try {
   assert.equal(history.at(-1)?.completed, timeout)
   for (let i = 0; i < timeout; i++)
     assert(
-      history.some((r) => r.id === i + 1 && r.phase === "TREATMENT" && r.variant === fixtures[i][0]),
+      history.some(
+        (r) => r.id === i + 1 && r.phase === "TREATMENT" && r.variant === fixtures[i][0],
+      ),
       fixtures[i][0],
     )
   assert(history.some((r) => r.prepared === 3 && r.phase === "TREATMENT"))

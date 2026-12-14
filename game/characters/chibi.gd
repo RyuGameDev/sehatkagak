@@ -7,6 +7,7 @@ const HAIR = ["372641","653531","232941","482642","a64428","4a3036","225377"]
 const WEAR = ["ff9741","805ee9","30b1b0","f65f7b","5587eb","fdbe39"]
 const INK = "241e37"
 const WHITE = "fff9ee"
+var acting=preload("res://characters/acting_controller.gd").new()
 var role = ""
 var clock = 0.0
 var sit=0.0
@@ -43,6 +44,8 @@ var brows=[]
 var hands=[]
 var legs=[]
 var tears=[]
+var blush=[]
+var sweat
 var skins=[]
 var shirts=[]
 var hair=[]
@@ -78,11 +81,18 @@ func build(job,id):
 		P.ball(e,Vector3(-0.021,0.043,0.034),Vector3(0.053,0.06,0.018),"ffffff")
 		P.ball(e,Vector3(0.021,-0.044,0.034),Vector3(0.04,0.025,0.012),"977479")
 		brows.append(P.ball(head,Vector3(0.238*i,0.161,0.528),Vector3(0.171,0.048,0.04),INK))
-		P.ball(head,Vector3(0.368*i,-0.163,0.473),Vector3(0.185,0.083,0.057),"f78775").rotation.y=0.47*i
+		var cheek=P.ball(head,Vector3(0.368*i,-0.163,0.473),Vector3(0.185,0.083,0.057),"f78775")
+		cheek.rotation.y=0.47*i
+		blush.append(cheek)
 		tears.append(P.ball(head,Vector3(0.253*i,-0.16,0.533),Vector3(0.085,0.175,0.049),"6dddff"))
 		P.ring(glasses,Vector3(0.236*i,0,-0.01),0.19,0.023,INK)
 		P.rod(glasses,Vector3(0.42*i,0,-0.01),Vector3(0.658*i,0.058,-0.55),0.021,INK)
 		P.rod(glasses,Vector3(0.318*i,0.112,0.005),Vector3(0.35*i,0.063,0.005),0.012,WHITE)
+	sweat=P.group(head,Vector3(.512,.065,.431))
+	P.cyl(sweat,Vector3(0,.052,0),.057,.14,"75dbfd",.05)
+	P.ball(sweat,Vector3.ZERO,Vector3.ONE*.113,"75dbfd")
+	P.ball(sweat,Vector3(-.014,.026,.05),Vector3.ONE*.032,WHITE)
+	sweat.visible=false
 	mouth=P.group(head,Vector3(0,-0.233,0.554))
 	P.ball(mouth,Vector3.ZERO,Vector3(0.175,0.14,0.037),"5e2540")
 	P.ball(mouth,Vector3(0,-0.029,0.014),Vector3(0.11,0.063,0.02),"fa6c7d")
@@ -150,6 +160,7 @@ func build(job,id):
 	elif job=="nurse":
 		P.cross3(rig,Vector3(0,1.115,0.329),0.204,WHITE)
 
+	P.anchor(head,"EyeTarget",Vector3(0,-.03,.576))
 	P.anchor(head,"EarGrip",Vector3(-.774,-.037,.376))
 	for j in 2:
 		var d=j*2-1
@@ -170,6 +181,10 @@ func build(job,id):
 		P.box(ankle,Vector3(0,.01,.059),Vector3(.341,.243,.46),WHITE,.107)
 		P.box(ankle,Vector3(0,-.091,.059),Vector3(.348,.094,.467),"688cab",.043)
 		legs.append([thigh,knee,ankle,pants,calf])
+	if role=="doctor":
+		var watch=P.group(hands[0],Vector3(0,.085,0))
+		P.cyl(watch,Vector3.ZERO,.127,.058,"1e5368")
+		P.cyl(watch,Vector3(-.022,.012,.109),.075,.045,"ffc444").rotation.x=PI/2
 	if role=="patient":wardrobe()
 	customize(id)
 	animate(0.0)
@@ -289,6 +304,7 @@ func customize(id):
 		reset()
 
 func reset():
+	acting.reset(clock)
 	mood="idle"
 	grow=1.0
 	speaking=false
@@ -351,6 +367,8 @@ func solve(j,stride,wave):
 		palm=Vector3((.822+.08*wave)*d,1.07+.112*sin(13*clock),.253)
 	if mood=="pointing" and j==1:palm=Vector3(.339,.605,.737)
 	if mood=="facepalm" and j==0:palm=Vector3(-.151,1.25,.729)
+	if acting.palm_blend[j]>0:
+		palm=palm.lerp(acting.palms[j],acting.palm_blend[j])
 	if strengths[j]>0:
 		palm=palm.lerp(hip.to_local(reaches[j]),strengths[j])
 	var diff=palm-arm[0].position
@@ -362,28 +380,4 @@ func solve(j,stride,wave):
 
 func animate(dt):
 	clock+=dt*speed
-	var t=clock
-	var wave=sin(t*3.64)
-	var panic=mood=="panic"
-	var laugh=mood=="laughing"
-	var step_cycle=t*12
-	hip.position.y=lerpf(.918,.632,sit)+abs(sin(step_cycle))*.043*walk+bob
-	rig.position.z=lean
-	rig.rotation.z=(.045*walk*sin(step_cycle)+(.048*sin(18*t) if panic else 0.0))
-	head.position.y=1.972+.019*wave+(.046*amplitude if speaking else 0.0)+(.054*abs(sin(t*13)) if laugh else 0.0)
-	head.rotation=Vector3(.026*wave+tilt,look,.032*sin(t*2)+(.11 if laugh else 0.0))
-	head.scale=Vector3(shape*grow,base_size*grow,grow)
-	var startled=panic or mood=="shocked"
-	var shut=fmod(t,3.54)<.111 or laugh or mood in ["fainting","sleep","facepalm"]
-	var gap=amplitude if speaking else (1.13 if startled or laugh else 0.0)
-	mouth.visible=gap>.07
-	lips.visible=!mouth.visible
-	lips.rotation.z=PI if mood in ["crying","panic","tired"] else 0.0
-	mouth.scale.y=clampf(gap*1.3,.14,1.35)
-	for j in 2:
-		var d=j*2-1
-		eyes[j].scale.y=.078 if shut else eye_size*(1+.228*expression if startled else (.62 if mood=="tired" else 1.0))
-		brows[j].position.y=.154+(.057*expression if startled or (mood=="curious" and j==1) else 0.0)
-		brows[j].rotation.z=d*(.41 if mood=="angry" else (-.48 if mood=="crying" else -.152))*expression
-		tears[j].visible=mood=="crying"
-		solve(j,Vector2(sin(step_cycle)*.288,d*cos(step_cycle)*.153)*walk,wave)
+	acting.animate(self,dt)

@@ -1,5 +1,6 @@
 extends "res://scripts/stage.gd"
 
+var profile=OS.get_environment("RS_PROFILE")=="1"
 var warm
 var rehearsal
 var story_done=false
@@ -40,7 +41,7 @@ var peer=WebSocketPeer.new()
 var connected=false
 var retry=0.0
 var voice=AudioStreamPlayer.new()
-var effects=AudioStreamPlayer.new()
+var mixer=Sound.new()
 var clip
 var finished=false
 var subtitle_timeout=0.0
@@ -61,6 +62,7 @@ var config={}
 var run_id=""
 var fx
 var gallery=false
+var acting_gallery
 var gallery_index=0
 var last_stats=""
 var speaker
@@ -83,21 +85,23 @@ func _ready():
 	fx=preload("res://animations/actions.gd").new(self)
 	fx.completed.connect(func():story_done=true)
 	warm=preload("res://scripts/preload.gd").new(room)
+	add_child(mixer)
 	if testing and !gallery:
 		add_child(voice)
-		add_child(effects)
 		return
 	add_child(voice)
-	add_child(effects)
 	voice.finished.connect(func(): finished=true)
 	capture_effect.buffer_length=0.65
 	AudioServer.add_bus_effect(0,capture_effect)
 	if gallery:
+		room.crowd.queue([{"id":8,"seed":7},{"id":9,"seed":2},{"id":10,"seed":9}])
 		ep.safe=false
 		ep.event=null
 		ep.duration=1.0
 		DirAccess.make_dir_recursive_absolute(folder.path_join("gallery"))
-		start_gallery()
+		if "--acting-test" in OS.get_cmdline_user_args():
+			acting_gallery=preload("res://scripts/acting_gallery.gd").new(self)
+		else:start_gallery()
 		return
 	switch("IDLE")
 	retry=0
@@ -136,22 +140,11 @@ func change(next):
 		room.director.visible=max_people>=4 and !room.photo.visible
 		if !ep.safe:
 			hud.stamp=0.0
-			chime(740)
+			sound("stamp")
 	report()
 
-func chime(freq):
-	if testing and DisplayServer.get_name()=="headless":return
-	var stream=AudioStreamWAV.new()
-	var bytes=PackedByteArray()
-	bytes.resize(8000)
-	for i in 4000:
-		var hz=freq if i<1900 else freq*1.25
-		bytes.encode_s16(i*2,int(sin(TAU*hz*i/16000.0)*(1.0-i/4000.0)*5300))
-	stream.data=bytes
-	stream.format=AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate=16000
-	effects.stream=stream
-	effects.play()
+func sound(key):
+	if mixer.is_inside_tree() and !gallery:mixer.play(key)
 
 func talk(audio,actor,text):
 	clip=audio
@@ -163,6 +156,7 @@ func talk(audio,actor,text):
 		if FileAccess.file_exists(path):
 			var wav=AudioStreamWAV.load_from_file(path)
 			if wav:
+				voice.bus="DoctorVoice" if actor==room.doctor else "PatientVoice"
 				voice.stream=wav
 				voice.play()
 				print("RS_AUDIO ",state," ",wav.get_length())
@@ -177,10 +171,14 @@ func sync_lips(dt):
 		return
 	var amp=0.0
 	if voice.playing and clip:
-		var pos=int(max(0.0,voice.get_playback_position()+AudioServer.get_time_since_last_mix()-AudioServer.get_output_latency())*25)
+		audio_time=maxf(0.001,voice.get_playback_position()+AudioServer.get_time_since_last_mix()-AudioServer.get_output_latency())
+		var pos=int(audio_time*25)
 		if pos<clip.levels.size():
 			amp=clip.levels[pos]*0.01
-	speaker.amplitude=lerpf(speaker.amplitude,amp,min(1.0,dt*18))
+	var smooth=room.config.get("lips",.5)
+	var speed=lerpf(66,19,smooth) if amp>speaker.amplitude else lerpf(36,10,smooth)
+	speaker.amplitude=lerpf(speaker.amplitude,amp,1-exp(-dt*speed))
+	if amp==0 and speaker.amplitude<.063:speaker.amplitude=0
 	if finished or !voice.playing:
 		speaker.amplitude=0.0
 		speaker.speaking=false
@@ -207,7 +205,7 @@ func set_config(c):
 	hud.mock=c.mock
 	idle_interval=c.idle
 	voice.volume_db=linear_to_db(c.volume/100.0)
-	effects.volume_db=linear_to_db(c.sfx/100.0)
+	mixer.configure(c)
 	hud.queue_redraw()
 
 func receive(m):
@@ -218,6 +216,7 @@ func receive(m):
 		"previewStop":end_preview()
 		"stats":
 			hud.stats=m.stats
+			room.crowd.queue(m.stats.get("waiting",[]))
 			hud.demo=m.demo
 			hud.queue_redraw()
 			idle_audio=m.get("idleAudio")
@@ -236,10 +235,12 @@ func receive(m):
 			room.director.visible=!room.photo.visible and max_people>=4
 		"episode":
 			voice.stop()
+			mixer.clear()
 			fx.stop()
 			ep=m.bundle
 			run_id=ep.episodeId
 			warm.activate(ep)
+			room.crowd.commit(ep.id)
 			hud.pic=image_from(m.get("picture"))
 			hud.mock=config.get("mock",true) or (ep.a!=null and ep.a.mock) or (ep.b!=null and ep.b.mock)
 			idle_clock=0.0
@@ -269,6 +270,7 @@ func network(dt):
 			if parsed is Dictionary:
 				receive(parsed)
 		frames+=1
+		if profile and capture:print("RS_FRAME ",dt*1000," ",state," ",room.camera.shot," ",room.doctor.acting.gesture," ",room.patient.mood)
 		if dt>1.5/Engine.max_fps:
 			dropped+=int(round(dt*Engine.max_fps))-1
 		sample+=dt
@@ -380,6 +382,14 @@ func gallery_frame(dt):
 			check_seat(room.doctor,"DoctorSeatAnchor")
 		if state=="TREATMENT":
 			var main=room.sets.ConsultationRoom
+			if gallery_key in ["GOLD_CHAIR","PAPER_STORM"] and gallery_step>0:
+				for j in 2:
+					var h=fx.pool.props.chair.get_node("Handle"+str(j*2-1))
+					if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
+			if gallery_key in ["BED_RUNAWAY","BED_PUSH"] and gallery_step==1:
+				for j in 2:
+					var h=fx.pool.props.bed.get_node("Grip"+str(j*2-1))
+					if room.nurse.hands[j].global_position.distance_to(h.global_position)>.005:anchor_errors+=1
 			if gallery_key=="HOTLINE" and gallery_step in [1,2]:
 				var grip=main.anchors.PhoneGripAnchor.global_position+Vector3(.154,-.015,.078)
 				if room.doctor.hands[0].global_position.distance_to(grip)>.021:anchor_errors+=1
@@ -406,7 +416,8 @@ func gallery_frame(dt):
 
 func _process(dt):
 	if gallery:
-		gallery_frame(dt)
+		if acting_gallery:acting_gallery.advance(dt)
+		else:gallery_frame(dt)
 		return
 	if testing:
 		super(dt)
@@ -416,6 +427,7 @@ func _process(dt):
 	if is_preview():return
 	timer+=dt
 	elapsed+=dt
+	mixer.mix(dt,voice.playing)
 	sync_lips(dt)
 	if flash_timer>0:
 		flash_timer-=dt

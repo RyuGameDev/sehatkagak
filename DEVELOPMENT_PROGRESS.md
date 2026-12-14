@@ -1,5 +1,70 @@
 # Catatan implementasi
 
+## Phase 3 · 13 Desember 2026
+
+Saya memeriksa rekaman lengkap fase 2, tangkapan layar dan alur kode dari antrean sampai hasil. Bimo sering terlihat diam saat pasien bicara, sudut kamera menyembunyikan sebagian gerak tangan dan ruang tunggu kosong. Saya membuat checkpoint lokal `checkpoint/pre-acting-5ecdcd3` di `5ecdcd3` sebelum menerapkan perubahan di proyek yang sama. Berkas referensi HRD `1001475660.mp4` tidak ditemukan.
+
+### Perubahan yang bisa diperiksa
+
+| Bagian | Hasil |
+|---|---|
+| P0 · Karakter | Kendali prosedural bersama untuk badan, langkah, tatapan, tangan dan wajah. Ada 26 gestur, 14 ekspresi, kontak dengan benda dan gerak mulut dari amplitudo suara. Bimo mencatat dan mengangkat alis selama keluhan. Pasien merespons tanpa baris dialog tambahan. |
+| P1 · Rumah sakit | Tiga slot antrean dengan seed avatar dari database, sepuluh perilaku latar, suster pembawa berkas dan pergantian di antara pengambilan gambar. Detail tempat tunggu, meja, pintu, fasad, marka jalan dan lingkungan luar tetap mengikuti komposisi vertikal. |
+| P2 · Kamera dan cerita | Tujuh lokasi dan 26 varian lama. Kamera memperlihatkan telepon sebelum pindah ke lift VIP, mengikuti ranjang saat suster kehilangan pegangan dan menahan reaksi pasien saat awan ikut berteduh. Ujung adegan UFO kini menyorot suster yang terlambat tiba. |
+| P3 · Komedi dan audio | Prompt Bimo dapat diedit, tujuh gaya kepribadian, pilihan gerak yang dibatasi per aksi dan rencana lokal untuk respons AI lama atau petunjuk gerak yang tidak valid. Efek audio buatan sendiri mengikuti penanda animasi. Suara dokter, pasien, efek, suasana dan musik mempunyai jalur volume masing-masing. |
+| P4 · Studio | Pengaturan gerak, latar, kamera, tempo, cerita dan suara disimpan ke server. Studio bisa memutar gestur, ekspresi, perilaku NPC, varian dan kamera. Perubahan tempo dan gestur memakai ulang paket suara yang sudah siap. |
+
+[Panduan dan perintah reproduksi](docs/ACTING.md) · [Data pengukuran dan waktu setiap episode](docs/benchmarks/phase3.json) · [Studio sinematik](docs/preview/phase3/studio.png)
+
+### Bukti visual dan uji
+
+- [26 aksi](docs/preview/phase3/adegan.jpg), [gestur](docs/preview/phase3/gestur.jpg) dan [ekspresi serta NPC](docs/preview/phase3/ekspresi.jpg) berasal dari keluaran grafis Godot. Perbandingan dengan video lama mencakup [pintu dan meja](docs/preview/phase3/perbandingan-1.jpg), [reaksi dan hujan](docs/preview/phase3/perbandingan-2.jpg), [ambulans dan lift VIP](docs/preview/phase3/perbandingan-3.jpg) serta [ranjang dan UFO](docs/preview/phase3/perbandingan-4.jpg).
+- `npm test` lulus 21 tes termasuk aturan hasil, moderasi, pemulihan, gift pada pasien READY, migrasi, audio dan integrasi HTTP lokal. `npm run build` lulus. Vite memberi peringatan direktif modul lucide-react. Uji Chrome menjalankan sembilan tampilan, pratinjau Godot, perubahan antrean, simpan dan muat ulang serta lebar 390 piksel.
+- Godot dengan tampilan grafis memeriksa 26 varian pada empat momen per varian, 18 avatar duduk dan 50 pratinjau akting. Hasil tiap galeri mencatat nol kegagalan. Pemeriksaan posisi meliputi kursi, kaki, tangan pada telepon, obat dan pegangan kursi roda serta ranjang. Sampel ini belum menjamin setiap frame bebas perpotongan pada semua kombinasi aksesori.
+- Rekaman lokal ada di folder `RS Sehat Kagak - Phase 3` di samping proyek. Video ringkas 4:02 memuat 17 episode dan versi lengkap 6:09 memuat 26 episode. Keduanya H.264/AAC 720 × 1280 dengan bab. `Daftar-Adegan.html` menggunakan versi lengkap dan menyediakan pencarian, pengulangan dan lompat ke aksi. Panggilan VIP 0:51 · Payung berdua 1:05 · Ranjang tanpa rem 1:19 · Rujukan kilat 1:48 · Rujukan antargalaksi 3:43.
+- Selama uji sebelumnya ada penurunan sampai 10 FPS dekat episode 19–20, dengan 61 kali penulisan tertunda pada pipa FFmpeg dalam satu putaran. Saya mengulang rekaman setelah memperbaiki respons untuk gratis ongkir dan penutup UFO. Putaran terakhir mencapai minimum 15 FPS dan menghasilkan jeda gambar selama 1,32 detik pada pasien kelima. Semua angka performa di bawah berasal dari putaran terakhir secara utuh.
+- Video untuk ditonton menyambung dua putaran pada batas episode tanpa perubahan kecepatan. Episode 1–12 dan 14–15 diambil dari putaran sebelumnya. Episode 13 dan 16–26 memakai putaran terakhir, termasuk dialog kursi emas dan reaksi suster. Berkas `bab.json` mengikuti suntingan video. Berkas `profil.json` dan waktu dalam laporan benchmark mengikuti putaran terakhir sebelum penyuntingan.
+- FFprobe membaca 17 dan 26 bab. Selisih durasi audio dan video masing-masing 5 dan 33 ms. FFmpeg pada salinan 144 × 256 dari 9.222 frame versi lengkap tidak menemukan layar hitam atau gambar tertahan setidaknya 0,65 dtk pada ambang −50 dB. Tingkat rata-rata audio −22,3 dB dan puncaknya −2,1 dB. Analisis tingkat audio hanya mengukur campuran suara mock dan efek.
+
+### Pengukuran di Windows
+
+Godot 4.8 Compatibility memakai ANGLE dan Microsoft Basic Render Driver pada 6 vCPU. Pengujian memakai executable Windows untuk menjalankan proyek langsung, lebar render 3D 480 piksel dan target 25 FPS. FFmpeg memakai x264 ultrafast dengan bitrate 3.400 kbps. Demo mengatur aksi biasa 3,75 detik dan khusus 5,35 detik, dibatasi oleh varian. Urutan dipilih untuk menunjukkan semua adegan dan akhir langka.
+
+| Ukuran | Hasil |
+|---|---|
+| FPS Godot dari sampel dashboard | Rata-rata 24,71, minimum 15, P95 25 |
+| Selang 9418 frame selama rekaman | Rata-rata 40,54 ms, P95 42,53 ms, terlama 533,33 ms |
+| Keterlambatan | 57 frame di atas 60 ms, perkiraan 91 interval terlewat dibanding target. Pipa FFmpeg penuh pada 51 pemeriksaan |
+| Lama episode | Rata-rata 14,07 dtk, rentang 12,63–15,79 dtk |
+| Pergantian pasien | Jeda antarepisode 100 ms rata-rata. Pasien mulai bicara setelah 1,10 dtk rata-rata sejak masuk |
+| Pindah set | 36 perpindahan sesudah pemuatan awal, rata-rata 20,39 ms, P95 40,50 ms |
+| Prefetch | 220/220 sampel ketika aksi 22 pasien pertama mempunyai tiga paket siap. Jeda terpanjang ke pasien berikutnya 186 ms |
+| AI mock | 26 permintaan, rata-rata 3,46 ms, P95 8,00 ms |
+| TTS mock | WAV pertama selesai dalam 530,2 ms. Total waktu sintesis dan analisis 5,01 dtk untuk 204,73 dtk suara. RTF 0,0245. Cache 0/52 pada data uji baru. 52/52 pemutaran selesai |
+| Host | CPU rata-rata 88,34%, RAM terpakai 6,86 GiB |
+
+Durasi frame dihitung dari delta Godot. Target 25 FPS setara 40 ms per frame. Hitungan keterlambatan dan pemeriksaan pipa penuh dapat tumpang tindih. Perekam menyamakan waktu dengan audio dan dapat mengulang gambar terakhir, sehingga jumlah frame unik yang hilang tidak diketahui secara pasti.
+
+| Proses saat merekam | CPU rata-rata (%) | CPU P95 (%) | RAM rata-rata (MiB) |
+|---|---:|---:|---:|
+| Godot sebagai game | 62,89 | 73,89 | 343,2 |
+| Node server | 1,47 | 2,38 | 141,1 |
+| Node lain termasuk pengendali tes | 0,11 | 0,39 | 136,7 |
+| FFmpeg | 4,25 | 5,34 | 46,7 |
+| Chrome dan Edge latar | 0,02 | 0,13 | 458,3 |
+| Codex | 0,55 | 1,82 | 458,2 |
+| Proses lain termasuk Windows | 1,76 | 7,70 | 7.360,7 |
+
+187 sampel proses ketika Godot dan FFmpeg aktif. CPU proses dihitung dari selisih waktu proses dibagi waktu pengamatan dan enam CPU logis. Memori adalah jumlah working set dalam satu kelompok dan bisa menghitung kembali halaman bersama. Angka host berasal dari penghitung terpisah. Browser latar tetap ada, dashboard pengujian ditutup selama perekaman.
+
+Dalam uji terpisah saat mengoperasikan dashboard, 26 sampel proses Chrome baru memberi rata-rata CPU 7,73% dan RAM 572,9 MiB. Sampel ini mencakup navigasi dan tangkapan layar otomatis. Editor grafis, game hasil ekspor dan server Laras tidak dijalankan dalam uji ini.
+
+### Batas hasil
+
+Tidak ada layanan Laras lokal dan referensi suara berizin yang tersedia untuk uji ini. Kredensial Ollama Cloud juga belum tersedia. Kualitas suara asli, respons cloud, latensi jaringan dan kecukupan prefetch pada layanan asli tetap perlu diuji. Skema dan permintaan HTTP diuji di loopback. Nilai WAV pertama mengukur sampai klip lengkap berhasil dibaca. Seluruh angka TTS berasal dari mock.
+
+Linux VPS dengan LLVMpipe, hasil ekspor rilis, TikTok dan RTMP langsung belum diuji pada fase ini. Pertahankan 25 FPS sebagai target uji. Penurunan FPS yang muncul di Windows perlu diuji lagi di mesin produksi.
+
 ## Phase 2 · 13 Desember 2026
 
 Versi awal tersedia pada branch lokal `checkpoint/pre-cinematic-35ad128` di commit `35ad128`. Implementasi berlanjut di proyek yang sama. [Panduan teknis dan reproduksi](docs/CINEMATIC.md) memuat alur dari komentar sampai pemutaran, konfigurasi, kontrol, katalog dan cara menjalankan uji.

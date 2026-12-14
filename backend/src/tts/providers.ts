@@ -1,3 +1,4 @@
+import { personas } from "../../../shared/acting.ts"
 import { Worker } from "node:worker_threads"
 import { readFile, stat, writeFile, mkdir, unlink, readdir, rename } from "node:fs/promises"
 import { join } from "node:path"
@@ -109,13 +110,28 @@ export class MockTTSProvider implements TTSProvider {
     })
   }
 }
+function reference(c: Config, id: Voice) {
+  const expressive =
+    c.tts.style === "expressive" || (c.tts.style === "auto" && personas[c.game.personality][6])
+  return (id.startsWith("doctor") && expressive && c.tts.expressive) || c.tts.registry[id].path
+}
+// Keep one WAV per turn. A line break marks a breath without adding SSML or a second request.
+export function larasText(text: string, id: Voice) {
+  if (!id.startsWith("doctor")) return text
+  return text
+    .replace(/([.!?,])(?=[A-Za-z])/g, "$1 ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/(?<!\b(?:dr|drg|rs|rp|no|prof)\.)(?<=[.!?]) (?=[A-Za-z])/gi, "\n")
+}
 export class LarasTTSProvider implements TTSProvider {
   async health(c: Config, k: Secrets, s: AbortSignal) {
     const buf = await request(endpoint("tts", c) + "/health", k.larasToken, s)
     return JSON.parse(buf.toString()).ok === true
   }
   async synth(text: string, id: Voice, c: Config, k: Secrets, s: AbortSignal) {
-    const voice = c.tts.registry[id].path
+    const voice = reference(c, id)
+    text = larasText(text, id)
     return request(
       endpoint("tts", c) + "/tts",
       k.larasToken,
@@ -131,6 +147,10 @@ export function choose(c: Config): TTSProvider {
 export class AudioCache {
   dir: string
   hits = 0
+  synthMs = 0
+  firstAudioMs = 0
+  seconds = 0
+  rendered = 0
   misses = 0
   size = 0
   constructor(base: string) {
@@ -140,7 +160,15 @@ export class AudioCache {
     const provider = mock ? new MockTTSProvider() : choose(c)
     const isMock = provider instanceof MockTTSProvider
     const key = digest(
-      JSON.stringify(["v2", text, id, c.tts.registry[id], c.tts.takes, isMock ? "mock" : c.tts.baseURL]),
+      JSON.stringify([
+        "v3",
+        isMock ? text : larasText(text, id),
+        id,
+        c.tts.registry[id],
+        reference(c, id),
+        c.tts.takes,
+        isMock ? "mock" : c.tts.baseURL,
+      ]),
     )
     const path = join(this.dir, key + ".wav")
     await mkdir(this.dir, { recursive: true, mode: 0o700 })
@@ -152,7 +180,13 @@ export class AudioCache {
       }
     } catch {}
     this.misses++
+    const start = performance.now()
     const { bytes, duration, levels } = analyze(await provider.synth(text, id, c, k, s))
+    const ms = performance.now() - start
+    if (!this.rendered) this.firstAudioMs = ms
+    this.rendered++
+    this.synthMs += ms
+    this.seconds += duration
     s.throwIfAborted()
     const tmp = path + "." + randomUUID() + ".tmp"
     await writeFile(tmp, bytes, { flag: "wx", mode: 0o600 })

@@ -1,3 +1,4 @@
+import { gestureIds, faces, behaviors } from "../../shared/acting.ts"
 import { useState } from "react"
 import {
   Clapperboard,
@@ -41,6 +42,11 @@ export function Cinema({ s, cfg, call }: Props) {
   const [scene, locate] = useState<string>("VIPEntrance")
   const [debug, guides] = useState(false)
   const [shot, angle] = useState<string>("OVER_SHOULDER_DOCTOR")
+  const [pickers, changeTest] = useState<Record<string, string>>({
+    gesture: "ADJUST_GLASSES",
+    expression: "smug",
+    npc: "READ_FORM",
+  })
   const [tab, select] = useState(0)
   const [busy, lock] = useState(false)
   const f = config.cinematic,
@@ -76,6 +82,7 @@ export function Cinema({ s, cfg, call }: Props) {
       scene: mode === "camera" ? "ConsultationRoom" : scene,
       shot,
       mode,
+      selection: pickers[mode],
     })
   }
   const enabled = s.game && s.sim && s.stream === "Off" && !busy
@@ -116,7 +123,9 @@ export function Cinema({ s, cfg, call }: Props) {
               put(
                 obj,
                 key,
-                e.target.checked ? [...obj[key], id] : obj[key].filter((item: string) => item !== id),
+                e.target.checked
+                  ? [...obj[key], id]
+                  : obj[key].filter((item: string) => item !== id),
               )
             }
           />
@@ -128,7 +137,10 @@ export function Cinema({ s, cfg, call }: Props) {
   const last = s.history?.used?.[variant]
   const duration = Math.max(
     2.5,
-    Math.min(v.max, (story.special ? f.special : f.normal) / config.game.actionSpeed),
+    Math.min(
+      v.max,
+      ((story.special ? f.special : f.normal) * f.durationScale) / config.game.actionSpeed,
+    ),
   )
   return (
     <>
@@ -173,7 +185,10 @@ export function Cinema({ s, cfg, call }: Props) {
             <div className="formgrid">
               <label>
                 Tindakan
-                <select value={action} onChange={(e) => choose(related(e.target.value as Action)[0])}>
+                <select
+                  value={action}
+                  onChange={(e) => choose(related(e.target.value as Action)[0])}
+                >
                   {ids.map((id) => (
                     <option key={id} value={id}>
                       {actions[id][1]}
@@ -265,7 +280,16 @@ export function Cinema({ s, cfg, call }: Props) {
           </Card>
           <Card title="Pengaturan sinematik" icon={<SlidersHorizontal />}>
             <div className="cin-buttons">
-              {["Kamera", "Cerita", "Karakter", "Varian", "Lokasi & aksi"].map((v, i) => (
+              {[
+                "Kamera",
+                "Cerita",
+                "Karakter",
+                "Varian",
+                "Lokasi & aksi",
+                "Ruang tunggu",
+                "Suara",
+                "Uji akting",
+              ].map((v, i) => (
                 <button key={v} className={i === tab ? "active" : ""} onClick={() => select(i)}>
                   {v}
                 </button>
@@ -275,6 +299,9 @@ export function Cinema({ s, cfg, call }: Props) {
               {tab === 0 && (
                 <>
                   {toggle(f, "enabled", "Kamera sinematik")}
+                  {toggle(f, "dynamic", "Pilih sudut sesuai dialog")}
+                  {num(f, "closeRate", "Frekuensi close-up (%)", 0, 100)}
+                  {num(f, "reactionRate", "Peluang reaksi (%)", 0, 100)}
                   {toggle(f, "closeup", "Close-up dinamis")}
                   <label>
                     Preset kamera
@@ -291,6 +318,7 @@ export function Cinema({ s, cfg, call }: Props) {
               )}
               {tab === 1 && (
                 <>
+                  {num(f, "durationScale", "Pengali durasi", 0.8, 1.35, 0.05)}
                   {num(f, "normal", "Normal (detik)", 2.5, 4, 0.05)}
                   {num(f, "special", "Spesial (detik)", 2.5, 6, 0.05)}
                   {num(f, "rare", "Peluang langka (%)", 0, 100)}
@@ -301,6 +329,12 @@ export function Cinema({ s, cfg, call }: Props) {
                 <>
                   {num(f, "variety", "Kombinasi avatar", 1, 18)}
                   {num(f, "speed", "Kecepatan animasi", 0.65, 1.5, 0.05)}
+                  {num(f, "intensity", "Intensitas gestur", 0, 1.5, 0.05)}
+                  {num(f, "idleRate", "Frekuensi saat siaga", 0, 2, 0.05)}
+                  {num(f, "head", "Gerakan kepala", 0, 1.4, 0.05)}
+                  {num(f, "reaction", "Reaksi pasien", 0, 1.5, 0.05)}
+                  {num(f, "lips", "Penghalusan gerak bibir", 0, 1, 0.05)}
+                  {toggle(f, "listen", "Reaksi saat mendengar")}
                   {num(f, "expression", "Intensitas ekspresi", 0, 1.6, 0.05)}
                   {num(config.perf, "visible", "Batas karakter", 2, 4)}
                   {toggle(f, "gestures", "Gestur percakapan")}
@@ -329,14 +363,78 @@ export function Cinema({ s, cfg, call }: Props) {
                   {num(v, "max", "Durasi maksimum (detik)", 2.5, story.max, 0.05)}
                   {num(v, "cooldown", "Jeda pemutaran (detik)", 0, 600)}
                   <div className="full">Hasil yang sesuai{many(v, "outcomes", story.outcomes)}</div>
-                  <div className="full">Tag keluhan · kosong untuk semua{many(v, "tags", tags)}</div>
+                  <div className="full">
+                    Tag keluhan · kosong untuk semua{many(v, "tags", tags)}
+                  </div>
+                </>
+              )}
+              {tab === 5 && (
+                <>
+                  {toggle(f, "waiting", "Tampilkan pasien berikutnya")}
+                  {toggle(f, "nurse", "Suster pembawa berkas")}
+                  {num(f, "crowd", "Kapasitas antrean", 0, 3)}
+                  {num(f, "npcRate", "Pembaruan per detik", 2, 15)}
+                  {num(f, "activity", "Frekuensi gerak", 0, 2, 0.1)}
+                  <p className="full">Pergantian avatar mengikuti transisi pasien berikutnya.</p>
+                </>
+              )}
+              {tab === 6 && (
+                <>
+                  {num(f, "doctorGain", "Suara dokter (%)", 0, 100)}
+                  {num(f, "patientGain", "Suara pasien (%)", 0, 100)}
+                  {num(config.tts, "sfx", "Efek suara (%)", 0, 100)}
+                  {num(f, "ambience", "Suasana RS (%)", 0, 100)}
+                  {num(f, "music", "Musik (%)", 0, 100)}
+                  {num(f, "duck", "Redam saat bicara (%)", 0, 100)}
+                  <p className="full">
+                    Volume dialog utama {config.tts.volume}%. Sintesis {s.speech?.rendered || 0}{" "}
+                    klip · RTF {s.speech?.rtf?.toFixed(3) || "—"} · Cache {s.cache}%.
+                  </p>
+                </>
+              )}
+              {tab === 7 && (
+                <>
+                  {Object.entries({ gesture: gestureIds, expression: faces, npc: behaviors }).map(
+                    ([key, items], i) => (
+                      <div key={key}>
+                        <label>
+                          {["Gestur dokter", "Ekspresi wajah", "Pasien menunggu"][i]}
+                          <select
+                            value={pickers[key]}
+                            onChange={(event) =>
+                              changeTest({ ...pickers, [key]: event.target.value })
+                            }
+                          >
+                            {items.map((item) => (
+                              <option key={item} value={item}>
+                                {item.replaceAll("_", " ")}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <div className="cin-buttons">
+                          <button disabled={!enabled} onClick={() => play(key)}>
+                            <Play />
+                            {["Uji gestur", "Uji ekspresi", "Uji NPC"][i]}
+                          </button>
+                        </div>
+                      </div>
+                    ),
+                  )}
+                  {toggle(f, "actingDebug", "Debug animasi saat dialog")}
+                  <p className="full">
+                    {s.fps} FPS · {s.frameMs?.toFixed(1)} ms/frame · {s.dropped || 0} frame
+                    terlambat · {Math.round(s.gameMemory / 1048576)} MiB Godot ·{" "}
+                    {Math.round(s.rss / 1048576)} MiB Node · CPU host {s.cpu}%
+                  </p>
                 </>
               )}
               {tab === 4 && (
                 <>
                   <div className="full">Lokasi aktif{many(f, "scenes", scenes, locationName)}</div>
                   <div className="full">
-                    Tindakan aktif{many(config.game, "actions", ids, (id) => actions[id as Action][1])}
+                    Tindakan aktif
+                    {many(config.game, "actions", ids, (id) => actions[id as Action][1])}
                   </div>
                 </>
               )}

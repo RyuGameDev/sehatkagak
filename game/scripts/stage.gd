@@ -7,6 +7,13 @@ var world
 var display
 var elapsed=0.0
 var timer=0.0
+var acting
+var audio_time=0.0
+const Sound=preload("res://scripts/sound.gd")
+func events_for(code,id):
+	return Sound.EVENTS.get(code,Sound.EVENTS.get(id,[]))
+func sound(key):
+	pass
 var state="IDLE"
 var ep={}
 var testing=false
@@ -33,6 +40,7 @@ func _ready():
 	display.size=Vector2(720,1280)
 	display.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	add_child(display)
+	acting=preload("res://animations/dialogue.gd").new(self)
 	hud=Hud.new()
 	hud.size=display.size
 	add_child(hud)
@@ -46,7 +54,12 @@ func _ready():
 		switch("PATIENT_ENTER")
 
 func switch(next):
-	room.sets.ConsultationRoom.moving.pad.visible=false
+	if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","TREATMENT","IDLE","WAITING_FOR_READY_EPISODE"]:acting.reset()
+	room.patient.acting.cue("",0)
+	room.patient.tilt=0
+	room.patient.strengths=[0.0,0.0] if next in ["PATIENT_ENTER","PATIENT_TALKING","DOCTOR_TALKING","TREATMENT"] else room.patient.strengths
+	audio_time=0
+	hud.debug_text=""
 	state=next
 	timer=0.0
 	var c=room.config
@@ -64,6 +77,8 @@ func switch(next):
 		"PATIENT_ENTER":
 			cut=room.consult()
 			room.entry(0.0)
+			sound("step")
+			if camera_id=="ROOM_WIDE" or camera_id=="SIDE_TWO_SHOT":cut=true
 			shot="ESTABLISHING_WIDE"
 		"PATIENT_TALKING","DOCTOR_TALKING":
 			var who=state=="PATIENT_TALKING"
@@ -78,6 +93,8 @@ func switch(next):
 				room.doctor.look=-.354
 				room.doctor.lean=0
 				room.doctor.strengths=[0.0,0.0]
+			var tracks=ep.get("acting",{}).get("guest" if who else "doctor",[])
+			if !tracks.is_empty():shot=tracks[0].shot
 			room.patient.speaking=who
 			room.doctor.speaking=!who
 	if !cinematic and shot!="":shot="ROOM_WIDE"
@@ -86,24 +103,12 @@ func switch(next):
 	print("RS_SCENE ",state," ",camera_id)
 
 func pose(delta):
-	var d=room.doctor
 	if state=="PATIENT_ENTER":
 		room.entry(clampf(timer/ep.entry,0,1))
-	if state=="PATIENT_TALKING" and d.gestures and !ep.get("safe",false):
-		var kind=int(ep.id)%5
-		var v=sin(PI*smoothstep(.2,1.63,timer))
-		d.look=-.354+(.336*v if kind==1 else 0.0)
-		d.tilt=(.148*abs(sin(timer*4.1)) if kind==0 else (.331 if kind==1 else -.086))*v
-		d.mood=["curious","tired","shocked","laughing","curious"][kind] if v>.18 else "idle"
-		d.lean=.059*v
-		if kind==1:
-			var pad=room.sets.ConsultationRoom.moving.pad
-			pad.visible=v>.02
-			pad.position=Vector3(-.736,1.139+.312*v,-.205)
-			pad.rotation=Vector3(-1.491+.931*v,-.656,.096)
-			pad.scale=Vector3.ONE*maxf(.001,v)
-			d.reach(1,pad.to_global(Vector3(-.155,-.146,.053)),v)
-	if state=="DOCTOR_TALKING" and d.gestures:d.tilt=.083*sin(timer*4.82)
+		if timer>=ep.entry*.564 and timer-delta<ep.entry*.564:sound("chair")
+	if state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
+		acting.play(delta,audio_time if audio_time>0 else timer,state=="PATIENT_TALKING")
+	elif state=="IDLE":acting.idle(elapsed)
 	room.tick(delta)
 	if state=="RESULT":
 		hud.stamp=timer/maxf(.01,ep.get("result",.71))

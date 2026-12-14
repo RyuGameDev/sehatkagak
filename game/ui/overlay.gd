@@ -15,6 +15,30 @@ var flash=""
 var mock=true
 var demo=true
 var stamp=0.0
+var debug_text=""
+var pages=[]
+var page=0
+
+func subtitle_page(fraction):
+	if pages.size()<2:return
+	var next=0
+	for j in pages.size():
+		if fraction>=pages[j][0]:next=j
+	if next!=page:
+		page=next
+		queue_redraw()
+
+func paginate(line):
+	var part=""
+	var offset=0
+	for word in line.split(" ",false):
+		if part.length()>=56 or (part.length()>34 and part[-1] in [".","!","?",","] and line.length()-offset-part.length()>16):
+			pages.append([float(offset)/line.length(),part])
+			offset+=part.length()+1
+			part=""
+		if !part.is_empty():part+=" "
+		part+=word
+	if part!="":pages.append([float(offset)/line.length(),part])
 var styles={}
 
 func panel(x,y,w,h,col,r=24,border=0,stroke=NAVY):
@@ -43,6 +67,11 @@ func plus(x,y,r,c):
 func set_state(s,e):
 	state=s
 	ep=e
+	page=0
+	pages.clear()
+	if state in ["PATIENT_TALKING","DOCTOR_TALKING"]:
+		var line=e.originalComment if s=="PATIENT_TALKING" else e.dialogue
+		if line.length()>70:paginate(line)
 	stamp=1.0 if state in ["PATIENT_EXIT","NEXT_PATIENT"] else 0
 	queue_redraw()
 
@@ -62,10 +91,13 @@ func _draw():
 		var col=[WHITE,MINT,YELLOW,"ffa5a4"][i]
 		txt(int(stats.get(["total","SEMBUH","RAWAT_INAP","DIRUJUK"][i],0)),x,130,22,col,37)
 		txt(["Pasien","Sembuh","Rawat inap","Dirujuk"][i],x+42,129,18,WHITE,103,HORIZONTAL_ALIGNMENT_LEFT,750)
+	if debug_text!="":
+		panel(26,154,636,36,NAVY,12)
+		txt(debug_text,30,179,18,MINT,628)
 	if legend and !stats.get("legend","").is_empty():
 		panel(47,154,562,35,"14334cde",17)
 		txt(stats.legend,57,179,17,YELLOW,542)
-	if not flash.is_empty():
+	if not flash.is_empty() and state not in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT"]:
 		panel(96,203,479,49,YELLOW,21,3)
 		txt(flash,108,236,23,NAVY,455)
 	var talking=state in ["DOCTOR_TALKING","PATIENT_TALKING"]
@@ -78,14 +110,14 @@ func _draw():
 		msg=""
 		nameplate="@"+ep.username+"    /    #"+str(int(ep.id))
 	elif talking:
-		msg=ep.originalComment if who else ep.dialogue
+		msg=pages[page][1] if !pages.is_empty() else (ep.originalComment if who else ep.dialogue)
 		nameplate="@"+ep.username+"    /    #"+str(int(ep.id)) if who else "dr. "+stats.get("doctor","Bimo")
 	elif state in ["TREATMENT","RESULT","PATIENT_EXIT","NEXT_PATIENT"]:
 		msg=ep.get("diagnosisLabel","")
 		nameplate=""
 		if state in ["RESULT","PATIENT_EXIT","NEXT_PATIENT"] and !ep.get("safe",false):
 			var impact=smoothstep(.0,.37,stamp)
-			draw_set_transform(Vector2(328,273+10*impact),-.132+.047*stamp,Vector2.ONE*(1.0+.252*(1-impact)+.034*sin(PI*stamp)))
+			draw_set_transform(Vector2(328,213+10*impact),-.132+.047*stamp,Vector2.ONE*(0.805+.134*(1-impact)+.032*sin(PI*stamp)))
 			panel(-181,-44,362,89,WHITE,19,6,NAVY)
 			panel(-169,-32,338,65,MINT if ep.outcome=="SEMBUH" else YELLOW,10,3,NAVY)
 			txt(ep.outcome.replace("_"," "),-162,16,44,NAVY,324,HORIZONTAL_ALIGNMENT_CENTER,980)

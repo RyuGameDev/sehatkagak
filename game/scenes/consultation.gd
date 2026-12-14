@@ -9,9 +9,9 @@ func build():
 	doorway(3.215,-3.876,"MASUK","2497ac",true,1.788)
 	doorway(-3.993,-3.88,"KORIDOR","278daa",false,1.735)
 	window(1.024,-3.817,2.195)
-	couch(.411,-2.615,.84)
-	plant(4.419,-2.813,.96)
-	plant(-2.191,-2.156)
+	waiting_area()
+	plant(4.636,-3.157,.79)
+	plant(-2.285,-3.166,.71)
 	plant(-2.698,1.289,.883)
 	plant(2.989,1.057,.676)
 	side_details()
@@ -65,6 +65,39 @@ func build():
 	for i in [-1,1]:chair(i)
 	desk()
 
+func waiting_area():
+	for x in [-.284,.909]:
+		P.shadow(shell,x,-2.824,1.25,.87)
+		b(x,.398,-2.831,.993,.135,.685,"269691",.061)
+		b(x,.831,-3.163,.994,.809,.152,"37bcb5",.072)
+		for d in [-1,1]:b(x+d*.376,.226,-2.863,.084,.414,.417,"49677c")
+	b(3.198,3.235,-3.591,1.368,.465,.102,INK,.044)
+	P.label3(shell,Vector3(2.938,3.24,-3.51),"NO.",.132,W)
+	moving.counter=P.label3(self,Vector3(3.484,3.24,-3.51),"—",.225,"74ffce")
+	# Vents, switches, supply stacks, wall calendar and a cable behind the desk.
+	for i in 6:b(-2.883,4.294+i*.061,-3.833,1.244,.028,.095,"588695")
+	for x in [-2.854,2.119,4.537]:
+		b(x,1.372,-3.854,.193,.244,.066,W,.019)
+		for d in [-1,1]:b(x+d*.04,1.392,-3.814,.024,.071,.033,BLUE)
+	b(4.443,2.549,-3.856,.799,.817,.088,W,.03)
+	b(4.443,2.874,-3.793,.8,.17,.05,RED)
+	P.label3(shell,Vector3(4.443,2.867,-3.747),"SENIN",.099,W)
+	P.label3(shell,Vector3(4.443,2.473,-3.798),"32",.317,BLUE)
+	for i in 5:b(.334,1.18+.044*i,-.268,.462,.042,.608,W if i%2 else "69c8c5",.014).rotation.y=i*.074
+	b(.39,1.286,.511,.396,.247,.295,"8ce1df",.042)
+	b(.393,1.442,.515,.235,.142,.056,W,.022).rotation.z=-.224
+	P.rod(shell,Vector3(.1,1.33,-.793),Vector3(.398,1.168,-1.067),.024,INK)
+	P.rod(shell,Vector3(.398,1.168,-1.067),Vector3(.36,.168,-1.019),.023,INK)
+	P.cyl(shell,Vector3(-1.983,.281,-.849),.241,.562,"409cae",1.25)
+	P.cyl(shell,Vector3(-1.983,.573,-.849),.309,.067,BLUE)
+	b(4.428,.712,-2.011,.651,1.424,.541,W,.087)
+	b(4.428,.924,-1.726,.462,.529,.039,BLUE)
+	P.cyl(shell,Vector3(4.428,1.772,-2.011),.295,.748,"41bfd9")
+	for d in [-1,1]:b(4.428+d*.109,1.094,-1.649,.106,.123,.123,RED if d<0 else MINT)
+	b(-4.971,2.59,-2.369,.145,1.846,1.481,TEAL)
+	for i in 5:b(-4.88,3.25-i*.312,-2.352,.04,.185,1.182,W)
+	for i in 3:b(.01,1.674+i*.652,-3.911,9.978,.012,.024,"91cbc6")
+
 func side_details():
 	for d in [-1,1]:
 		var frame=P.group(shell,Vector3(d*5.022,2.967,-.34))
@@ -88,7 +121,20 @@ func side_details():
 	P.box(pad,Vector3(0,-.015,.034),Vector3(.384,.448,.032),W)
 	for j in 4:P.box(pad,Vector3(0,.097-.063*j,.057),Vector3(.248,.013,.012),BLUE)
 	P.batch(pad)
-	pad.visible=false
+	pad.transform=Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3(-.493,1.24,.008))
+	mark("FileGrip",Vector3(.181,.167,.051),0,pad)
+	var cover=P.group(pad,Vector3(.214,0,.085))
+	moving.cover=cover
+	P.box(cover,Vector3(-.206,0,0),Vector3(.412,.49,.018),"18adad",.008)
+	P.cross3(cover,Vector3(-.206,.017,.017),.124,W)
+	var pen=P.group(self,Vector3(-.481,1.215,.369))
+	moving.pen=pen
+	pen.rotation=Vector3(PI/2,0,-.216)
+	P.cyl(pen,Vector3(0,.17,0),.036,.296,INK)
+	P.cyl(pen,Vector3(0,.324,0),.041,.061,GOLD)
+	P.cyl(pen,Vector3(0,.023,0),.011,.052,INK,2.91)
+	mark("PenGrip",Vector3(0,.173,0),0,pen)
+	mark("ScreenTarget",Vector3(-.17,1.65,-.688))
 
 func chair(i):
 	var chair_root=P.group(self,Vector3(1.321*i,0,.134*i))

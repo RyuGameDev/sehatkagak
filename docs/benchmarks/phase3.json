@@ -1,0 +1,644 @@
+{
+  "mode": "Windows ANGLE, Godot 4.8, 480 px, x264 ultrafast, mock",
+  "frames": {
+    "count": 9418,
+    "avg": 40.535,
+    "min": 7.469,
+    "p95": 42.525,
+    "max": 533.333
+  },
+  "fps": {
+    "avg": 24.71,
+    "min": 15,
+    "p95": 25,
+    "max": 26
+  },
+  "hostCpu": {
+    "avg": 88.34,
+    "min": 62,
+    "p95": 99,
+    "max": 100
+  },
+  "hostGiB": {
+    "avg": 6.86,
+    "min": 6.71,
+    "p95": 6.93,
+    "max": 7.02
+  },
+  "nodeMiB": {
+    "avg": 141.33,
+    "min": 129.92,
+    "p95": 145.47,
+    "max": 154.94
+  },
+  "godotStaticMiB": {
+    "avg": 90.96,
+    "min": 89.52,
+    "p95": 93.32,
+    "max": 93.53
+  },
+  "processSamples": 187,
+  "groupSeconds": 379.3505287,
+  "cores": 6,
+  "groups": {
+    "Other": {
+      "cpu": {
+        "count": 187,
+        "avg": 1.759,
+        "min": 0,
+        "p95": 7.701,
+        "max": 16.167
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 7360.692,
+        "min": 7216.605,
+        "p95": 7473.465,
+        "max": 7644.484
+      }
+    },
+    "NodeServer": {
+      "cpu": {
+        "count": 187,
+        "avg": 1.47,
+        "min": 0.254,
+        "p95": 2.376,
+        "max": 3.002
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 141.109,
+        "min": 129.344,
+        "p95": 145.473,
+        "max": 151.32
+      }
+    },
+    "Browser": {
+      "cpu": {
+        "count": 187,
+        "avg": 0.015,
+        "min": 0,
+        "p95": 0.13,
+        "max": 0.369
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 458.303,
+        "min": 458.164,
+        "p95": 458.438,
+        "max": 458.473
+      }
+    },
+    "NodeOther": {
+      "cpu": {
+        "count": 187,
+        "avg": 0.107,
+        "min": 0,
+        "p95": 0.387,
+        "max": 1.061
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 136.705,
+        "min": 129.016,
+        "p95": 139.992,
+        "max": 140.41
+      }
+    },
+    "Godot": {
+      "cpu": {
+        "count": 187,
+        "avg": 62.891,
+        "min": 28.741,
+        "p95": 73.894,
+        "max": 76.818
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 343.206,
+        "min": 304.383,
+        "p95": 357.859,
+        "max": 360.512
+      }
+    },
+    "Codex": {
+      "cpu": {
+        "count": 187,
+        "avg": 0.552,
+        "min": 0,
+        "p95": 1.816,
+        "max": 3.79
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 458.157,
+        "min": 445.445,
+        "p95": 557.148,
+        "max": 564.453
+      }
+    },
+    "FFmpeg": {
+      "cpu": {
+        "count": 187,
+        "avg": 4.248,
+        "min": 2.323,
+        "p95": 5.336,
+        "max": 9.259
+      },
+      "rssMiB": {
+        "count": 187,
+        "avg": 46.671,
+        "min": 43.574,
+        "p95": 48.281,
+        "max": 48.289
+      }
+    }
+  },
+  "lateFrames": 57,
+  "estimatedMissedFrames": 91,
+  "encoderBackpressure": 51,
+  "switchMs": {
+    "count": 36,
+    "avg": 20.389,
+    "min": 5.756,
+    "p95": 40.499,
+    "max": 56.679
+  },
+  "seconds": {
+    "count": 26,
+    "avg": 14.068,
+    "min": 12.631,
+    "p95": 15.79,
+    "max": 15.79
+  },
+  "entrySeconds": {
+    "count": 26,
+    "avg": 1.097,
+    "min": 1.021,
+    "p95": 1.115,
+    "max": 1.207
+  },
+  "delayBetween": {
+    "count": 25,
+    "avg": 0.1,
+    "min": 0,
+    "p95": 0.186,
+    "max": 0.186
+  },
+  "ready3": 220,
+  "readySamples": 220,
+  "audioCompleted": 52,
+  "mockAiMs": {
+    "count": 26,
+    "avg": 3.462,
+    "min": 0,
+    "p95": 8,
+    "max": 9
+  },
+  "speech": {
+    "firstMs": 530.23176,
+    "totalMs": 5013.076979999947,
+    "seconds": 204.7265759637188,
+    "rendered": 52,
+    "rtf": 0.0244866938080787,
+    "hits": 0,
+    "misses": 52
+  },
+  "acting": [
+    "NOD_HEAD",
+    "WRITE_PRESCRIPTION",
+    "COVER_MOUTH_LAUGH",
+    "RAISE_EYEBROW",
+    "ADJUST_GLASSES",
+    "HOLD_MEDICINE",
+    "HANDOVER_MEDICINE",
+    "SHAKE_HEAD",
+    "CHECK_WATCH",
+    "CALL_NURSE",
+    "OPEN_PATIENT_FILE",
+    "RUB_CHIN",
+    "PICKUP_PHONE",
+    "PUTDOWN_PHONE",
+    "SHRUG",
+    "READ_PATIENT_FILE",
+    "POINT_AT_PATIENT",
+    "LEAN_BACK",
+    "FACEPALM",
+    "LOOK_AT_CAMERA",
+    "DROP_PEN",
+    "TAP_DESK",
+    "LEAN_FORWARD",
+    "POINT_AT_MONITOR",
+    "EXHAUSTED_SIGH"
+  ],
+  "shots": [
+    "ESTABLISHING_WIDE",
+    "DOCTOR_MEDIUM",
+    "PATIENT_MEDIUM",
+    "ROOM_WIDE",
+    "DOOR_TRACKING",
+    "PATIENT_CLOSEUP",
+    "OVER_SHOULDER_PATIENT",
+    "SIDE_TWO_SHOT",
+    "XRAY",
+    "SCAN_INSERT",
+    "SCAN_REACTION",
+    "OVER_SHOULDER_DOCTOR",
+    "DOCTOR_CLOSEUP",
+    "PHONE_INSERT",
+    "VIP_LOW",
+    "ENTRANCE_WIDE",
+    "EXIT_TRACKING",
+    "EXTERIOR_REACTION",
+    "CORRIDOR",
+    "CORRIDOR_CHASE",
+    "DESK_INSERT",
+    "AMBULANCE_REAR",
+    "AMBULANCE_DEPARTURE",
+    "TREATMENT_WIDE",
+    "TREATMENT_CLOSEUP",
+    "EXIT_REACTION",
+    "VIP",
+    "EXTERIOR_WIDE",
+    "UFO_REVEAL",
+    "PATIENT_EXIT_CLOSEUP",
+    "SIDEWALK_TRACKING",
+    "WARD",
+    "LOW_ANGLE_VEHICLE"
+  ],
+  "places": [
+    "ConsultationRoom",
+    "XRayRoom",
+    "HospitalExterior",
+    "HospitalCorridor",
+    "TreatmentRoom",
+    "VIPEntrance",
+    "InpatientRoom"
+  ],
+  "episodes": [
+    {
+      "id": 1,
+      "variant": "HAPPY_WALK",
+      "title": "Vitamin ceria",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 0,
+      "enter": 1.207,
+      "patient": 2.322,
+      "doctor": 5.108,
+      "action": 10.495,
+      "result": 14.211,
+      "end": 14.954
+    },
+    {
+      "id": 2,
+      "variant": "WALLET",
+      "title": "Dompet transparan",
+      "location": "XRayRoom",
+      "rare": false,
+      "start": 378,
+      "enter": 15.047,
+      "patient": 16.254,
+      "doctor": 18.576,
+      "action": 23.777,
+      "result": 27.4,
+      "end": 28.235
+    },
+    {
+      "id": 3,
+      "variant": "SPRINT",
+      "title": "Lomba lari dadakan",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 710,
+      "enter": 28.328,
+      "patient": 29.443,
+      "doctor": 31.765,
+      "action": 37.338,
+      "result": 40.96,
+      "end": 41.796
+    },
+    {
+      "id": 4,
+      "variant": "VIP_CALL",
+      "title": "Panggilan VIP",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 1051,
+      "enter": 41.982,
+      "patient": 43.003,
+      "doctor": 45.697,
+      "action": 50.991,
+      "result": 56.285,
+      "end": 57.493
+    },
+    {
+      "id": 5,
+      "variant": "CLOUD_SHELTER",
+      "title": "Payung berdua",
+      "location": "HospitalExterior",
+      "rare": true,
+      "start": 1441,
+      "enter": 57.585,
+      "patient": 58.7,
+      "doctor": 61.765,
+      "action": 66.595,
+      "result": 70.31,
+      "end": 71.146
+    },
+    {
+      "id": 6,
+      "variant": "BED_RUNAWAY",
+      "title": "Ranjang tanpa rem",
+      "location": "HospitalCorridor",
+      "rare": true,
+      "start": 1780,
+      "enter": 71.146,
+      "patient": 72.168,
+      "doctor": 74.582,
+      "action": 80.341,
+      "result": 85.542,
+      "end": 86.378
+    },
+    {
+      "id": 7,
+      "variant": "PAPER_TRAIL",
+      "title": "Riwayat tanpa ujung",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 2163,
+      "enter": 86.471,
+      "patient": 87.586,
+      "doctor": 90.372,
+      "action": 95.945,
+      "result": 99.567,
+      "end": 100.403
+    },
+    {
+      "id": 8,
+      "variant": "VAN",
+      "title": "Rujukan kilat",
+      "location": "HospitalExterior",
+      "rare": false,
+      "start": 2512,
+      "enter": 100.403,
+      "patient": 101.518,
+      "doctor": 104.397,
+      "action": 109.505,
+      "result": 114.707,
+      "end": 115.542
+    },
+    {
+      "id": 9,
+      "variant": "CIRCUS",
+      "title": "Lulusan sirkus",
+      "location": "TreatmentRoom",
+      "rare": true,
+      "start": 2892,
+      "enter": 115.635,
+      "patient": 116.75,
+      "doctor": 119.629,
+      "action": 125.388,
+      "result": 129.01,
+      "end": 129.846
+    },
+    {
+      "id": 10,
+      "variant": "DOOR_JAM",
+      "title": "Kepala jumbo",
+      "location": "TreatmentRoom",
+      "rare": true,
+      "start": 3248,
+      "enter": 129.846,
+      "patient": 130.961,
+      "doctor": 133.654,
+      "action": 139.413,
+      "result": 143.128,
+      "end": 143.871
+    },
+    {
+      "id": 11,
+      "variant": "FACEPALM",
+      "title": "Jidat lembur",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 3603,
+      "enter": 144.057,
+      "patient": 145.078,
+      "doctor": 147.215,
+      "action": 152.23,
+      "result": 155.945,
+      "end": 156.688
+    },
+    {
+      "id": 12,
+      "variant": "GAME",
+      "title": "Jempol kompetitif",
+      "location": "XRayRoom",
+      "rare": false,
+      "start": 3921,
+      "enter": 156.781,
+      "patient": 157.896,
+      "doctor": 160.961,
+      "action": 166.255,
+      "result": 169.97,
+      "end": 170.713
+    },
+    {
+      "id": 13,
+      "variant": "GOLD_CHAIR",
+      "title": "Tamu kehormatan",
+      "location": "VIPEntrance",
+      "rare": false,
+      "start": 4274,
+      "enter": 170.899,
+      "patient": 172.013,
+      "doctor": 174.428,
+      "action": 180.001,
+      "result": 185.202,
+      "end": 186.038
+    },
+    {
+      "id": 14,
+      "variant": "PLAZA_DANCE",
+      "title": "Joget di halaman",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 4655,
+      "enter": 186.131,
+      "patient": 187.246,
+      "doctor": 190.032,
+      "action": 195.884,
+      "result": 201.085,
+      "end": 201.921
+    },
+    {
+      "id": 15,
+      "variant": "CHICKEN",
+      "title": "Ayam nyasar",
+      "location": "XRayRoom",
+      "rare": false,
+      "start": 5052,
+      "enter": 202.014,
+      "patient": 203.128,
+      "doctor": 205.822,
+      "action": 210.28,
+      "result": 213.995,
+      "end": 214.831
+    },
+    {
+      "id": 16,
+      "variant": "UFO",
+      "title": "Rujukan antargalaksi",
+      "location": "HospitalExterior",
+      "rare": true,
+      "start": 5375,
+      "enter": 214.924,
+      "patient": 216.038,
+      "doctor": 218.268,
+      "action": 224.026,
+      "result": 229.32,
+      "end": 230.063
+    },
+    {
+      "id": 17,
+      "variant": "VACATION",
+      "title": "Cuti mendadak",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 5758,
+      "enter": 230.249,
+      "patient": 231.364,
+      "doctor": 233.314,
+      "action": 238.422,
+      "result": 242.045,
+      "end": 242.881
+    },
+    {
+      "id": 18,
+      "variant": "VICTORY_POSE",
+      "title": "Pose juara",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 6078,
+      "enter": 243.066,
+      "patient": 244.088,
+      "doctor": 246.503,
+      "action": 251.24,
+      "result": 254.862,
+      "end": 255.698
+    },
+    {
+      "id": 19,
+      "variant": "HOTLINE",
+      "title": "Telepon direktur",
+      "location": "ConsultationRoom",
+      "rare": false,
+      "start": 6396,
+      "enter": 255.791,
+      "patient": 256.906,
+      "doctor": 259.692,
+      "action": 265.915,
+      "result": 269.537,
+      "end": 270.28
+    },
+    {
+      "id": 20,
+      "variant": "DRIZZLE",
+      "title": "Hujan lokal",
+      "location": "HospitalExterior",
+      "rare": false,
+      "start": 6761,
+      "enter": 270.373,
+      "patient": 271.488,
+      "doctor": 273.81,
+      "action": 279.29,
+      "result": 282.912,
+      "end": 283.748
+    },
+    {
+      "id": 21,
+      "variant": "BED_PUSH",
+      "title": "Ekspres rebahan",
+      "location": "HospitalCorridor",
+      "rare": false,
+      "start": 7098,
+      "enter": 283.841,
+      "patient": 284.955,
+      "doctor": 287.277,
+      "action": 292.571,
+      "result": 296.287,
+      "end": 297.123
+    },
+    {
+      "id": 22,
+      "variant": "HEART",
+      "title": "Sinyal mantan",
+      "location": "XRayRoom",
+      "rare": false,
+      "start": 7430,
+      "enter": 297.123,
+      "patient": 298.237,
+      "doctor": 300.931,
+      "action": 306.596,
+      "result": 310.311,
+      "end": 311.055
+    },
+    {
+      "id": 23,
+      "variant": "PAPER_STORM",
+      "title": "Hujan formulir",
+      "location": "VIPEntrance",
+      "rare": true,
+      "start": 7783,
+      "enter": 311.24,
+      "patient": 312.262,
+      "doctor": 315.048,
+      "action": 320.993,
+      "result": 326.194,
+      "end": 327.03
+    },
+    {
+      "id": 24,
+      "variant": "BED_SLEEP",
+      "title": "Shift tidur",
+      "location": "InpatientRoom",
+      "rare": false,
+      "start": 8180,
+      "enter": 327.123,
+      "patient": 328.237,
+      "doctor": 330.559,
+      "action": 336.225,
+      "result": 339.94,
+      "end": 340.683
+    },
+    {
+      "id": 25,
+      "variant": "MINI_VAN",
+      "title": "Ambulans mini",
+      "location": "HospitalExterior",
+      "rare": false,
+      "start": 8519,
+      "enter": 340.683,
+      "patient": 341.798,
+      "doctor": 344.398,
+      "action": 349.878,
+      "result": 355.08,
+      "end": 355.915
+    },
+    {
+      "id": 26,
+      "variant": "SHIFT_SWAP",
+      "title": "Dokter pengganti",
+      "location": "ConsultationRoom",
+      "rare": true,
+      "start": 8904,
+      "enter": 356.101,
+      "patient": 357.123,
+      "doctor": 359.538,
+      "action": 365.018,
+      "result": 368.64,
+      "end": 369.476
+    }
+  ]
+}

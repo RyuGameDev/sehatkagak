@@ -1,5 +1,16 @@
+import { personalities } from "../../shared/acting.ts"
 import { useEffect, useState, type ReactNode } from "react"
-import { Save, Plus, Trash2, AudioLines, Gift, TestTube2, RotateCcw, Play, Settings2 } from "lucide-react"
+import {
+  Save,
+  Plus,
+  Trash2,
+  AudioLines,
+  Gift,
+  TestTube2,
+  RotateCcw,
+  Play,
+  Settings2,
+} from "lucide-react"
 import { Card, api, media, clock, type Props } from "./ui.tsx"
 import { actions, ids, events, voices, presets, profiles, samples } from "../../shared/catalog.ts"
 export function Settings({ page, s, cfg, call }: Props & { page: number }) {
@@ -159,7 +170,9 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
       icon={<TestTube2 />}
       tools={
         page === 5 && (
-          <button onClick={() => call("healthTTS", {}, "Provider suara merespons")}>Cek koneksi</button>
+          <button onClick={() => call("healthTTS", {}, "Provider suara merespons")}>
+            Cek koneksi
+          </button>
         )
       }
     >
@@ -206,6 +219,21 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
             {page === 4 ? (
               <>
                 <p>{test.dialogue}</p>
+                {test.acting && (
+                  <div>
+                    <p>Perkiraan gestur sebelum sintesis suara</p>
+                    {test.acting.speak.map((g: any) => (
+                      <p key={g.at}>
+                        {g.at.toFixed(2)} dtk · {g.id.replaceAll("_", " ")} ·{" "}
+                        {Math.round(g.intensity * 100)}%
+                      </p>
+                    ))}
+                    <p>
+                      Reaksi pasien {test.acting.reaction} ·{" "}
+                      {test.acting.doctor.map((k: any) => k.shot).join(" → ")}
+                    </p>
+                  </div>
+                )}
                 <p>
                   {test.diagnosisLabel} · {test.emotion} · {test.action}
                 </p>
@@ -258,7 +286,12 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               </label>
               <label>
                 Koin per gift
-                <input type="number" min="1" value={coins} onChange={(e) => coin(+e.target.value)} />
+                <input
+                  type="number"
+                  min="1"
+                  value={coins}
+                  onChange={(e) => coin(+e.target.value)}
+                />
               </label>
               <label>
                 Streak (1–100)
@@ -273,7 +306,9 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               <button
                 className="primary"
                 disabled={!target || dirty}
-                onClick={() => call("gift", { id: target, coins, repeat }, "Gift simulasi diproses")}
+                onClick={() =>
+                  call("gift", { id: target, coins, repeat }, "Gift simulasi diproses")
+                }
               >
                 <Gift />
                 Uji {coins * repeat} koin
@@ -333,13 +368,14 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
             }
           >
             <p>
-              Tier aktif dengan minimum tertinggi dipilih. Durasi dalam detik juga mengatur masa jabatan
-              dokter dan direktur. BOOST mengalikan posisi dengan koin.
+              Tier aktif dengan minimum tertinggi dipilih. Durasi dalam detik juga mengatur masa
+              jabatan dokter dan direktur. BOOST mengalikan posisi dengan koin.
             </p>
             {gifts.rules.map((r: any, i: number) => (
               <details key={i}>
                 <summary>
-                  {r.min} – {r.max ?? "∞"} koin <b>{r.event}</b> · {r.enabled ? "Aktif" : "Nonaktif"}
+                  {r.min} – {r.max ?? "∞"} koin <b>{r.event}</b> ·{" "}
+                  {r.enabled ? "Aktif" : "Nonaktif"}
                 </summary>
                 <div className="formgrid">
                   {field(r, "min", "Minimum")}
@@ -348,7 +384,9 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
                     <input
                       type="number"
                       value={r.max ?? ""}
-                      onChange={(e) => put(r, "max", e.target.value === "" ? null : +e.target.value)}
+                      onChange={(e) =>
+                        put(r, "max", e.target.value === "" ? null : +e.target.value)
+                      }
                     />
                   </label>
                   {field(r, "event", "Event", events)}
@@ -444,19 +482,12 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
             <>
               {field(g, "doctor", "Nama dokter")}
               {field(g, "director", "Nama direktur")}
-              {field(g, "personality", "Kepribadian", [
-                "Friendly",
-                "Galak tapi lucu",
-                "Sarkastik ringan",
-                "Absurd",
-                "Dokter capek shift malam",
-                "Custom",
-              ])}
-              {g.personality === "Custom" && field(g, "custom", "Kepribadian khusus")}
+              {field(g, "personality", "Kepribadian", personalities)}
+              {g.personality === "CUSTOM" && field(g, "custom", "Kepribadian khusus")}
               {field(g, "humor", "Intensitas humor (0–10)")}
               {field(g, "maxDialogue", "Batas dialog (85–180)")}
               {field(g, "maxComment", "Batas komentar (15–180)")}
-              {field(g, "entry", "Masuk (0,5–1 dtk)")}
+              {field(g, "entry", "Masuk (0,5–1,5 dtk)")}
               {field(g, "result", "Hasil (0,5–1,5 dtk)")}
               {field(g, "actionSpeed", "Kecepatan adegan (0,8–1,25)")}
               {field(g, "idle", "Jeda suara idle (0 untuk mati)")}
@@ -475,7 +506,9 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
                     put(
                       g,
                       "actions",
-                      e.target.checked ? [...g.actions, id] : g.actions.filter((x: string) => x !== id),
+                      e.target.checked
+                        ? [...g.actions, id]
+                        : g.actions.filter((x: string) => x !== id),
                     )
                   }
                 />
@@ -495,12 +528,14 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(ai, "model", "Model")}
               {keyInput("aiKey", "API key")}
               {field(ai, "effort", "Reasoning", ["low", "medium", "high", "off"])}
+              {field(ai, "words", "Target panjang (10–32 kata)")}
+              {field(c.cinematic, "metadata", "Petunjuk akting dari AI")}
               {field(ai, "temperature", "Temperature (0–2)")}
               {field(ai, "timeout", "Timeout (ms)")}
               {field(ai, "concurrency", "Permintaan paralel (1–8)")}
               <p className="full">
-                Ollama Cloud memakai mock saat kunci kosong. Origin tambahan memerlukan AI_ORIGINS dan
-                restart. Ganti URL dan isi ulang kunci pada saat yang sama.
+                Ollama Cloud memakai mock saat kunci kosong. Origin tambahan memerlukan AI_ORIGINS
+                dan restart. Ganti URL dan isi ulang kunci pada saat yang sama.
               </p>
               <label className="full">
                 System prompt
@@ -524,6 +559,8 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(tts, "baseURL", "URL Laras")}
               {keyInput("larasToken", "Token Laras")}
               {field(tts, "takes", "Takes", [1, 2, 3])}
+              {field(tts, "style", "Gaya suara dr. Bimo", ["auto", "normal", "expressive"])}
+              {field(tts, "expressive", "WAV ekspresif Laras (opsional)")}
               {field(tts, "doctor", "Suara dokter", voices.slice(0, 2))}
               {field(tts, "patient", "Suara pasien", ["auto", "patient_male", "patient_female"])}
               {field(tts, "volume", "Volume dialog (%)")}
@@ -532,8 +569,8 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(tts, "concurrency", "Sintesis paralel (1–4)")}
               {field(tts, "failure", "Jika sintesis gagal", ["subtitle", "skip", "mock"])}
               <p className="full">
-                Mock memakai eSpeak NG. Server terpisah harus terdaftar di TTS_ORIGINS dan memakai token.
-                Restart untuk mengubah daftar origin.
+                Mock memakai eSpeak NG. Server terpisah harus terdaftar di TTS_ORIGINS dan memakai
+                token. Restart untuk mengubah daftar origin.
               </p>
             </>,
           )}
@@ -565,9 +602,9 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
           <Card title="Renderer CPU" icon={<Settings2 />}>
             <p>{s.renderer || "Godot offline"}</p>
             <p>
-              {s.fps} FPS · {s.frameMs.toFixed(1)} ms/frame · {s.dropped} frame terlewat · {s.lost} frame
-              encoder · {(s.gameMemory / 1048576).toFixed(0)} MB Godot · {(s.rss / 1048576).toFixed(0)} MB
-              Node
+              {s.fps} FPS · {s.frameMs.toFixed(1)} ms/frame · {s.dropped} frame terlewat · {s.lost}{" "}
+              frame encoder · {(s.gameMemory / 1048576).toFixed(0)} MB Godot ·{" "}
+              {(s.rss / 1048576).toFixed(0)} MB Node
             </p>
             <div className="tools">
               {Object.entries(profiles).map(([key, [w, fps]]) => (
@@ -615,8 +652,8 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
               {field(stream, "keyframe", "Keyframe (detik)")}
               {field(stream, "reconnect", "Hubungkan ulang")}
               <p className="full">
-                Perubahan output berlaku pada sesi FFmpeg berikutnya. Tambahkan host ke RTMP_HOSTS di .env
-                lalu restart backend.
+                Perubahan output berlaku pada sesi FFmpeg berikutnya. Tambahkan host ke RTMP_HOSTS
+                di .env lalu restart backend.
               </p>
             </>,
           )}

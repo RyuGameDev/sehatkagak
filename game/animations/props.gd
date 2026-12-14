@@ -10,6 +10,8 @@ var bits=[]
 var papers=[]
 var drops=[]
 var hearts=[]
+var casters=[]
+var rims=[]
 
 func item(id):
 	var node=P.group(self)
@@ -102,13 +104,13 @@ func stretcher():
 	for d in [-1,1]:
 		for e in [-1,1]:
 			var c=Vector3(1.456*d,.192,.565*e)
-			P.cyl(bed,c,.189,.164,INK).rotation.x=PI/2
-			P.cyl(bed,c+Vector3(0,0,.108),.099,.049,WHITE).rotation.x=PI/2
+			casters.append(P.wheel(bed,c,.189,.152,BLUE))
 			P.cyl(bed,c+Vector3(0,.319,0),.062,.448,BLUE)
 			P.cyl(bed,Vector3(1.79*d,1.242,.598*e),.041,.788,BLUE)
 		P.rod(bed,Vector3(1.79*d,1.642,-.598),Vector3(1.79*d,1.642,.598),.053,INK)
 	P.anchor(bed,"BedAnchor",Vector3(.563,1.49,0))
 	P.anchor(bed,"PushAnchor",Vector3(-1.79,1.642,0))
+	for d in [-1,1]:P.anchor(bed,"Grip"+str(d),Vector3(-1.79,1.642,-d*.421))
 	P.batch(bed)
 
 func throne():
@@ -118,9 +120,12 @@ func throne():
 	P.box(seat,Vector3(0,1.063,-.463),Vector3(1.102,1.149,.154),GOLD,.069)
 	P.box(seat,Vector3(0,.191,.576),Vector3(1,.101,.441),GOLD,.041)
 	for d in [-1,1]:
-		P.cyl(seat,Vector3(.596*d,.481,-.106),.479,.175,INK).rotation.z=PI/2
-		P.cyl(seat,Vector3(.691*d,.481,-.106),.326,.059,GOLD).rotation.z=PI/2
-		P.cyl(seat,Vector3(.435*d,.164,.563),.156,.085,INK).rotation.z=PI/2
+		for spec in [[.596,.481,-.106,.479,.175],[.435,.164,.563,.156,.085]]:
+			var wheel=P.wheel(seat,Vector3(d*spec[0],spec[1],spec[2]),spec[3],spec[4],GOLD)
+			wheel.rotation.y=PI/2
+			rims.append(wheel)
+		P.rod(seat,Vector3(d*.441,1.414,-.516),Vector3(d*.441,1.414,-.912),.053,INK)
+		P.anchor(seat,"Handle"+str(d),Vector3(d*.441,1.414,-.83))
 		P.cyl(seat,Vector3(.532*d,1.19,-.482),.034,1.16,GOLD)
 		P.ball(seat,Vector3(.532*d,1.776,-.482),Vector3.ONE*.154,GOLD)
 	P.anchor(seat,"WheelchairAnchor",Vector3(0,.632,0))

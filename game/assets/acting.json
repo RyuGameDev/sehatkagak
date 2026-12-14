@@ -1,0 +1,510 @@
+{
+  "gestures": {
+    "READ_PATIENT_FILE": {
+      "duration": 1.13,
+      "intensity": 0.92,
+      "poses": [
+        "sit"
+      ],
+      "prop": "file",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "OPEN_PATIENT_FILE": {
+      "duration": 0.81,
+      "intensity": 0.75,
+      "poses": [
+        "sit"
+      ],
+      "prop": "file",
+      "start": "rest",
+      "end": "reading",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "CLOSE_PATIENT_FILE": {
+      "duration": 0.72,
+      "intensity": 0.84,
+      "poses": [
+        "sit"
+      ],
+      "prop": "file",
+      "start": "reading",
+      "end": "rest",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "WRITE_PRESCRIPTION": {
+      "duration": 1.32,
+      "intensity": 0.93,
+      "poses": [
+        "sit"
+      ],
+      "prop": "pen",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "ADJUST_GLASSES": {
+      "duration": 0.9,
+      "intensity": 0.87,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "glasses",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "POINT_AT_PATIENT": {
+      "duration": 1.06,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "POINT_AT_MONITOR": {
+      "duration": 1.15,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "monitor",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "TAP_DESK": {
+      "duration": 0.67,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "desk",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "FACEPALM": {
+      "duration": 1.25,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "COVER_MOUTH_LAUGH": {
+      "duration": 1.14,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "LEAN_FORWARD": {
+      "duration": 1.12,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "LEAN_BACK": {
+      "duration": 1.28,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "SHRUG": {
+      "duration": 0.94,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "SHAKE_HEAD": {
+      "duration": 1.12,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "NOD_HEAD": {
+      "duration": 0.84,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "RUB_CHIN": {
+      "duration": 1.24,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "RAISE_EYEBROW": {
+      "duration": 0.84,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "CHECK_WATCH": {
+      "duration": 1.18,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "watch",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "DROP_PEN": {
+      "duration": 0.89,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "pen",
+      "start": "rest",
+      "end": "dropped",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "LOOK_AT_CAMERA": {
+      "duration": 1.05,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "CALL_NURSE": {
+      "duration": 1.25,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    },
+    "PICKUP_PHONE": {
+      "duration": 1.06,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "phone",
+      "start": "rest",
+      "end": "listening",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "PUTDOWN_PHONE": {
+      "duration": 0.93,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "phone",
+      "start": "listening",
+      "end": "rest",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "HOLD_MEDICINE": {
+      "duration": 0.94,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "bottle",
+      "start": "rest",
+      "end": "holding",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "HANDOVER_MEDICINE": {
+      "duration": 1.21,
+      "intensity": 1,
+      "poses": [
+        "sit"
+      ],
+      "prop": "bottle",
+      "start": "holding",
+      "end": "rest",
+      "blendIn": 0.24,
+      "blendOut": 0.28,
+      "cooldown": 2.25,
+      "interrupt": "finish"
+    },
+    "EXHAUSTED_SIGH": {
+      "duration": 1.48,
+      "intensity": 1,
+      "poses": [
+        "sit",
+        "stand",
+        "lean"
+      ],
+      "prop": "",
+      "start": "rest",
+      "end": "rest",
+      "blendIn": 0.21,
+      "blendOut": 0.31,
+      "cooldown": 1.42,
+      "interrupt": "blend"
+    }
+  },
+  "expressions": {
+    "neutral": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "friendly": [
+      0.94,
+      0.012,
+      -0.16,
+      0.14,
+      0
+    ],
+    "amused": [
+      0.73,
+      0.035,
+      -0.24,
+      0.32,
+      0.03
+    ],
+    "confused": [
+      1,
+      0.015,
+      0.08,
+      -0.07,
+      0.081
+    ],
+    "suspicious": [
+      0.62,
+      -0.017,
+      0.3,
+      -0.12,
+      0.052
+    ],
+    "annoyed": [
+      0.69,
+      -0.026,
+      0.5,
+      -0.3,
+      0
+    ],
+    "shocked": [
+      1.27,
+      0.082,
+      -0.09,
+      -0.34,
+      0
+    ],
+    "disappointed": [
+      0.76,
+      -0.019,
+      -0.36,
+      -0.4,
+      0.014
+    ],
+    "smug": [
+      0.58,
+      0.024,
+      0.18,
+      0.31,
+      0.048
+    ],
+    "exhausted": [
+      0.43,
+      -0.027,
+      -0.25,
+      -0.31,
+      0
+    ],
+    "laughing": [
+      0.1,
+      0.028,
+      -0.27,
+      0.48,
+      0
+    ],
+    "embarrassed": [
+      0.63,
+      0.023,
+      -0.39,
+      -0.14,
+      0.026
+    ],
+    "sad": [
+      0.82,
+      -0.025,
+      -0.57,
+      -0.58,
+      0
+    ],
+    "panic": [
+      1.28,
+      0.064,
+      -0.58,
+      -0.46,
+      0.029
+    ]
+  },
+  "behaviors": [
+    "CHECK_WATCH",
+    "PHONE",
+    "YAWN",
+    "STRAIGHTEN",
+    "CHAT",
+    "LOOK_AROUND",
+    "SWING_FEET",
+    "READ_FORM",
+    "DOZE",
+    "STAND_UP"
+  ]
+}

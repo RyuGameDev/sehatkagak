@@ -73,6 +73,21 @@ export const shots = [
   "VIP",
   "XRAY",
   "WARD",
+  "ENTRANCE_WIDE",
+  "SIDEWALK_TRACKING",
+  "AMBULANCE_REAR",
+  "AMBULANCE_DEPARTURE",
+  "LOW_ANGLE_VEHICLE",
+  "PATIENT_EXIT_CLOSEUP",
+  "EXTERIOR_REACTION",
+  "UFO_REVEAL",
+  "SCAN_INSERT",
+  "SCAN_REACTION",
+  "VIP_LOW",
+  "CORRIDOR_CHASE",
+  "DESK_INSERT",
+  "WAITING_AREA",
+  "EXIT_REACTION",
 ] as const
 export const defaultsById = Object.fromEntries(
   variants.map((id) => {

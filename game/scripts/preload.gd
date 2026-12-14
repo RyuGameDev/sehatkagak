@@ -45,6 +45,7 @@ func activate(bundle):
 		return
 	var old=room.patient
 	room.patient=prepared[key]
+	room.patient.acting.config=room.config
 	room.patient.speed=old.speed
 	room.patient.expression=old.expression
 	room.patient.gestures=old.gestures

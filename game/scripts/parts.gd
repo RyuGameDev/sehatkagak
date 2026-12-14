@@ -30,6 +30,12 @@ static func paint(color):
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	if color in ["ffc330","ffb520","6999ad","415875","d2efff","29b3ce","fc3857","76ceec","16b8de"]:
+		m.specular_mode=BaseMaterial3D.SPECULAR_SCHLICK_GGX
+		m.roughness=.39
+		m.metallic=.16
+	elif color in ["ffdfaa","e79550","9a5e43"]:m.roughness=.71
+	else:m.roughness=.94
 	if m.albedo_color.a < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -199,6 +205,9 @@ static func batch(root):
 		colors.append_array(tint)
 		for j in ns.size():
 			ns[j]=(mat*ns[j]).normalized()
+			var y=(tf*local[j]).y
+			var factor=.90+.08*smoothstep(0,2.8,y)+.022*ns[j].y
+			colors[offset+j]=m.albedo_color*Color(factor,factor,factor,1)
 		normals.append_array(ns)
 		n.visible=false
 		n.queue_free()
@@ -219,3 +228,14 @@ static func batch(root):
 	piece.mesh=mesh
 	piece.material_override=atlas
 	root.add_child(piece)
+
+static func wheel(root,pos,r,depth,metal):
+	var hub=group(root,pos)
+	cyl(hub,Vector3.ZERO,r,depth,"243955").rotation.x=PI/2
+	for d in [-1,1]:
+		cyl(hub,Vector3(0,0,d*.52*depth),r*.701,depth*.096,metal).rotation.x=PI/2
+		for j in 3:
+			box(hub,Vector3(0,0,d*.613*depth),Vector3(r*1.25,r*.123,depth*.068),"fff3bf").rotation.z=j*PI/3
+		cyl(hub,Vector3(0,0,d*.65*depth),r*.217,depth*.132,"203e5b").rotation.x=PI/2
+	batch(hub)
+	return hub
