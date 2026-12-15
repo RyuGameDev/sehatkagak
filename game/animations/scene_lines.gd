@@ -1,19 +1,17 @@
 extends RefCounted
 # Fixed caption beats, separate from the queued patient and doctor audio.
 # Start, end, speaker and line are relative to the current treatment.
-const BED=[
-	[.012,.327,"patient","Sus, saya cuma pegal dikit…"],
-	[.336,.62,"nurse","Eh, kok malah meluncur?!"],
-	[.64,.993,"patient","SUS, REMNYAAA!"]
-]
-const VAN=[
-	[.012,.222,"patient","Aku nggak mau dirujuk, Sus!"],
-	[.234,.462,"nurse","Biar cepat sembuh. Satu, dua…"],
-	[.476,.662,"patient","Lho, kok kepala duluan?!"],
-	[.705,.815,"nurse","Lho…"],
-	[.824,.999,"nurse","Pak! Sepatunya belum naik!"]
-]
+# Optional fifth field is the line for a manual action, gift or different complaint.
 const LINES={
+	"HAPPY_WALK":[[.401,.788,"patient","Hehe… ini baru DP, Dok.","Hehe, makasih, Dok!"]],
+	"VICTORY_POSE":[[.524,.993,"patient","Pialanya kok ada tutupnya?"]],
+	"CIRCUS":[
+		[.041,.343,"patient","Giliran aku yang viral!","Ini panggungnya, Dok?"],
+		[.619,.994,"patient","Kucingku pasti ketawa…","Lho, kok aku jadi badut?!"]
+	],
+	"FACEPALM":[[.429,.966,"patient","Kita tadi bahas apa, Dok?","Dok, masih kuat?"]],
+	"VACATION":[[.48,.994,"patient","Lho, yang cuti siapa, Dok?!"]],
+	"SHIFT_SWAP":[[.599,.996,"patient","Eh, saya cuma bercanda!","Kok jadi aku dokternya?!"]],
 	"RADIOLOGY":[
 		[.004,.129,"doctor","Rontgennya di sebelah, ya."],
 		[.178,.327,"nurse","Sini, berdiri di tengah, ya."]
@@ -56,41 +54,65 @@ const LINES={
 	],
 	"TABLET_NAP":[
 		[.045,.252,"nurse","Ini tabletnya. Cuma satu, kok."],
-		[.265,.496,"patient","Sus… ini muat di kamar kosku?"],
+		[.265,.496,"patient","Sus, itu muat di kosku?"],
 		[.518,.709,"nurse","Eh, kamu mau ngapain?"],
-		[.736,.878,"patient","Tes kasur, Sus."],
-		[.886,.999,"nurse","Sekalian sprei?!"]
+		[.736,.878,"patient","Peregangan, Sus."],
+		[.886,.999,"nurse","Kok ngorok?!"]
 	],
 	"SPRINT":[
 		[.013,.211,"patient","Aku nggak takut jarum, Sus."],
 		[.227,.414,"nurse","Oke. Satu… dua…"],
-		[.428,.647,"patient","AKU PULANG DULUAN!"],
+		[.428,.647,"patient","AKU UDAH BANGUN, SUS!"],
 		[.666,.839,"nurse","Lho, ini pulpen absen!"],
 		[.851,.999,"patient","Titip absen, Sus!"]
 	],
-	"BED_PUSH":BED,
-	"BED_RUNAWAY":BED,
-	"BED_SLEEP":[[.04,.45,"patient","Lima menit lagi, Sus…"],[.5,.98,"patient","Zzz… absenin aku, ya."]],
-	"VAN":VAN,
-	"MINI_VAN":VAN,
-	"CLOUD_SHELTER":[
-		[.031,.265,"patient","Kok aku doang yang basah?"],
-		[.329,.514,"patient","Nah, aman."],
-		[.611,.837,"patient","Lho, awannya ikut neduh?!"],
-		[.849,.996,"patient","Pulang sendiri, woi!"]
+	"BED_PUSH":[
+		[.012,.319,"patient","Sus, aku tidur dulu, ya…"],
+		[.331,.612,"nurse","Lho, kok makin cepat?!"],
+		[.622,.995,"patient","NGANTUKKU HILANG, SUS!"]
 	],
-	"DRIZZLE":[[.06,.468,"patient","Langitnya cerah, kan?"],[.501,.99,"patient","Kok hujanku paket pribadi?"]],
+	"BED_RUNAWAY":[
+		[.012,.325,"patient","Sus, bisa lewatin Senin?","Sus, jangan ngebut, ya…"],
+		[.334,.609,"nurse","Bisa! Eh, remnya mana?!","Eh, remnya mana?!"],
+		[.625,.996,"patient","SUS, ITU UDAH SELASA!","SUS, REMNYAAA!"]
+	],
+	"BED_SLEEP":[[.04,.444,"patient","Lima menit lagi…"],[.467,.993,"patient","Zzz… mulainya besok, ya."]],
+	"VAN":[
+		[.012,.222,"patient","Sus, jangan ke kantor lagi!","Aku nggak mau dirujuk, Sus!"],
+		[.234,.462,"nurse","Tenang, ke RS sebelah!"],
+		[.476,.692,"patient","Lho, kok kepala duluan?!"],
+		[.725,.999,"nurse","Sepatunya masih lembur!","Pak! Sepatunya belum naik!"]
+	],
+	"MINI_VAN":[
+		[.012,.218,"patient","Sus, kok kecil banget?!"],
+		[.23,.461,"nurse","Paket hemat. Muat, kok!"],
+		[.476,.692,"patient","Sempit, Sus!"],
+		[.725,.999,"nurse","Sepatu bayar bagasi, ya!"]
+	],
+	"CLOUD_SHELTER":[
+		[.03,.273,"patient","Hujannya ikut pindah?!","Kok aku doang yang basah?"],
+		[.329,.514,"patient","Nah, aman."],
+		[.607,.829,"patient","Lho, awannya ikut neduh?!"],
+		[.841,.999,"patient","Move on, dong!"]
+	],
+	"DRIZZLE":[[.06,.463,"patient","Katanya cerah, Dok?"],[.482,.993,"patient","Kok hujanku paket pribadi?"]],
+	"VIP_CALL":[
+		[.135,.339,"patient","Kata Om, boleh minta kipas.","Sus, boleh minta kipas?"],
+		[.351,.568,"aide","Siap, titipan Pak Direktur!"],
+		[.704,.845,"nurse","Lho, aku jadi VIP?!"],
+		[.854,.999,"patient","OM, SALAH ORANG!","Salah orang, Sus!"]
+	],
 	"GOLD_CHAIR":[
-		[.135,.336,"patient","Sus, kipasin aku dong."],
-		[.351,.568,"aide","Siap! Mode turbo, ya!"],
-		[.71,.851,"nurse","Lho, aku jadi VIP?!"],
-		[.858,.999,"patient","Terus aku yang dorong?!"]
+		[.135,.338,"patient","Sus, kipasnya gratis juga?","Sus, kipasin aku dong."],
+		[.351,.568,"aide","Gratis! Mode turbo, ya!","Siap! Mode turbo, ya!"],
+		[.705,.841,"nurse","Lho, aku jadi VIP?!"],
+		[.849,.999,"patient","Salah kirim, Sus!","Terus aku yang dorong?!"]
 	],
 	"PAPER_STORM":[
-		[.13,.34,"patient","Sus, minta angin sepoi-sepoi."],
-		[.36,.566,"aide","Segini cukup?"],
-		[.704,.842,"nurse","Kok ada tagihan?!"],
-		[.851,.999,"patient","Itu titip bayar, Sus!"]
+		[.13,.34,"patient","Sus, kipasin dikit, dong."],
+		[.353,.574,"aide","Struknya aku pegang, ya.","Berkasnya aku pegang, ya."],
+		[.693,.831,"nurse","Lho, kok nempel?!"],
+		[.84,.999,"patient","Nah, Sus yang bayar!"]
 	]
 }
 
@@ -100,7 +122,7 @@ static func play(fx,t,code=""):
 	for cue in LINES.get(code if code!="" else fx.variant,[]):
 		if t>=cue[0] and t<cue[1]:
 			who=cue[2]
-			line=cue[3]
+			line=cue[4] if cue.size()>4 and !fx.stage.ep.get("hasSetup",true) else cue[3]
 			break
 	if who=="aide" and !fx.aide.visible:who="nurse"
 	for actor in [fx.patient,fx.doctor,fx.nurse,fx.aide]:

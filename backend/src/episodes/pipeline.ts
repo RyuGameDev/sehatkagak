@@ -1,3 +1,4 @@
+import { matchesComplaint } from "../ai/lines.ts"
 import { validDiagnosis } from "../ai/diagnosis.ts"
 import { comment, clusters, doctorBubble } from "./dialogue.ts"
 import { actingPlan } from "./acting.ts"
@@ -44,6 +45,7 @@ export class Pipeline {
       const b = JSON.parse(row.bundle)
       if (
         !b.visualId ||
+        (!b.safe && typeof b.hasSetup !== "boolean") ||
         !b.doctorLines ||
         !b.displayedComment ||
         (!b.safe && !validDiagnosis(b.diagnosisLabel, b.dialogue)) ||
@@ -187,7 +189,7 @@ export class Pipeline {
         p.id,
       )
       const doctorLines = doctorBubble(reply.dialogue, c)
-      const phone = directorLine(reply.variant)
+      const phone = directorLine(reply.variant, text)
       const callRows = phone && doctorBubble(phone, c)
       if (!doctorLines || (phone && !callRows)) throw new InputError("Dialog tidak muat")
       const call = phone
@@ -210,6 +212,7 @@ export class Pipeline {
       }
       const bundle = {
         ...visible,
+        hasSetup: !!reply.variant && matchesComplaint(reply.variant, text),
         doctorLines,
         call,
         mockAI: !p.safe && resolveAI(c, this.k) instanceof MockAIProvider,

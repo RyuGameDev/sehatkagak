@@ -277,10 +277,24 @@ export function Cinema({ s, cfg, call }: Props) {
             </div>
             <div className="cin-cue">
               <b>
+                {story.action === "XRAY" ? "Ruang periksa → " : ""}
                 {locationName(story.scene)}
                 {story.notes ? " → " + locationName(story.notes) : ""}
               </b>
-              <p>“{story.cue}”</p>
+              <p>
+                <strong>Pasien</strong> · {story.complaint}
+              </p>
+              {story.call && (
+                <p>
+                  <strong>Bimo di telepon</strong> · {story.call}
+                </p>
+              )}
+              <p>
+                <strong>dr. Bimo</strong> · {story.cue}
+              </p>
+              <p>
+                <strong>Diagnosis</strong> · {story.diagnosis}
+              </p>
             </div>
             <div className="cin-buttons">
               <button className="primary" disabled={!enabled} onClick={() => play("story")}>

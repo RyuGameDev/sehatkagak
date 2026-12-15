@@ -19,7 +19,10 @@ export interface Story {
   scene: Scene
   outcomes: Outcome[]
   weight: number
+  complaint: string
+  call?: string
   cue: string
+  diagnosis: string
   label: string
   tags: Tag[]
   rarity: "NORMAL" | "RARE"

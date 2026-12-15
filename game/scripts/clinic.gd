@@ -495,12 +495,12 @@ func start_gallery():
 		if "--reaction" in OS.get_cmdline_user_args():ep.duration=4.68
 		if "--jumbo" in OS.get_cmdline_user_args():
 			ep.duration=6.57
-			ep.displayedComment="Dok, saldo saya tinggal lima ribu."
 		if "--alur" in OS.get_cmdline_user_args():
 			ep.duration=5.81
-			ep.displayedComment="Dok, saldo saya tinggal lima ribu."
 		ep.outcome=fx.stories[code].outcomes[0]
-		ep.diagnosisLabel=fx.stories[code].label
+		ep.displayedComment=fx.stories[code].complaint
+		ep.hasSetup=true
+		ep.diagnosisLabel=fx.stories[code].diagnosis
 		room.camera.go("ROOM_WIDE",true)
 		change("TREATMENT")
 	timer=0

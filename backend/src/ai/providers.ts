@@ -1,6 +1,6 @@
 import { mockDiagnosis, validDiagnosis } from "./diagnosis.ts"
 import { doctorBubble } from "../episodes/dialogue.ts"
-import { intent, lines, matchesComplaint, shortLines } from "./lines.ts"
+import { changesSubject, intent, matchesComplaint, responseFor, shortLines } from "./lines.ts"
 import { faces, personas, cameraHints } from "../../../shared/acting.ts"
 import { metadata, shortlist, type ActingHints } from "../episodes/acting.ts"
 import { catalogById, variants, type Variant } from "../../../shared/stories.ts"
@@ -56,24 +56,11 @@ export function fallback(p: Prompt): Reply {
     }
   const story = catalogById[variant],
     style = p.cfg.game.personality
-  let answer = matchesComplaint(variant, p.text) ? lines[variant][1] : shortLines[variant]
-  if (variant === "VACATION" && /senin/i.test(p.text))
-    answer = "Sama, saya juga. Besok aja kita masuknya, ya?"
-  if (variant === "FACEPALM" && /lembur|capek/i.test(p.text))
-    answer = "Saya juga capek. Itu yang antre masih sampai mana, sih?"
+  let answer = responseFor(variant, p.text)
   if (p.cutJoke && variant === "PAPER_TRAIL")
     answer = "Eh, kepotong. Sini, saya baca langsung dari catatannya."
-  if (
-    p.cutJoke &&
-    !["DIRECTOR_CALL", "XRAY", "BIG_HEAD"].includes(story.action) &&
-    variant !== "PAPER_TRAIL"
-  ) {
-    const tail = p.text.match(/\b([a-z]{2,9})…$/i)?.[1]
-    const cut = tail
-      ? "Lho, habis “" + tail + "” kok kosong? Saya lagi serius nyimak."
-      : "Lho, udah habis? Padahal saya baru mau nyatet."
-    if (permitted(cut)) answer = cut
-  }
+  else if (p.cutJoke && variant === "FACEPALM" && p.text.endsWith("…"))
+    answer = "Lho, kepotong? Saya sampai lupa mau nyatet apa."
   return {
     dialogue: doctorBubble(answer, p.cfg) ? answer : shortLines[variant],
     diagnosisLabel: mockDiagnosis(p.text, variant),
@@ -94,9 +81,15 @@ export function fallback(p: Prompt): Reply {
 
 // A phone call is a separate conversation. The generated reply is addressed
 // to the patient and is never split to populate this beat.
-export function directorLine(id?: Variant) {
-  if (id === "VIP_CALL") return "Halo? Oh, Pak Direktur! Ini keponakan Bapak? Siap, Pak."
-  if (id === "HOTLINE") return "Iya, Pak Direktur. Orangnya di sini. Ada pesan, Pak?"
+export function directorLine(id?: Variant, text?: string) {
+  if (!id || !catalogById[id].call) return
+  if (text !== undefined && !matchesComplaint(id, text))
+    return id === "VIP_CALL"
+      ? "Siap, Pak Direktur. Tamu spesial, ya?"
+      : "Halo, Pak Direktur. Ada pesan buat kami?"
+  if (id === "HOTLINE" && text && !/kulkas/i.test(text))
+    return "Pak Direktur? Kok Bapak tahu bekalnya hilang?"
+  return catalogById[id].call
 }
 
 export class MockAIProvider implements AIProvider {
@@ -107,6 +100,7 @@ export class MockAIProvider implements AIProvider {
 }
 class DialogueOverflow extends InputError {}
 class InvalidDiagnosis extends InputError {}
+class UnrelatedReply extends InputError {}
 
 // A reaction needs no prop keywords. Reject contradictory promises and
 // explicit visual punchlines while retaining the server-selected action.
@@ -147,6 +141,12 @@ export function validate(json: string, p: Prompt): Reply {
     (result.variant && incompatible(result.diagnosisLabel, result.variant))
   )
     throw new InvalidDiagnosis("Diagnosis komedi tidak sesuai untuk kartu")
+  if (
+    p.plan?.selected &&
+    (changesSubject(p.text, result.diagnosisLabel) ||
+      changesSubject(p.text, result.dialogue, p.plan.selected))
+  )
+    throw new UnrelatedReply("Topik jawaban berbeda dari keluhan")
   const text = result.dialogue + " " + result.diagnosisLabel
   if (
     !allowed(p).includes(result.action) ||
@@ -171,6 +171,7 @@ export class OllamaCloudProvider implements AIProvider {
   async generate(p: Prompt, signal: AbortSignal) {
     const { ai, game } = p.cfg,
       url = endpoint("ai", p.cfg)
+    const phone = directorLine(p.plan?.selected, p.text)
     const messages = [
       {
         role: "system",
@@ -199,11 +200,12 @@ export class OllamaCloudProvider implements AIProvider {
           (p.plan?.selected
             ? "Maksud adegan (jangan dibacakan): " + intent[p.plan.selected] + ". "
             : "") +
-          (p.plan?.selected === "VIP_CALL"
-            ? "Kamu baru menutup telepon direktur. Pasien ini keponakannya. Tanggapi pasien sekarang, jangan ulangi telepon. "
-            : p.plan?.selected === "HOTLINE"
-              ? "Kamu baru menutup telepon direktur. Sampaikan pesannya langsung kepada pasien. "
-              : "") +
+          (phone
+            ? "Kamu baru menutup telepon sesudah berkata “" +
+              phone +
+              "”. Tanggapi pasien sekarang. Jangan ulangi telepon. "
+            : "") +
+          "Hubungkan diagnosis dengan detail keluhan yang sama. Bila tindakan berasal dari permintaan khusus, tetap bahas keluhan pasien sebelum beralih ke tindakan. Jangan karang keluhan, hubungan keluarga atau janji pulang. " +
           (p.plan?.selected
             ? JSON.stringify({
                 action: catalogById[p.plan.selected].action,
@@ -250,6 +252,12 @@ export class OllamaCloudProvider implements AIProvider {
     try {
       return await ask()
     } catch (error) {
+      if (error instanceof UnrelatedReply) {
+        signal.throwIfAborted()
+        messages[0].content +=
+          "\nKirim ulang JSON lengkap. Tadi topiknya berganti. Ambil detail yang benar-benar ada di keluhan untuk diagnosis dan tanggapan, lalu kaitkan ke maksud adegan."
+        return ask()
+      }
       if (error instanceof InvalidDiagnosis) {
         signal.throwIfAborted()
         messages[0].content +=

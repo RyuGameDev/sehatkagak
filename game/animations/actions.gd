@@ -174,7 +174,8 @@ func tick(progress):
 		if shot!=room.camera.shot:room.camera.go(shot,hard)
 	registry[id].call(t)
 	if id=="XRAY":Radiology.lines(self,t)
-	elif variant=="VIP_CALL" and t>=.465:SceneLines.play(self,(t-.465)/.535,"GOLD_CHAIR")
+	elif variant=="VIP_CALL" and t>=.465:SceneLines.play(self,(t-.465)/.535)
+	elif variant=="GOLD_CHAIR" and stage.ep.get("variant","")=="VIP_CALL":SceneLines.play(self,t,"VIP_CALL")
 	else:SceneLines.play(self,t)
 	if special=="CHAOS" and t<.321:doctor.mood="panic"
 	if special=="SPECIALIST" and doctor.visible:doctor.mood="pointing"

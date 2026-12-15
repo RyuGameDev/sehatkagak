@@ -34,7 +34,7 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 
 Ollama membuat `dialogue` dan `diagnosisLabel` dalam satu respons dari keluhan yang sudah melalui moderasi dan pemotongan. Diagnosis berupa julukan komedi fiktif sepanjang 2–6 kata, maksimal 32 karakter. Hanya dialog yang masuk ke balon dan sintesis suara. Hasil permainan tetap ditentukan server.
 
-Jika diagnosis kosong, memuat judul adegan, mengulang dialog atau melampaui batas kartu, server meminta satu koreksi. Batasnya dua permintaan untuk seluruh respons, termasuk koreksi panjang dialog. Dalam siaran, kegagalan memakai respons lokal berlabel MockAI. Di **Provider AI**, tombol **Jalankan tes** menampilkan diagnosis dan dialog atau melaporkan kegagalan provider. Saat mode MockAI aktif, contoh saldo tinggal lima ribu menghasilkan “Krisis uang stadium akhir”. Ollama dapat membuat lelucon yang berbeda.
+Server meminta satu koreksi jika diagnosis kosong, memuat judul adegan, mengulang dialog atau melampaui batas kartu. Server juga meminta koreksi bila jawaban atau diagnosis jelas berganti topik, misalnya hasil tentang mantan untuk keluhan saldo. Pemeriksaan ini mengenali sejumlah kata dan ungkapan. Lelucon baru dari model masih bisa lolos walau konteksnya kurang pas. Batasnya dua permintaan untuk seluruh respons, termasuk koreksi panjang dialog. Dalam siaran, kegagalan memakai respons lokal berlabel MockAI. Di **Provider AI**, tombol **Jalankan tes** menampilkan diagnosis dan dialog atau melaporkan kegagalan provider. Saat mode MockAI aktif, contoh saldo tinggal lima ribu menghasilkan “Krisis uang stadium akhir”. Ollama dapat membuat lelucon yang berbeda.
 
 Setelah jawaban dokter, kamera kembali ke pasien. Kartu menampilkan foto profil yang sudah tersedia, nama akun dan nomor pasien. Jika foto kosong, Godot mengambil satu potret dari adegan 3D dan melepasnya saat kartu hilang. Bila gambar tidak tersedia, kartu menggunakan inisial. Nama yang sangat panjang disingkat di tengah agar empat karakter terakhir tetap terbaca.
 
@@ -130,7 +130,11 @@ node scripts/phase3-report.ts data/integration-cinema-XXXXX data/ekspresi comedy
 
 ### Demo lengkap 25 episode
 
-[Enam cerita yang diperbarui](preview/phase4/alur.jpg) · [Profil dan waktu 25 episode](benchmarks/alur.json)
+[Cuplikan 25 cerita](preview/phase4/cerita.jpg) · [Profil dan waktu tiap bab](benchmarks/cerita.json) · [Perpindahan ke radiologi](preview/phase4/alur.jpg)
+
+Pilih tindakan dan varian di **Studio sinematik → Pratinjau adegan**. Panel di bawah pilihan avatar memperlihatkan contoh keluhan, telepon bila ada, ucapan dr. Bimo dan diagnosis di kartu. Demo lengkap dan pratinjau mengambil contoh dari [katalog yang sama](../game/assets/stories.json). Saat live, Ollama menulis jawaban dan diagnosis dari komentar yang tampil. Kalimat singkat selama aksi mengikuti gerak karakter di [scene_lines.gd](../game/animations/scene_lines.gd).
+
+Dalam permainan otomatis, backend memeriksa hasil, lokasi, jeda dan pengaturan varian, lalu menyaring adegan yang membutuhkan keluhan tertentu. Jika satu komentar punya beberapa kata kunci, detail khusus seperti lupa jalan pulang setelah lembur lebih diutamakan daripada kata “lupa”. Kalau tidak ada yang cocok, dokter bisa menawarkan vitamin, kebingungan, memanggil ranjang atau menyiapkan jemputan sesuai hasil yang diizinkan. Gift dan pilihan manual masih dapat memicu tindakan khusus. Saat itu dialog memakai versi yang tidak mengasumsikan keluhan lain.
 
 Untuk memutar kepala besar tanpa menunggu undian, buka **Studio sinematik → Pratinjau adegan**. Pilih tindakan **Kepala balon** dan varian **Kepala jumbo**, lalu klik **Putar adegan**. Saat live, komentar seperti “Dok, habis dipuji kok topi saya jadi sempit?” membantu pemilih mencocokkan topik.
 
@@ -144,6 +148,25 @@ Dengan pengaturan bawaan, peluang 17% berlaku untuk **kelompok langka**. Pemilih
 | 4. Dompet transparan | “Dok, saldo saya tinggal lima ribu.” | Suster menunjukkan biaya cek saldo. |
 | 5. Jempol kompetitif | “Dok, habis mabar jempol saya gerak sendiri.” | Pasien protes saat suster menawarkan untuk menghapus game. |
 | 6. Sinyal mantan | “Dok, mantan saya muncul terus di mimpi.” | Pasien menanyakan cara merekatkan hati yang retak. |
+| 7. Vitamin ceria | “Dok, senyum saya hilang tiap lihat kalender. Gajian masih dua minggu lagi.” | Bimo menyerahkan vitamin. Pasien mencicil senyum pertamanya sebagai uang muka. |
+| 8. Lomba lari dadakan | “Dok, saya kalau dengar alarm malah tidur lagi.” | Pasien langsung melek dan lari saat melihat jarum raksasa. Ternyata itu pulpen absen. |
+| 9. Panggilan VIP | “Dok, saya disuruh langsung masuk sama om saya. Katanya udah kenal dokter.” | Pasien minta dikipasi atas nama omnya. Mahkotanya malah terbang ke kepala suster. |
+| 10. Payung berdua | “Dok, saya sampai pindah kota biar bisa lupa sama mantan.” | Pasien sudah pindah kota, tetapi awan hujan mengekor sampai ikut berteduh di bawah payung. |
+| 11. Ranjang tanpa rem | “Dok, saya alergi sama hari Senin. Baru dengar alarm saja rasanya pengin kabur sambil tiduran.” | Pasien minta melewati hari Senin. Ranjangnya meluncur begitu cepat sampai ia merasa sudah Selasa. |
+| 12. Rujukan kilat | “Dok, saya lupa jalan pulang habis lembur. Di peta alamat rumah saya kok masih kantor?” | Suster memastikan pasien diantar ke RS sebelah. Satu sepatu tertinggal dan masih harus lembur. |
+| 13. Lulusan sirkus | “Dok, kucing saya lebih terkenal dari saya.” | Tirai terbuka. Pasien yang ingin menyaingi popularitas kucingnya kini tampil sebagai badut. |
+| 14. Jidat lembur | “Dok, saya lupa mau mengeluh apa.” | Bimo ikut lupa dan menepuk jidat. Pasien malah bertanya mereka tadi membahas apa. |
+| 15. Tamu kehormatan | “Dok, saya kecanduan gratis ongkir.” | Pasien minta kipas gratis. Kipas mengirim mahkota ke kepala suster. Pasien protes karena salah kirim. |
+| 16. Cuti mendadak | “Dok, bantal saya minta cuti.” | Pasien membahas cuti bantalnya. Bimo malah memasang papan cuti dan meninggalkan meja. |
+| 17. Pose juara | “Dok, saya juara lomba bangun siang.” | Pasien mengangkat botol vitamin seperti piala dan baru sadar pialanya punya tutup. |
+| 18. Telepon direktur | “Dok, tiap buka kulkas isinya cuma angin.” | Direktur tahu isi kulkas tanpa ditanya. Setelah menutup telepon, Bimo menyampaikan permintaan maafnya. |
+| 19. Hujan lokal | “Dok, tiap galau rambut saya basah.” | Cuaca di halaman cerah. Hanya kepala pasien yang diikuti hujan. |
+| 20. Ekspres rebahan | “Dok, saya ngantuk habis olahraga.” | Pasien hampir tertidur. Begitu ranjang melaju, kantuknya hilang. |
+| 21. Hujan formulir | “Dok, struk belanja saya sepanjang karpet.” | Suster memegang struk sambil mengipas. Struk menempel di wajah rekannya yang kini diminta membayar. |
+| 22. Shift tidur | “Dok, saya mau tidur lima menit lagi.” | Pasien tidur di kamar rawat. Dalam tidurnya, ia menawar agar lima menitnya baru dimulai besok. |
+| 23. Ambulans mini | “Dok, saya pesan jemputan paling hemat.” | Jemputan hematnya mungil. Pasien muat, tetapi sepatu yang tertinggal kena ongkos bagasi. |
+| 24. Dokter pengganti | “Dok, boleh gantian saya yang periksa?” | Pasien tiba-tiba duduk di kursi dokter dan memakai kacamata. Padahal ia cuma bercanda. |
+| 25. Tablet rasa kasur | “Dok, tiap mau olahraga malah rebahan. Ada yang praktis?” | Pasien mencoba peregangan di atas tablet raksasa dan malah tertidur. |
 
 Pemilih cerita memeriksa kecocokan keluhan sebelum menawarkan kepala jumbo, catatan panjang atau rontgen ayam. Bab rontgen berawal di ruang konsultasi sesudah stempel. Dokter menunjuk jalan keluar, pasien berjalan dan pintu radiologi menutupi perpindahan lokasi. Suster menyambut pasien sebelum alat memindai. Dialog tambahan diatur di [scene_lines.gd](../game/animations/scene_lines.gd) sesuai gerak karakter. Mode kamera tetap juga mengikuti pergantian ruangan.
 

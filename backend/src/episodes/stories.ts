@@ -1,11 +1,15 @@
 import { diagnosisLines } from "../ai/diagnosis.ts"
-import { matchesComplaint } from "../ai/lines.ts"
+import { matchesComplaint, topicFor } from "../ai/lines.ts"
 import { beatDuration } from "../../../shared/pacing.ts"
 import { variants, catalogById, type Tag, type Variant } from "../../../shared/stories.ts"
 import type { Outcome, Action } from "../../../shared/catalog.ts"
 import type { Config } from "../../../config/settings.ts"
 
-export type History = { last?: Variant; episode?: string; used: Partial<Record<Variant, number>> }
+export type History = {
+  last?: Variant
+  episode?: string
+  used: Partial<Record<Variant, number>>
+}
 export type Match = {
   text: string
   outcome: Outcome
@@ -13,18 +17,17 @@ export type Match = {
   event?: string | null
 }
 export function classify(comment: string): Tag {
-  for (const [key, pattern] of [
-    ["heart", /galau|putus|hati|mantan|cinta|gebetan|jomblo|cemburu/iu],
-    ["game", /game|mabar|rank|legends|gaming|main|gim/iu],
-    [
-      "money",
-      /uang|saldo|belanja|ongkir|dompet|gaji|rekening|cicilan|utang|duit|bokek|tanggal tua/iu,
-    ],
-    ["food", /ayam|makan|lapar|keroncongan|kukuruyuk|mi goreng|kulkas|bakso|nasi/iu],
-  ] as const)
-    if (pattern.test(comment)) return key
+  if (matchesComplaint("HEART", comment) || matchesComplaint("DRIZZLE", comment)) return "heart"
+  if (matchesComplaint("GAME", comment)) return "game"
+  if (matchesComplaint("WALLET", comment) || /belanja|ongkir|gaji/iu.test(comment)) return "money"
+  if (
+    matchesComplaint("CHICKEN", comment) ||
+    /ayam|makan|lapar|mi goreng|kulkas|bakso|nasi/iu.test(comment)
+  )
+    return "food"
   return "other"
 }
+const neutral = new Set<Variant>(["HAPPY_WALK", "FACEPALM", "BED_PUSH", "VAN"])
 export function eligible(c: Config, p: Match, h: History = { used: {} }, now = Date.now()) {
   const f = c.cinematic,
     tag = classify(p.text)
@@ -52,7 +55,10 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
     p.event === "VIP" && p.forced === "DIRECTOR_CALL" && valid.includes("VIP_CALL")
       ? ["VIP_CALL" as const]
       : valid.filter((id) => catalogById[id].action === p.forced)
-  let pool = override.length ? override : valid
+  // A rare draw must not introduce an unrelated subplot. Reserve neutral
+  // reactions for unknown comments, cooldowns and incompatible outcomes.
+  const natural = valid.filter((id) => matchesComplaint(id, p.text) || neutral.has(id))
+  let pool = override.length ? override : natural
   if (f.prevent && h.last && catalogById[h.last]) {
     const other = pool.filter((id) => catalogById[id].action !== catalogById[h.last!].action)
     if (other.length) pool = other
@@ -68,10 +74,12 @@ export function plan(c: Config, p: Match, h: History, random = Math.random) {
   const rare = random() * 100 < f.rare
   const tier = allowed.filter((id) => (f.variants[id].rarity === "RARE") === rare)
   const candidates = tier.length ? tier : allowed
-  // Relevance only breaks ties within the already eligible rarity tier. A
-  // gift, manual selection, outcome, cooldown or disabled scene still wins.
+  // Keep the configured chance for special scenes. Within the chosen group
+  // pick a specific match before a secondary keyword or a neutral reaction.
+  const focus = topicFor(p.text)
+  const direct = focus && candidates.includes(focus) ? [focus] : []
   const related = candidates.filter((id) => matchesComplaint(id, p.text))
-  const pool = related.length ? related : candidates
+  const pool = direct.length ? direct : related.length ? related : candidates
   const weight = (id: Variant) => f.variants[id].weight * (f.variants[id].tags.length ? 2 : 1)
   let roll = random() * pool.reduce((sum, id) => sum + weight(id), 0)
   const selected = pool.find((id) => (roll -= weight(id)) < 0) ?? pool.at(-1)

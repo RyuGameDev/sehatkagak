@@ -1,5 +1,16 @@
 # Catatan implementasi
 
+## Kecocokan cerita di 25 episode · 15 Desember 2026
+
+[Cuplikan tiap bab](docs/preview/phase4/cerita.jpg) · [Waktu dan pengukuran](docs/benchmarks/cerita.json) · [Daftar keluhan dan akhir cerita](docs/DIRECTION.md#demo-lengkap-25-episode)
+
+- Setiap varian punya contoh keluhan, ucapan Bimo dan diagnosis di katalog bersama. Panggilan juga punya kalimat telepon. Pratinjau Studio, galeri Godot, simulasi tindakan dan demo lengkap menggunakan contoh tersebut. Dialog selama aksi mengikuti konteks. Ambulans mini mengenakan biaya bagasi untuk sepatu, sementara pasien yang lupa pulang dari kantor meninggalkan sepatu yang masih lembur.
+- Pemilih otomatis memeriksa kecocokan sebelum mengundi varian. Komentar tanpa kecocokan khusus masih bisa mendapatkan reaksi umum sesuai hasil server. Jika tindakan dipicu gift atau dipilih manual, dokter mempertahankan topik keluhan. Antrean READY dari versi sebelumnya disiapkan lagi tanpa mengundi ulang hasil.
+- Permintaan ke Ollama menyertakan maksud adegan dan kalimat telepon yang sudah diucapkan bila ada. Tanggapan atau diagnosis yang jelas melenceng memicu satu kesempatan koreksi dalam batas dua permintaan. Pengujian memakai server HTTP lokal yang meniru respons Ollama. Kualitas respons model cloud untuk komentar baru belum diukur.
+- `npm test` lulus 48 tes dan `npm run build` lulus. Satu uji koneksi monitor sempat melewati tenggat saat pemrosesan video berlangsung bersamaan. Pengujian ulang terpisah lulus tanpa perubahan tenggat. Cakupan meliputi 59 pasangan varian dan hasil yang diizinkan, 333 kombinasi komentar, hasil dan undian, serta 13 tombol tindakan pada dua batas panjang komentar.
+- Godot 4.8 Compatibility dengan ANGLE menuntaskan galeri dengan `RS_VERIFY 25 errors=0`. Simulasi MockAI dan MockTTS menyelesaikan 52 giliran suara. Kamera terkunci selama 6.560 frame dialog. Untuk setiap bab, pemeriksaan visual membandingkan keluhan, jawaban, kartu berstempel dan akhir adegan. Renderer rata-rata 29,79 fps dengan rentang 8–31 fps. Sinkronisasi mengulang 61 frame dan melewati 518 frame.
+- FFprobe memeriksa 25 bab di rekaman lengkap (491,71 detik) dan versi langsung aksi (209,50 detik). Keduanya berupa H.264 dan AAC pada 720 × 1280, 30 fps. Tidak terdeteksi layar hitam atau gambar beku selama 0,75 detik ke atas. Uji Chrome mencakup 25 panel Studio, isi catatan konsultasi dan navigasi kedua video di pemutar lokal.
+
 ## Alur keluhan dan radiologi · 15 Desember 2026
 
 [Enam adegan revisi](docs/preview/phase4/alur.jpg) · [Profil 25 episode](docs/benchmarks/alur.json) · [Cara merekam](docs/DIRECTION.md#demo-lengkap-25-episode)

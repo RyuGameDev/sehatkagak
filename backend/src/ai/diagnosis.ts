@@ -1,51 +1,24 @@
 import { catalogById, variants, type Variant } from "../../../shared/stories.ts"
 import { pixels } from "../episodes/dialogue.ts"
 import { permitted } from "../moderation/index.ts"
-import { matchesComplaint } from "./lines.ts"
+import { topicFor } from "./lines.ts"
 
-// These are for offline play, failed generations and Studio previews only.
-// A valid provider label always goes to the card unchanged.
-const examples: Record<Variant, string> = {
-  HAPPY_WALK: "Senyum nunggu gajian",
-  VICTORY_POSE: "Juara kesiangan nasional",
-  SPRINT: "Kebal bunyi alarm",
-  TABLET_NAP: "Bakat rebahan kelas berat",
-  WALLET: "Krisis uang stadium akhir",
-  GAME: "Jempol lembur tanpa upah",
-  HEART: "Mantan numpang mimpi",
-  CHICKEN: "Perut konser tunggal",
-  CIRCUS: "Kalah pamor sama kucing",
-  DOOR_JAM: "Alergi pujian",
-  DRIZZLE: "Galau musim hujan",
-  CLOUD_SHELTER: "Mantan ikut pindah",
-  BED_PUSH: "Kelopak mata mode hemat",
-  BED_RUNAWAY: "Alergi Senin sejak Minggu",
-  BED_SLEEP: "Lima menit rasa semalam",
-  FACEPALM: "Ingatan masih di parkiran",
-  PAPER_TRAIL: "Keluhan berseri",
-  HOTLINE: "Bekal pindah tangan",
-  VIP_CALL: "Kebal antre berkat om",
-  GOLD_CHAIR: "Ketagihan gratis ongkir",
-  PAPER_STORM: "Struk sepanjang skripsi",
-  VAN: "Kantor jadi alamat KTP",
-  MINI_VAN: "Hemat sampai ke ongkos",
-  VACATION: "Bantal minta pesangon",
-  SHIFT_SWAP: "Kebelet tukar profesi",
-}
-
+// Studio previews use the same examples as the full reel. During live play the
+// complaint takes precedence over a prop requested by a gift or a manual action.
 export function mockDiagnosis(text: string, variant?: Variant) {
-  if (variant && ["DOOR_JAM", "PAPER_TRAIL"].includes(variant) && matchesComplaint(variant, text))
-    return examples[variant]
-  if (/saldo|dompet|\buang|bokek|rekening|duit|tanggal tua/i.test(text)) return examples.WALLET
-  if (/senin/i.test(text)) return examples.BED_RUNAWAY
-  if (/mantan/i.test(text))
-    return /pindah/i.test(text) ? examples.CLOUD_SHELTER : "Gagal hapus riwayat hati"
-  if (/bekal|kulkas/i.test(text)) return examples.HOTLINE
-  if (/lembur|kantor/i.test(text)) return examples.VAN
-  if (/libur|cuti/i.test(text)) return "Jatah libur tinggal mitos"
-  if (/\bgame|\bgim\b|mobile legends/i.test(text)) return examples.GAME
-  const topic = variants.find((id) => matchesComplaint(id, text)) ?? variant
-  return topic ? examples[topic] : "Keluhan bikin dokter rapat"
+  const topic = text ? topicFor(text, variant) : variant
+  if (!topic) return "Keluhan di luar silabus"
+  if (text) {
+    if (topic === "VICTORY_POSE" && !/siang/i.test(text)) return "Kebanyakan naik podium"
+    if (topic === "VACATION" && !/bantal/i.test(text)) return "Jatah libur tinggal mitos"
+    if (topic === "HEART" && !/mimpi/i.test(text)) return "Gagal hapus riwayat hati"
+    if (topic === "BED_PUSH" && !/olahraga/i.test(text)) return "Baterai badan merah"
+    if (topic === "VAN" && !/kantor/i.test(text)) return "Lembur lupa waktu"
+    if (topic === "SPRINT" && !/alarm/i.test(text)) return "Bangun perlu penonton"
+    if (topic === "HOTLINE" && !/kulkas/i.test(text)) return "Bekal pindah tangan"
+    if (topic === "DOOR_JAM" && !/puji/i.test(text)) return "Kepala naik ukuran"
+  }
+  return catalogById[topic].diagnosis
 }
 
 // Balance whole words using the same Nunito metrics as the speech bubbles.

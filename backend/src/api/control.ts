@@ -8,7 +8,7 @@ import { scenes, shots, variants, catalogById } from "../../../shared/stories.ts
 import { timeline } from "../episodes/stories.ts"
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
-import { ids, voices, samples } from "../../../shared/catalog.ts"
+import { ids, voices, type Action } from "../../../shared/catalog.ts"
 import { schema } from "../../../config/settings.ts"
 import { gift } from "../events/gifts.ts"
 import { InputError, moderate } from "../moderation/index.ts"
@@ -16,6 +16,22 @@ import { choose } from "../tts/providers.ts"
 import { endpoint } from "../episodes/jobs.ts"
 import { clearPhotos } from "./photos.ts"
 import { Studio, token } from "./studio.ts"
+// These examples fit even the 15-character limit on a manually queued patient.
+const tiny: Record<Action, string> = {
+  NORMAL_MEDICINE: "Gajian kapan?",
+  GIANT_TABLET: "Mau rebahan.",
+  GIANT_INJECTION: "Kebal alarm.",
+  XRAY: "Saldo habis.",
+  CLOWN_TRANSFORM: "Kucingku viral.",
+  BIG_HEAD: "Topi sempit.",
+  BROKEN_HEART: "Lagi galau.",
+  HOSPITAL_BED: "Ngantuk, Dok.",
+  DOCTOR_FACEPALM: "Saya lupa.",
+  DIRECTOR_CALL: "Kulkas kosong.",
+  VIP_TREATMENT: "Gratis ongkir?",
+  AMBULANCE: "Lembur lagi.",
+  DOCTOR_GIVE_UP: "Butuh cuti.",
+}
 const guest = z
   .string()
   .trim()
@@ -68,6 +84,8 @@ export async function control(app: Studio, body: Record<string, unknown>) {
         avatarSeed,
         outcome: story.outcomes[0],
         diagnosisLabel: diagnosisLabel ?? story.label,
+        displayedComment: story.complaint,
+        hasSetup: true,
         previewLabel: diagnosisLabel ? story.label : undefined,
         username: "pratinjau",
         id: 1,
@@ -103,19 +121,13 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       if (!s.cfg.game.actions.includes(action))
         throw new InputError("Aktifkan tindakan ini di pengaturan")
       const username = "demo_" + token().slice(0, 5)
-      const comment =
-        action === "BIG_HEAD"
-          ? "Dok, tiap dipuji topi saya makin sempit."
-          : action === "DOCTOR_FACEPALM"
-            ? "Dok, daftar keluhan saya sampai tiga jilid."
-            : action === "GIANT_TABLET"
-              ? "Dok, hobi saya rebahan. Ada yang praktis?"
-              : action === "GIANT_INJECTION"
-                ? "Dok, saya kalau dengar alarm malah tidur lagi."
-                : samples[1]
+      const example = variants.find(
+        (id) => catalogById[id].action === action && s.cfg.cinematic.variants[id].enabled,
+      )
+      const sample = example ? catalogById[example].complaint : tiny[action]
       const target = q.add(
         { userId: "sim:" + username, username },
-        s.cfg.game.maxComment >= comment.length ? comment : "Dok, halo!",
+        s.cfg.game.maxComment >= sample.length ? sample : tiny[action],
         undefined,
         action,
       )!

@@ -1,4 +1,4 @@
-import type { Variant } from "../shared/stories.ts"
+import { catalogById, type Variant } from "../shared/stories.ts"
 import { fixtures } from "./phase3-cast.ts"
 type Cast = [Variant, number, string, string][]
 const open: Cast = [
@@ -88,10 +88,11 @@ export function cast(mode?: string): Cast {
     const recent = cast("comedy").slice(0, count("comedy"))
     const byId = new Map([...fixtures, ...recent, episodes[8]].map((row) => [row[0], row]))
     const first: Variant[] = ["DOOR_JAM", "PAPER_TRAIL", "CHICKEN", "WALLET", "GAME", "HEART"]
-    return [
+    const ordered = [
       ...first.map((id) => byId.get(id)!),
       ...[...byId.values()].filter(([id]) => !first.includes(id)),
     ]
+    return ordered.map(([id, look, name]) => [id, look, name, catalogById[id].complaint])
   }
   if (mode === "comedy") {
     const [vitamin, bed, van, wallet, rain, circus, vip, ...waiting] = cast("cards")
