@@ -67,9 +67,9 @@ const LINES={
 		[.851,.999,"patient","Titip absen, Sus!"]
 	],
 	"BED_PUSH":[
-		[.012,.319,"patient","Sus, aku tidur dulu, ya…"],
+		[.012,.319,"patient","Sus, aku tidur dulu, ya…","Sus, pelan-pelan aja, ya."],
 		[.331,.612,"nurse","Lho, kok makin cepat?!"],
-		[.622,.995,"patient","NGANTUKKU HILANG, SUS!"]
+		[.622,.995,"patient","NGANTUKKU HILANG, SUS!","SUS, TADI AKU BILANG APA?!"]
 	],
 	"BED_RUNAWAY":[
 		[.012,.325,"patient","Sus, bisa lewatin Senin?","Sus, jangan ngebut, ya…"],

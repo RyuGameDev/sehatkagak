@@ -1,10 +1,11 @@
+import { sceneInstructions } from "./selection.ts"
 import { mockDiagnosis, validDiagnosis } from "./diagnosis.ts"
 import { doctorBubble } from "../episodes/dialogue.ts"
 import { changesSubject, intent, matchesComplaint, responseFor, shortLines } from "./lines.ts"
 import { faces, personas, cameraHints } from "../../../shared/acting.ts"
 import { metadata, shortlist, type ActingHints } from "../episodes/acting.ts"
-import { catalogById, variants, type Variant } from "../../../shared/stories.ts"
-import { type Plan, eligible } from "../episodes/stories.ts"
+import { catalogById, tags, variants, type Variant } from "../../../shared/stories.ts"
+import { type Plan, modelPlan } from "../episodes/stories.ts"
 import { z } from "zod"
 import { compatible, type Config } from "../../../config/settings.ts"
 import { ids, type Outcome } from "../../../shared/catalog.ts"
@@ -22,7 +23,7 @@ const reply = z.strictObject({
     .transform((s) => s.replace(/^diagnos(?:is|a) *: */i, "").replace(/\.$/, ""))
     .catch(""),
 })
-export type Reply = z.infer<typeof reply> & ActingHints
+export type Reply = z.infer<typeof reply> & ActingHints & { isGeneral?: boolean }
 export type Prompt = {
   cutJoke?: boolean
   text: string
@@ -34,11 +35,6 @@ export type Prompt = {
 export interface AIProvider {
   generate: (input: Prompt, signal: AbortSignal) => Promise<Reply>
 }
-export function allowed(p: Prompt) {
-  return [
-    ...new Set((p.plan?.allowed ?? eligible(p.cfg, p)).map((id) => catalogById[id].action)),
-  ].filter((a) => compatible(a, p.outcome))
-}
 export const safety: Reply = {
   dialogue: "Segera hubungi layanan darurat setempat atau minta bantuan tenaga kesehatan.",
   diagnosisLabel: "Segera cari bantuan profesional.",
@@ -46,14 +42,23 @@ export const safety: Reply = {
   action: "DOCTOR_FACEPALM",
 }
 export function fallback(p: Prompt): Reply {
-  const variant = p.plan?.selected
-  if (!variant)
+  const choice = p.plan
+  const variant = choice?.forced
+    ? (choice.allowed.find((id) => matchesComplaint(id, p.text)) ??
+      choice.general ??
+      choice.allowed[0])
+    : (choice?.selected ?? choice?.general)
+  if (!variant || (choice?.model && !choice.forced)) {
+    // Never invent a special episode when the model fails or the circuit is open.
     return {
-      dialogue: "Waduh, sebentar. Saya catat dulu, ya.",
+      dialogue: variant ? shortLines[variant] : "Waduh, sebentar. Saya catat dulu, ya.",
       diagnosisLabel: mockDiagnosis(p.text),
-      action: allowed(p)[0] || "DOCTOR_FACEPALM",
+      action: variant ? catalogById[variant].action : "DOCTOR_FACEPALM",
+      variant,
+      ...(choice?.model ? { isGeneral: true } : {}),
       emotion: "confused",
     }
+  }
   const story = catalogById[variant],
     style = p.cfg.game.personality
   let answer = responseFor(variant, p.text)
@@ -103,9 +108,9 @@ class InvalidDiagnosis extends InputError {}
 class UnrelatedReply extends InputError {}
 
 // A reaction needs no prop keywords. Reject contradictory promises and
-// explicit visual punchlines while retaining the server-selected action.
-function incompatible(text: string, id: Variant) {
-  const action = catalogById[id].action
+// explicit visual punchlines that contradict the selected action.
+function incompatible(text: string, id?: Variant) {
+  const action = id && catalogById[id].action
   const promises: [RegExp, Reply["action"]][] = [
     [/ambulans|ambulan\b/i, "AMBULANCE"],
     [/rontgen|sinar x/i, "XRAY"],
@@ -122,10 +127,40 @@ function incompatible(text: string, id: Variant) {
   )
 }
 export function validate(json: string, p: Prompt): Reply {
-  const { gestures, patientReaction, cameraHint, ...base } = JSON.parse(json)
+  const data = JSON.parse(json)
+  if (!data || typeof data !== "object") throw new InputError("JSON dokter tidak valid")
+  const { gestures, patientReaction, cameraHint, topic, ...base } = data
+  const choice = p.plan ?? modelPlan(p.cfg, p)
+  const general = !!choice.model && base.variant === "GENERAL" && base.action === "GENERAL"
+  if (general) {
+    if (choice.forced && choice.allowed.length) throw new InputError("Tindakan khusus diperlukan")
+    base.variant = choice.general
+    base.action = choice.general ? catalogById[choice.general].action : "DOCTOR_FACEPALM"
+  }
   if (typeof base.dialogue === "string" && !doctorBubble(base.dialogue.trim(), p.cfg))
     throw new DialogueOverflow("Dialog melebihi kapasitas satu balon")
-  const result = reply.parse(base)
+  const result: Reply = reply.parse(base)
+  if (general) result.isGeneral = true
+  if (!general || result.variant) {
+    const id = result.variant
+    if (
+      !id ||
+      !choice.allowed.includes(id) ||
+      (choice.selected && id !== choice.selected) ||
+      catalogById[id].action !== result.action ||
+      !compatible(result.action, p.outcome)
+    )
+      throw new InputError("Pasangan adegan dan tindakan tidak diizinkan")
+  }
+  if (choice.model) {
+    if (topic !== undefined && !tags.includes(topic)) throw new InputError("Topik tidak valid")
+    if (result.variant && !choice.forced) {
+      const filter = p.cfg.cinematic.variants[result.variant].tags
+      const custom = filter.join() !== catalogById[result.variant].tags.join()
+      if (filter.length && (custom || topic !== undefined) && !filter.includes(topic))
+        throw new UnrelatedReply("Topik tidak sesuai adegan")
+    }
+  }
   const hints = metadata.safeParse({ gestures, patientReaction, cameraHint })
   if (
     p.cfg.cinematic.metadata &&
@@ -138,23 +173,21 @@ export function validate(json: string, p: Prompt): Reply {
   }
   if (
     !validDiagnosis(result.diagnosisLabel, result.dialogue) ||
-    (result.variant && incompatible(result.diagnosisLabel, result.variant))
+    incompatible(result.diagnosisLabel, result.variant)
   )
     throw new InvalidDiagnosis("Diagnosis komedi tidak sesuai untuk kartu")
   if (
-    p.plan?.selected &&
-    (changesSubject(p.text, result.diagnosisLabel) ||
-      changesSubject(p.text, result.dialogue, p.plan.selected))
+    changesSubject(
+      p.text,
+      result.diagnosisLabel,
+      choice.model && !general && !choice.forced ? result.variant : undefined,
+    ) ||
+    changesSubject(p.text, result.dialogue, result.variant)
   )
     throw new UnrelatedReply("Topik jawaban berbeda dari keluhan")
   const text = result.dialogue + " " + result.diagnosisLabel
   if (
-    !allowed(p).includes(result.action) ||
-    (p.plan?.selected && result.variant !== p.plan.selected) ||
-    (result.variant &&
-      (catalogById[result.variant].action !== result.action ||
-        !(p.plan?.allowed ?? eligible(p.cfg, p)).includes(result.variant))) ||
-    (result.variant && incompatible(result.dialogue, result.variant)) ||
+    incompatible(result.dialogue, result.variant) ||
     !permitted(text) ||
     /\b(properti|action|animation|cutscene|variant|backend|scene|gestur|json)\b|[{}<>\[\]]/i.test(
       result.dialogue,
@@ -168,10 +201,26 @@ export function validate(json: string, p: Prompt): Reply {
 }
 export class OllamaCloudProvider implements AIProvider {
   openai = false
-  async generate(p: Prompt, signal: AbortSignal) {
+  async generate(input: Prompt, signal: AbortSignal) {
+    const p = { ...input, plan: input.plan ?? modelPlan(input.cfg, input) }
     const { ai, game } = p.cfg,
       url = endpoint("ai", p.cfg)
-    const phone = directorLine(p.plan?.selected, p.text)
+    const selected = p.plan.selected
+    const phone = directorLine(selected, p.text)
+    const direction = selected
+      ? [
+          "Maksud adegan (jangan dibacakan) " + intent[selected] + ".",
+          catalogById[selected].action === "XRAY"
+            ? "Akhiri dengan ajakan ke ruang rontgen. Jangan sebut hasil pemindaian."
+            : "Jangan sebut nama tindakan.",
+          phone
+            ? "Kamu baru menutup telepon sesudah berkata “" +
+              phone +
+              "”. Tanggapi pasien sekarang. Jangan ulangi telepon."
+            : "",
+          JSON.stringify({ action: catalogById[selected].action, variant: selected }),
+        ].join(" ")
+      : sceneInstructions(p.cfg, p.plan, (id) => directorLine(id, p.text))
     const messages = [
       {
         role: "system",
@@ -193,33 +242,16 @@ export class OllamaCloudProvider implements AIProvider {
           " kata dan " +
           p.cfg.cinematic.doctorLines +
           " baris, tanpa baris baru. Satu tanggapan saja, boleh lebih singkat. Jangan sebut kejutan visual. " +
-          (p.plan?.selected && catalogById[p.plan.selected].action === "XRAY"
-            ? "Akhiri dengan ajakan ke ruang rontgen. Jangan sebut hasil pemindaian. "
-            : "Jangan sebut nama tindakan. ") +
-          "Ambil satu detail konkret dari keluhan dan beri alasan untuk tindakan berikutnya. Berhenti sebelum hasilnya terlihat. " +
-          (p.plan?.selected
-            ? "Maksud adegan (jangan dibacakan): " + intent[p.plan.selected] + ". "
-            : "") +
-          (phone
-            ? "Kamu baru menutup telepon sesudah berkata “" +
-              phone +
-              "”. Tanggapi pasien sekarang. Jangan ulangi telepon. "
-            : "") +
-          "Hubungkan diagnosis dengan detail keluhan yang sama. Bila tindakan berasal dari permintaan khusus, tetap bahas keluhan pasien sebelum beralih ke tindakan. Jangan karang keluhan, hubungan keluarga atau janji pulang. " +
-          (p.plan?.selected
-            ? JSON.stringify({
-                action: catalogById[p.plan.selected].action,
-                variant: p.plan.selected,
-              })
-            : allowed(p).slice(0, 4).join(", ")) +
-          ". Wajib isi diagnosisLabel untuk kartu pasien. Buat julukan komedi fiktif dari satu detail keluhan, 2–6 kata bahasa Indonesia, maksimal 32 karakter, hanya huruf dan spasi. " +
+          "Ambil satu detail konkret dari keluhan untuk ucapan, diagnosis dan adegan. Jangan karang keluhan, hubungan keluarga atau janji pulang.\n" +
+          direction +
+          "\nWajib isi diagnosisLabel untuk kartu pasien. Buat julukan komedi fiktif dari satu detail keluhan, 2–6 kata bahasa Indonesia, maksimal 32 karakter, hanya huruf dan spasi. " +
           "Lebih-lebihkan kebiasaan pasien atau nasib benda yang ia sebut. Variasikan bentuknya, jangan selalu pakai kata sindrom. " +
           "Tanpa awalan Diagnosis, data pribadi, istilah penyakit nyata, nama adegan, tindakan atau hasil. Jangan bocorkan lelucon kartu di dialogue. " +
           "Wajib isi dialogue, action, variant dan emotion dari " +
           faces.join(", ") +
           (p.cfg.cinematic.metadata
             ? ". Opsional gestures (maksimal 2 objek {id,at,intensity}, at dan intensity 0–1) dari " +
-              shortlist(p.cfg, p.plan?.selected).join(", ") +
+              shortlist(p.cfg, selected).join(", ") +
               ", patientReaction dari emotion huruf kapital, cameraHint dari " +
               cameraHints.join(", ")
             : ""),
@@ -243,11 +275,18 @@ export class OllamaCloudProvider implements AIProvider {
         { model: ai.model, messages, stream: false, ...params },
         256000,
       )
-      const result = JSON.parse(body.toString())
-      return validate(
-        this.openai ? result.choices[0].message.content : result.message.content,
-        limits,
-      )
+      try {
+        const result = JSON.parse(body.toString())
+        const content = this.openai
+          ? result?.choices?.[0]?.message?.content
+          : result?.message?.content
+        if (typeof content !== "string") throw new InputError("Respons dokter kosong")
+        return validate(content, limits)
+      } catch (error) {
+        if (error instanceof SyntaxError || error instanceof z.ZodError)
+          throw new InputError("Format JSON dokter tidak valid")
+        throw error
+      }
     }
     try {
       return await ask()
@@ -262,6 +301,12 @@ export class OllamaCloudProvider implements AIProvider {
         signal.throwIfAborted()
         messages[0].content +=
           "\nKirim ulang JSON lengkap. Isi diagnosisLabel dengan julukan lucu baru yang spesifik untuk keluhan, 2–4 kata singkat. Jangan ucapkan julukan itu dalam dialogue."
+        return ask()
+      }
+      if (p.plan.model && error instanceof InputError && !(error instanceof DialogueOverflow)) {
+        signal.throwIfAborted()
+        messages[0].content +=
+          "\nKirim ulang JSON lengkap. Gunakan pasangan variant dan action yang diizinkan, tanpa mengganti hasil pasien. Ikuti batas dialog dan aturan kartu."
         return ask()
       }
       if (!(error instanceof DialogueOverflow)) throw error

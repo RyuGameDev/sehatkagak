@@ -1,5 +1,15 @@
 # Catatan implementasi
 
+## Pemilihan adegan oleh Ollama · 15 Desember 2026
+
+[Alur dan contoh respons](docs/DIRECTION.md#pemilihan-adegan-oleh-ollama) · [Panduan tiap varian](backend/src/ai/selection.ts) · [Uji pemilihan dan antrean](tests/semantic.test.ts)
+
+- Ollama dan provider kompatibel OpenAI mendapat katalog 25 adegan dengan pilihan yang tersedia sesuai hasil konsultasi. Dalam satu respons model memilih tindakan dan varian, menulis ucapan dr. Bimo dan memberi julukan komedi untuk kartu. Pemilihan otomatis pada jalur model tidak memakai undian atau syarat kata kunci. Gift dan tombol manual tetap dapat meminta tindakan khusus. MockAI tetap berjalan tanpa koneksi.
+- Bila model memilih `GENERAL`, ucapan dan diagnosis dari model tetap dipakai. Adegan mengikuti status pasien dan dialog tambahan memakai versi netral. Jika model gagal atau memberi dua respons yang ditolak, konsultasi biasa memakai respons lokal dan adegan umum yang tersedia. Saat tidak ada adegan yang boleh diputar, konsultasi tetap selesai di ruang periksa.
+- Antrean memesan adegan setelah respons diterima dan memeriksa kembali aturan pemutaran ketika pasien maju. Paket lama disiapkan ulang tanpa mengubah status pasien saat model aktif. Panel **Provider AI** memperlihatkan hasil untuk masing-masing status tanpa mengubah antrean.
+- `npm test` lulus 56 tes, termasuk 59 pasangan varian dan hasil, bahasa gaul tanpa kata kunci, keluhan dengan beberapa topik, koreksi JSON, jalur aman, perpindahan antrean dan pemulihan paket lama. `npm run build` lulus. Godot 4.8 memeriksa sintaks `scene_lines.gd` dengan `--check-only`.
+- Chrome menguji panel Provider AI untuk ketiga status serta lebar layar 390 piksel. Uji integrasi dan panel menggunakan server HTTP lokal yang meniru respons Ollama. Layanan Ollama lokal dan kunci cloud tidak tersedia saat pengujian, sehingga kualitas pemilihan oleh model asli belum diukur.
+
 ## Kecocokan cerita di 25 episode · 15 Desember 2026
 
 [Cuplikan tiap bab](docs/preview/phase4/cerita.jpg) · [Waktu dan pengukuran](docs/benchmarks/cerita.json) · [Daftar keluhan dan akhir cerita](docs/DIRECTION.md#demo-lengkap-25-episode)

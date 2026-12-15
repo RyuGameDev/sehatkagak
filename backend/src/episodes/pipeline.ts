@@ -5,7 +5,15 @@ import { actingPlan } from "./acting.ts"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
-import { plan, eligible, timeline, type History, type Plan } from "./stories.ts"
+import {
+  plan,
+  eligible,
+  modelPlan,
+  timeline,
+  type History,
+  type Match,
+  type Plan,
+} from "./stories.ts"
 import type { Variant } from "../../../shared/stories.ts"
 import { type Outcome } from "../../../shared/catalog.ts"
 import type { Config } from "../../../config/settings.ts"
@@ -46,6 +54,7 @@ export class Pipeline {
       if (
         !b.visualId ||
         (!b.safe && typeof b.hasSetup !== "boolean") ||
+        (!b.safe && !this.mock && (!b.sceneSource || b.sceneSource === "mock")) ||
         !b.doctorLines ||
         !b.displayedComment ||
         (!b.safe && !validDiagnosis(b.diagnosisLabel, b.dialogue)) ||
@@ -59,6 +68,9 @@ export class Pipeline {
   }
   get mock() {
     return resolveAI(this.q.s.cfg, this.k) instanceof MockAIProvider
+  }
+  scenePlan(c: Config, p: Match, h: History): Plan {
+    return resolveAI(c, this.k) instanceof MockAIProvider ? plan(c, p, h) : modelPlan(c, p, h)
   }
   async doctor(
     id: number,
@@ -76,9 +88,9 @@ export class Pipeline {
       outcome,
       cfg: c,
       secrets: this.k,
-      plan: choice ?? plan(c, { text, outcome }, { used: {} }),
+      plan: choice ?? this.scenePlan(c, { text, outcome }, { used: {} }),
     }
-    if (!input.plan.selected) return { ...fallback(input), mockAI: true }
+    if (!input.plan.model && !input.plan.selected) return { ...fallback(input), mockAI: true }
     return this.aiJobs.add(id, signal, async () => {
       try {
         const response = await this.ai.run(signal, c.ai.timeout, async (s) => {
@@ -173,17 +185,21 @@ export class Pipeline {
           text,
           p.id,
         )
-        const match = { text, outcome: p.outcome, forced: p.forced, event: p.event }
-        if (!p.safe) {
-          choice = plan(c, match, s.read<History>("storyHistory", { used: {} }))
-          if (choice.selected) this.reserved.set(p.id, choice.selected)
-          else this.reserved.delete(p.id)
-        }
+        choice = undefined
+        this.reserved.delete(p.id)
       }
-      const reply = p.safe
+      if (!p.safe && !choice) {
+        const match = { text, outcome: p.outcome, forced: p.forced, event: p.event }
+        choice = this.scenePlan(c, match, s.read<History>("storyHistory", { used: {} }))
+        if (choice.selected && this.live.get(p.id) === controller)
+          this.reserved.set(p.id, choice.selected)
+      }
+      const reply: Reply & { mockAI?: boolean } = p.safe
         ? safety
         : await this.doctor(p.id, text, p.outcome, signal, c, false, choice, visible.isTruncated)
       signal.throwIfAborted()
+      if (reply.variant && this.live.get(p.id) === controller)
+        this.reserved.set(p.id, reply.variant)
       s.run(
         "UPDATE patients SET reason='Menunggu audio dokter' WHERE id=? AND status='PREPARING'",
         p.id,
@@ -210,14 +226,21 @@ export class Pipeline {
         )
         return
       }
+      const source = this.mock ? "mock" : reply.mockAI ? "fallback" : c.ai.provider
+      // VIP captions mention an uncle. Only use them with a matching phone line.
+      const specific = choice?.model && !choice.forced && reply.variant !== "VIP_CALL"
       const bundle = {
         ...visible,
-        hasSetup: !!reply.variant && matchesComplaint(reply.variant, text),
+        hasSetup:
+          !!reply.variant &&
+          !reply.isGeneral &&
+          (specific || matchesComplaint(reply.variant, text)),
+        sceneSource: p.safe ? "safe" : source,
         doctorLines,
         call,
-        mockAI: !p.safe && resolveAI(c, this.k) instanceof MockAIProvider,
-        acting: actingPlan(c, text, reply, a, b, !!p.safe),
         ...reply,
+        mockAI: !p.safe && (source === "mock" || source === "fallback"),
+        acting: actingPlan(c, text, reply, a, b, !!p.safe),
         action: reply.variant ? reply.action : "NONE",
         variant: reply.variant || "",
         ...timeline(c, reply.variant, p.safe ? undefined : reply.diagnosisLabel),
@@ -283,8 +306,12 @@ export class Pipeline {
       }
       const booked = this.reserved.get(row.id) || (full.bundle && JSON.parse(full.bundle).variant)
       if (booked && full.episodeId !== history.episode) {
-        const options = eligible(c, match, history)
-        if (row.id === order[0] && options.length && !options.includes(booked)) {
+        // The head can change during prefetch. Recheck playback constraints,
+        // without reinterpreting a model's choice using offline keywords.
+        const options = this.mock
+          ? eligible(c, match, history)
+          : modelPlan(c, match, history).allowed
+        if (row.id === order[0] && !options.includes(booked)) {
           this.live.get(row.id)?.abort()
           this.live.delete(row.id)
           this.reserved.delete(row.id)
@@ -306,7 +333,9 @@ export class Pipeline {
       if (p) {
         const ctrl = new AbortController()
         this.live.set(row.id, ctrl)
-        const choice = p.safe ? undefined : plan(c, { ...match, outcome: p.outcome }, history)
+        const choice = p.safe
+          ? undefined
+          : this.scenePlan(c, { ...match, outcome: p.outcome }, history)
         if (choice?.selected) {
           history.last = choice.selected
           history.used[history.last] = Date.now()

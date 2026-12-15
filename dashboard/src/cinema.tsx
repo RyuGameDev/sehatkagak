@@ -381,6 +381,11 @@ export function Cinema({ s, cfg, call }: Props) {
                   )}
                   {num(f, "rare", "Peluang langka (%)", 0, 100)}
                   {toggle(f, "prevent", "Cegah pengulangan")}
+                  <p className="full">
+                    AI memilih adegan dari konteks keluhan. Bobot dan peluang langka membantu
+                    saat beberapa adegan sama cocok. Nilai nol menonaktifkan pilihan itu.
+                    Mode Mock memakai undian.
+                  </p>
                 </>
               )}
               {tab === 2 && (

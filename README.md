@@ -62,7 +62,7 @@ Salin .env.example menjadi .env bila diperlukan. Layanan membaca .env saat start
 
 Setiap giliran memakai satu sudut dan satu balon. Di **Studio sinematik → Dialog**, atur batas untuk dokter dan pasien secara terpisah. Nilai awal dokter adalah 18 kata, 130 karakter dan 4 baris. Backend memeriksa ukuran balon sebelum sintesis. Jika jawaban terlalu panjang, model mendapat satu kesempatan untuk meringkasnya. Jika masih gagal, game memakai tanggapan lokal yang singkat.
 
-Ollama mengisi `dialogue` dan `diagnosisLabel` dalam satu respons. Dokter hanya mengucapkan dialog. [Kartu pasien](docs/DIRECTION.md#kartu-pasien) menampilkan diagnosis komedi dari keluhan yang terlihat, lalu stempel dan status yang ditentukan server. Coba teks “Dok, saldo saya tinggal lima ribu” di **Provider AI → Jalankan tes**. Periksa **Diagnosis di kartu** untuk melihat hasil model. Simulasi offline menampilkan “Krisis uang stadium akhir” untuk contoh ini.
+Ollama memilih adegan dari konteks keluhan dan menulis jawaban dr. Bimo serta diagnosis komedi dalam satu respons. Di **Provider AI → Uji provider**, pilih **Status untuk tes**, masukkan “Dok, tiap Senin saldo saya habis buat bayar kos” dan klik **Jalankan tes**. Periksa nama provider, adegan, ucapan dan **Diagnosis di kartu**. Jika model menangkap masalah uang, adegan yang sesuai adalah scan dompet. Saat tidak ada yang cocok, model dapat memilih [adegan umum](docs/DIRECTION.md#pemilihan-adegan-oleh-ollama). Status uji tidak memengaruhi antrean.
 
 Pada panggilan direktur, dokter mengangkat gagang, menjawab direktur, lalu menutup telepon sebelum menanggapi pasien. Stempel hasil mendahului aksi visual. [Cara menguji tujuh episode dan memeriksa kunci kamera](docs/DIRECTION.md#menjalankan-ulang-pemeriksaan).
 

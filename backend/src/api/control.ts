@@ -8,7 +8,7 @@ import { scenes, shots, variants, catalogById } from "../../../shared/stories.ts
 import { timeline } from "../episodes/stories.ts"
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
-import { ids, voices, type Action } from "../../../shared/catalog.ts"
+import { ids, outcomes, voices, type Action } from "../../../shared/catalog.ts"
 import { schema } from "../../../config/settings.ts"
 import { gift } from "../events/gifts.ts"
 import { InputError, moderate } from "../moderation/index.ts"
@@ -252,13 +252,14 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       return app.settings()
     }
     case "testAI": {
+      const outcome = z.enum(outcomes).default("SEMBUH").parse(body.outcome)
       const text = z.string().parse(body.text)
       const result = comment(text, s.cfg)
       if (result.safe) throw new InputError("Jalur aman aktif, AI dilewati")
       const answer = await p.doctor(
         0,
         result.displayedComment,
-        "SEMBUH",
+        outcome,
         deadline,
         s.cfg,
         true,
@@ -268,6 +269,10 @@ export async function control(app: Studio, body: Record<string, unknown>) {
       return {
         ...answer,
         ...result,
+        outcome,
+        sceneSource: p.mock ? "mock" : s.cfg.ai.provider,
+        sceneLabel: answer.variant ? catalogById[answer.variant].label : "Konsultasi saja",
+        action: answer.variant ? answer.action : "NONE",
         acting: actingPlan(s.cfg, result.displayedComment, answer),
         mock: p.mock,
         ms: p.ai.latency,

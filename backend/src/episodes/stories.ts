@@ -28,9 +28,19 @@ export function classify(comment: string): Tag {
   return "other"
 }
 const neutral = new Set<Variant>(["HAPPY_WALK", "FACEPALM", "BED_PUSH", "VAN"])
-export function eligible(c: Config, p: Match, h: History = { used: {} }, now = Date.now()) {
+export type Plan = {
+  allowed: Variant[]
+  selected?: Variant
+  model?: boolean
+  general?: Variant
+  forced?: boolean
+}
+
+// Model selection and offline simulation share playback constraints. Only the
+// simulator infers the subject of a complaint from local patterns.
+function candidates(c: Config, p: Match, h: History, now: number, model: boolean) {
   const f = c.cinematic,
-    tag = classify(p.text)
+    tag = model ? undefined : classify(p.text)
   const valid = variants.filter((id) => {
     const story = catalogById[id],
       v = f.variants[id]
@@ -43,10 +53,13 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
     )
       return false
     if (!story.outcomes.includes(p.outcome) || !v.outcomes.includes(p.outcome)) return false
-    // These gags need a specific setup. Never roll them for an unrelated complaint.
-    if (["DOOR_JAM", "PAPER_TRAIL", "CHICKEN"].includes(id) && !matchesComplaint(id, p.text))
+    if (tag && v.tags.length && !v.tags.includes(tag)) return false
+    if (
+      !model &&
+      ["DOOR_JAM", "PAPER_TRAIL", "CHICKEN"].includes(id) &&
+      !matchesComplaint(id, p.text)
+    )
       return false
-    if (v.tags.length && !v.tags.includes(tag)) return false
     if ((h.used[id] ?? 0) + v.cooldown * 1000 > now) return false
     return v.rarity !== "RARE" || f.rare > 0
   })
@@ -55,10 +68,13 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
     p.event === "VIP" && p.forced === "DIRECTOR_CALL" && valid.includes("VIP_CALL")
       ? ["VIP_CALL" as const]
       : valid.filter((id) => catalogById[id].action === p.forced)
-  // A rare draw must not introduce an unrelated subplot. Reserve neutral
-  // reactions for unknown comments, cooldowns and incompatible outcomes.
-  const natural = valid.filter((id) => matchesComplaint(id, p.text) || neutral.has(id))
-  let pool = override.length ? override : natural
+  const natural = model
+    ? valid
+    : valid.filter((id) => matchesComplaint(id, p.text) || neutral.has(id))
+  return { pool: override.length ? override : natural, forced: override.length > 0 }
+}
+
+function preventRepeat(f: Config["cinematic"], h: History, pool: Variant[]) {
   if (f.prevent && h.last && catalogById[h.last]) {
     const other = pool.filter((id) => catalogById[id].action !== catalogById[h.last!].action)
     if (other.length) pool = other
@@ -68,16 +84,41 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
     return pool.filter((id) => id !== h.last)
   return pool
 }
-export function plan(c: Config, p: Match, h: History, random = Math.random) {
+export function eligible(c: Config, p: Match, h: History = { used: {} }, now = Date.now()) {
+  return preventRepeat(c.cinematic, h, candidates(c, p, h, now, false).pool)
+}
+
+const generalScenes: Record<Outcome, Variant[]> = {
+  SEMBUH: ["HAPPY_WALK", "FACEPALM"],
+  RAWAT_INAP: ["BED_PUSH", "FACEPALM"],
+  DIRUJUK: ["VAN", "FACEPALM"],
+}
+
+export function modelPlan(c: Config, p: Match, h: History = { used: {} }, now = Date.now()): Plan {
+  const { pool, forced } = candidates(c, p, h, now, true)
+  const allowed = preventRepeat(c.cinematic, h, pool)
+  // A tag restriction makes an otherwise general variant unsuitable as a catch-all.
+  const general = generalScenes[p.outcome].find(
+    (id) => allowed.includes(id) && !c.cinematic.variants[id].tags.length,
+  )
+  return { model: true, allowed, general, forced: forced && allowed.length > 0 }
+}
+
+export function plan(c: Config, p: Match, h: History, random = Math.random): Plan {
   const f = c.cinematic,
     allowed = eligible(c, p, h)
   const rare = random() * 100 < f.rare
   const tier = allowed.filter((id) => (f.variants[id].rarity === "RARE") === rare)
   const candidates = tier.length ? tier : allowed
-  // Keep the configured chance for special scenes. Within the chosen group
-  // pick a specific match before a secondary keyword or a neutral reaction.
+  // Do not let a rare draw replace a concrete primary topic (e.g. running
+  // out of money on Monday) with an incidental secondary match.
   const focus = topicFor(p.text)
-  const direct = focus && candidates.includes(focus) ? [focus] : []
+  const direct =
+    focus &&
+    allowed.includes(focus) &&
+    (f.variants[focus].rarity === "NORMAL" || candidates.includes(focus))
+      ? [focus]
+      : []
   const related = candidates.filter((id) => matchesComplaint(id, p.text))
   const pool = direct.length ? direct : related.length ? related : candidates
   const weight = (id: Variant) => f.variants[id].weight * (f.variants[id].tags.length ? 2 : 1)
@@ -85,7 +126,6 @@ export function plan(c: Config, p: Match, h: History, random = Math.random) {
   const selected = pool.find((id) => (roll -= weight(id)) < 0) ?? pool.at(-1)
   return { selected, allowed }
 }
-export type Plan = ReturnType<typeof plan>
 export function timeline(c: Config, id?: Variant, diagnosis?: string) {
   const f = c.cinematic
   // Give the reader a short lead before stamping, then hold the configured time.

@@ -27,6 +27,7 @@ test("Ollama, OpenAI and Laras HTTP contracts on loopback", async () => {
     dialogue: "Kartu ATM kamu perlu liburan.",
     emotion: "amused",
     action: "XRAY",
+    variant: "WALLET",
     diagnosisLabel: "Tanggal Tua",
   }
   const calls: any[] = []

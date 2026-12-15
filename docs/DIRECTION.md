@@ -32,9 +32,11 @@ Buka **Studio sinematik** di dashboard. Tekan **Simpan** setelah mengubah kontro
 
 ### Kartu pasien
 
-Ollama membuat `dialogue` dan `diagnosisLabel` dalam satu respons dari keluhan yang sudah melalui moderasi dan pemotongan. Diagnosis berupa julukan komedi fiktif sepanjang 2–6 kata, maksimal 32 karakter. Hanya dialog yang masuk ke balon dan sintesis suara. Hasil permainan tetap ditentukan server.
+Ollama memilih `variant` dan `action` serta membuat `dialogue` dan `diagnosisLabel` dalam satu respons dari keluhan yang sudah melalui moderasi dan pemotongan. Diagnosis berupa julukan komedi fiktif sepanjang 2–6 kata, maksimal 32 karakter. Hanya dialog yang masuk ke balon dan sintesis suara. Hasil permainan tetap ditentukan server.
 
-Server meminta satu koreksi jika diagnosis kosong, memuat judul adegan, mengulang dialog atau melampaui batas kartu. Server juga meminta koreksi bila jawaban atau diagnosis jelas berganti topik, misalnya hasil tentang mantan untuk keluhan saldo. Pemeriksaan ini mengenali sejumlah kata dan ungkapan. Lelucon baru dari model masih bisa lolos walau konteksnya kurang pas. Batasnya dua permintaan untuk seluruh respons, termasuk koreksi panjang dialog. Dalam siaran, kegagalan memakai respons lokal berlabel MockAI. Di **Provider AI**, tombol **Jalankan tes** menampilkan diagnosis dan dialog atau melaporkan kegagalan provider. Saat mode MockAI aktif, contoh saldo tinggal lima ribu menghasilkan “Krisis uang stadium akhir”. Ollama dapat membuat lelucon yang berbeda.
+Server memeriksa format, pasangan tindakan dan varian, kesesuaian status, filter topik, panjang teks, isi kartu dan tanda pergantian topik yang jelas. Bila respons ditolak, model mendapat satu kesempatan memperbaiki seluruh JSON. Saat siaran, kegagalan berulang pada pasien biasa memicu adegan umum dengan respons lokal berlabel MockAI. Pemeriksaan ini tidak bisa menjamin model selalu paham maksud penonton.
+
+Di **Provider AI → Uji provider**, pilih **Status untuk tes** dan klik **Jalankan tes**. Panel menampilkan provider, keluhan yang diproses, adegan, dialog dan diagnosis atau melaporkan kegagalan provider. Tes memakai daftar adegan aktif tanpa riwayat siaran. Saat mode MockAI aktif, contoh saldo tinggal lima ribu menghasilkan “Krisis uang stadium akhir”. Ollama bisa menulis lelucon yang berbeda.
 
 Setelah jawaban dokter, kamera kembali ke pasien. Kartu menampilkan foto profil yang sudah tersedia, nama akun dan nomor pasien. Jika foto kosong, Godot mengambil satu potret dari adegan 3D dan melepasnya saat kartu hilang. Bila gambar tidak tersedia, kartu menggunakan inisial. Nama yang sangat panjang disingkat di tengah agar empat karakter terakhir tetap terbaca.
 
@@ -128,17 +130,36 @@ node scripts/cinematic-demo.ts --comedy
 node scripts/phase3-report.ts data/integration-cinema-XXXXX data/ekspresi comedy
 ```
 
+### Pemilihan adegan oleh Ollama
+
+Saat episode disiapkan, backend menetapkan status dan menandai pilihan yang tertutup pada katalog 25 varian. Aturannya mencakup status, lokasi, tindakan aktif, bobot nol, jeda serta pencegahan pengulangan. Tag keluhan dipakai untuk memeriksa topik yang dinilai model. [Panduan pemilihan](../backend/src/ai/selection.ts) menjelaskan syarat cerita dan arah dialog tiap pilihan yang tersedia. Ollama dan provider kompatibel OpenAI membaca keluhan yang tampil, termasuk bahasa gaul dan penyangkalan. Keduanya dapat memilih varian tanpa kecocokan kata kunci. Gift dan tindakan manual tetap membatasi pilihan saat tersedia. Keluhan berisiko yang dikenali melewati proses ini.
+
+Contoh respons untuk “Dok, tiap Senin saldo saya habis buat bayar kos” dengan status RAWAT_INAP bila scan dompet tersedia.
+
+```json
+{
+  "topic": "money",
+  "variant": "WALLET",
+  "action": "XRAY",
+  "emotion": "amused",
+  "dialogue": "Wah, kosnya doyan duit. Yuk, kita rontgen dompetmu.",
+  "diagnosisLabel": "Kos pemakan saldo"
+}
+```
+
+Jika keluhan kurang jelas atau tidak punya adegan khusus yang cocok, model mengisi `variant` dan `action` dengan `GENERAL` sambil tetap membuat dialog dan diagnosis berdasarkan keluhan. Server memakai vitamin untuk SEMBUH, ranjang biasa untuk RAWAT_INAP atau ambulans biasa untuk DIRUJUK. Jika pilihan utama tidak tersedia, dokter bisa menepuk jidat. Bila semua adegan umum terhalang, episode selesai di ruang konsultasi. Saat pasien maju ke depan antrean, server memeriksa ulang aturan pemutaran. Jika adegan sudah tidak tersedia, server meminta ulang satu paket cerita dengan status pasien yang sama.
+
+MockAI untuk simulasi offline masih memakai pola teks. Pratinjau di Studio dan video demo lengkap menampilkan contoh terpilih dari katalog.
+
+Pada pemilihan oleh AI, bobot dan preferensi adegan langka 17% menjadi petunjuk saat beberapa pilihan sama cocok. Persentase ini tidak menjamin frekuensi tayang. Mode simulasi MockAI memakai undian. Enam varian masuk kelompok langka. Kepala jumbo bisa mengikuti ketiga hasil konsultasi dan memiliki jeda 60 detik setelah dipakai. Jika peluang langka diatur ke nol, seluruh kelompok itu dikeluarkan dari pilihan.
+
 ### Demo lengkap 25 episode
 
 [Cuplikan 25 cerita](preview/phase4/cerita.jpg) · [Profil dan waktu tiap bab](benchmarks/cerita.json) · [Perpindahan ke radiologi](preview/phase4/alur.jpg)
 
-Pilih tindakan dan varian di **Studio sinematik → Pratinjau adegan**. Panel di bawah pilihan avatar memperlihatkan contoh keluhan, telepon bila ada, ucapan dr. Bimo dan diagnosis di kartu. Demo lengkap dan pratinjau mengambil contoh dari [katalog yang sama](../game/assets/stories.json). Saat live, Ollama menulis jawaban dan diagnosis dari komentar yang tampil. Kalimat singkat selama aksi mengikuti gerak karakter di [scene_lines.gd](../game/animations/scene_lines.gd).
-
-Dalam permainan otomatis, backend memeriksa hasil, lokasi, jeda dan pengaturan varian, lalu menyaring adegan yang membutuhkan keluhan tertentu. Jika satu komentar punya beberapa kata kunci, detail khusus seperti lupa jalan pulang setelah lembur lebih diutamakan daripada kata “lupa”. Kalau tidak ada yang cocok, dokter bisa menawarkan vitamin, kebingungan, memanggil ranjang atau menyiapkan jemputan sesuai hasil yang diizinkan. Gift dan pilihan manual masih dapat memicu tindakan khusus. Saat itu dialog memakai versi yang tidak mengasumsikan keluhan lain.
+Pilih tindakan dan varian di **Studio sinematik → Pratinjau adegan**. Panel di bawah pilihan avatar memperlihatkan contoh keluhan, telepon bila ada, ucapan dr. Bimo dan diagnosis di kartu. Demo lengkap dan pratinjau mengambil contoh dari [katalog yang sama](../game/assets/stories.json). Saat live, Ollama memilih adegan dan menulis jawaban serta diagnosis dari komentar yang tampil. Kalimat singkat selama aksi mengikuti gerak karakter di [scene_lines.gd](../game/animations/scene_lines.gd).
 
 Untuk memutar kepala besar tanpa menunggu undian, buka **Studio sinematik → Pratinjau adegan**. Pilih tindakan **Kepala balon** dan varian **Kepala jumbo**, lalu klik **Putar adegan**. Saat live, komentar seperti “Dok, habis dipuji kok topi saya jadi sempit?” membantu pemilih mencocokkan topik.
-
-Dengan pengaturan bawaan, peluang 17% berlaku untuk **kelompok langka**. Pemilih mempertimbangkan kecocokan keluhan dan bobot di dalam kelompok yang tersedia. Enam varian masuk kelompok langka. Kepala jumbo bisa mengikuti ketiga hasil konsultasi dan memiliki jeda 60 detik setelah dipakai. Jika peluang langka diatur ke nol, seluruh kelompok itu dikeluarkan dari pilihan.
 
 | Bab | Keluhan contoh | Adegan |
 | --- | --- | --- |
@@ -168,7 +189,7 @@ Dengan pengaturan bawaan, peluang 17% berlaku untuk **kelompok langka**. Pemilih
 | 24. Dokter pengganti | “Dok, boleh gantian saya yang periksa?” | Pasien tiba-tiba duduk di kursi dokter dan memakai kacamata. Padahal ia cuma bercanda. |
 | 25. Tablet rasa kasur | “Dok, tiap mau olahraga malah rebahan. Ada yang praktis?” | Pasien mencoba peregangan di atas tablet raksasa dan malah tertidur. |
 
-Pemilih cerita memeriksa kecocokan keluhan sebelum menawarkan kepala jumbo, catatan panjang atau rontgen ayam. Bab rontgen berawal di ruang konsultasi sesudah stempel. Dokter menunjuk jalan keluar, pasien berjalan dan pintu radiologi menutupi perpindahan lokasi. Suster menyambut pasien sebelum alat memindai. Dialog tambahan diatur di [scene_lines.gd](../game/animations/scene_lines.gd) sesuai gerak karakter. Mode kamera tetap juga mengikuti pergantian ruangan.
+Ollama menerima petunjuk tentang situasi yang cocok untuk kepala jumbo, catatan panjang, rontgen ayam dan adegan lainnya. Bab rontgen berawal di ruang konsultasi sesudah stempel. Dokter menunjuk jalan keluar, pasien berjalan dan pintu radiologi menutupi perpindahan lokasi. Suster menyambut pasien sebelum alat memindai. Dialog tambahan diatur di [scene_lines.gd](../game/animations/scene_lines.gd) sesuai gerak karakter. Mode kamera tetap juga mengikuti pergantian ruangan.
 
 Pakai `--showcase --gallery --alur` untuk memeriksa 18 titik waktu pada setiap bab revisi. Setelah `RS_VERIFY 6 errors=0`, hilangkan `--alur` untuk menguji seluruh 25 varian. Katalog aktif tidak lagi memuat joget di halaman dan UFO. Saat basis data lama dibuka, paket antrean yang perlu diganti disiapkan ulang dengan hasil konsultasi yang sama.
 

@@ -166,7 +166,7 @@ export const intent: Record<Variant, string> = {
 // Only veto an explicit detour into another storyline. Metaphors and novel
 // wordplay with no recognized topic are still up to the language model.
 const subjects = [
-  /saldo|dompet|rekening|tabungan|ongkir|belanja|struk|cicilan|duit|\buang\b|gaji|ongkos|tanggal tua|bokek|bayar|hemat|tagihan/i,
+  /saldo|dompet|rekening|tabungan|\batm\b|celengan|ongkir|belanja|struk|cicilan|duit|\buang\b|gaji|ongkos|tanggal tua|bokek|bayar|hemat|tagihan/i,
   /mantan|patah hati|pindah hati|hati|galau|gebetan|putus cinta|jomblo|cemburu|hujan/i,
   /\bgame|\bgim\b|jempol|mabar|mobile legends|push rank/i,
   /perut|kukuruyuk|berkokok|ayam|keroncongan/i,

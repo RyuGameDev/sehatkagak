@@ -12,7 +12,16 @@ import {
   Settings2,
 } from "lucide-react"
 import { Card, api, media, clock, type Props } from "./ui.tsx"
-import { actions, ids, events, voices, presets, profiles, samples } from "../../shared/catalog.ts"
+import {
+  actions,
+  ids,
+  events,
+  voices,
+  presets,
+  profiles,
+  samples,
+  outcomes,
+} from "../../shared/catalog.ts"
 export function Settings({ page, s, cfg, call }: Props & { page: number }) {
   const [c, set] = useState<any>(() => structuredClone(cfg.config)),
     [keys, secret] = useState<any>({}),
@@ -26,6 +35,7 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
   )
   const [sample, text] = useState(samples[1]),
     [test, out] = useState<any>(),
+    [outcome, setOutcome] = useState("SEMBUH"),
     [voice, pick] = useState("doctor_male"),
     [audio, src] = useState("")
   const [coins, coin] = useState(30),
@@ -137,7 +147,10 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
     wait(true)
     out(null)
     src("")
-    const r = await call(page === 4 ? "testAI" : "testTTS", { text: sample, voice })
+    const r =
+      page === 4
+        ? await call("testAI", { text: sample, outcome })
+        : await call("testTTS", { text: sample, voice })
     if (r) {
       out(r)
       if (r.clip)
@@ -164,6 +177,8 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
       wait(false)
     }
   }
+  const providerLabel =
+    test?.mock || test?.clip?.mock ? "Mock" : test?.sceneSource === "ollama" ? "Ollama" : "OpenAI"
   const panel = (
     <Card
       title="Uji provider"
@@ -187,9 +202,36 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
             </select>
           </label>
         )}
+        {page === 4 && (
+          <label>
+            Status untuk tes
+            <select
+              value={outcome}
+              onChange={(e) => {
+                setOutcome(e.target.value)
+                out(null)
+              }}
+              disabled={busy}
+            >
+              {outcomes.map((value) => (
+                <option key={value} value={value}>
+                  {value.replaceAll("_", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Teks uji
-          <textarea rows={2} value={sample} onChange={(e) => text(e.target.value)} />
+          <textarea
+            rows={2}
+            value={sample}
+            onChange={(e) => {
+              text(e.target.value)
+              out(null)
+            }}
+            disabled={busy}
+          />
         </label>
         <button className="primary" disabled={busy} onClick={run}>
           <Play />
@@ -213,12 +255,27 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
         {test && (
           <div className="test">
             <b>
-              {test.mock || test.clip?.mock ? "Mock · " : ""}
+              {(page === 4 || test.clip?.mock) && providerLabel + " · "}
               {test.ms} ms
             </b>
             {page === 4 ? (
               <>
-                <p>{test.dialogue}</p>
+                <p>
+                  <b>{test.isGeneral ? "Adegan umum" : "Adegan"}</b> · {test.sceneLabel}{" "}
+                  {test.variant && "(" + test.variant + ")"}
+                </p>
+                <p>
+                  {test.outcome.replaceAll("_", " ")} · {test.emotion} · {test.action}
+                </p>
+                <p>
+                  <b>Pasien</b> · {test.displayedComment}
+                </p>
+                <p>
+                  <b>dr. Bimo</b> · {test.dialogue}
+                </p>
+                <p>
+                  <b>Diagnosis di kartu</b> · {test.diagnosisLabel}
+                </p>
                 {test.acting && (
                   <div>
                     <p>Perkiraan gestur sebelum sintesis suara</p>
@@ -234,12 +291,6 @@ export function Settings({ page, s, cfg, call }: Props & { page: number }) {
                     </p>
                   </div>
                 )}
-                <p>
-                  <b>Diagnosis di kartu</b> · {test.diagnosisLabel}
-                </p>
-                <p>
-                  {test.emotion} · {test.action}
-                </p>
               </>
             ) : (
               <p>{test.clip.duration.toFixed(2)} detik</p>
