@@ -104,11 +104,15 @@ export async function control(app: Studio, body: Record<string, unknown>) {
         throw new InputError("Aktifkan tindakan ini di pengaturan")
       const username = "demo_" + token().slice(0, 5)
       const comment =
-        action === "GIANT_TABLET"
-          ? "Dok, hobi saya rebahan. Ada yang praktis?"
-          : action === "GIANT_INJECTION"
-            ? "Dok, saya kalau dengar alarm malah tidur lagi."
-            : samples[1]
+        action === "BIG_HEAD"
+          ? "Dok, tiap dipuji topi saya makin sempit."
+          : action === "DOCTOR_FACEPALM"
+            ? "Dok, daftar keluhan saya sampai tiga jilid."
+            : action === "GIANT_TABLET"
+              ? "Dok, hobi saya rebahan. Ada yang praktis?"
+              : action === "GIANT_INJECTION"
+                ? "Dok, saya kalau dengar alarm malah tidur lagi."
+                : samples[1]
       const target = q.add(
         { userId: "sim:" + username, username },
         s.cfg.game.maxComment >= comment.length ? comment : "Dok, halo!",

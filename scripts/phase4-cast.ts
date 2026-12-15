@@ -8,12 +8,7 @@ const open: Cast = [
     "tio",
     "Dok, senyum saya hilang tiap lihat kalender. Gajian masih dua minggu lagi.",
   ],
-  [
-    "PAPER_TRAIL",
-    3,
-    "mira",
-    "Dok, daftar keluhan saya ada tiga jilid. Jilid pertama soal tetangga yang tiap pagi pinjam tangga buat ambil mangga di halaman saya padahal pohon itu sudah ditebang dua tahun lalu.",
-  ],
+  ["PAPER_TRAIL", 3, "mira", "Dok, catatan keluhan saya udah siap. Katanya harus lengkap, kan?"],
   [
     "HOTLINE",
     9,
@@ -59,18 +54,8 @@ const episodes: Cast = [
     "ardi",
     "Dok, saya lupa jalan pulang habis lembur. Di peta alamat rumah saya kok masih kantor?",
   ],
-  [
-    "DOOR_JAM",
-    5,
-    "nadia",
-    "Dok, habis dipuji atasan tadi pagi, topi saya mendadak sempit. Ada apa sama kepala saya?",
-  ],
-  [
-    "UFO",
-    6,
-    "galih",
-    "Dok, rumah saya di planet sebelah. Kalau saya dijemput dari sini, ada tempat parkirnya nggak?",
-  ],
+  ["DOOR_JAM", 5, "nadia", "Dok, tiap dipuji, topi saya langsung sempit."],
+  ["MINI_VAN", 6, "galih", "Dok, bisa pesan jemputan paling hemat?"],
   [
     "GOLD_CHAIR",
     17,
@@ -99,11 +84,14 @@ const clinic: Cast = [
 ]
 export function cast(mode?: string): Cast {
   if (mode === "full") {
-    // Lead with the variants left out of the short reel. Ignore its waiting-room extras.
+    // Start with the connected stories, then cover the rest of the catalog once.
     const recent = cast("comedy").slice(0, count("comedy"))
-    const first = episodes.find(([id]) => id === "DOOR_JAM")!
-    const seen = new Set([first[0], ...recent.map(([id]) => id)])
-    return [first, ...fixtures.filter(([id]) => !seen.has(id)), ...recent]
+    const byId = new Map([...fixtures, ...recent, episodes[8]].map((row) => [row[0], row]))
+    const first: Variant[] = ["DOOR_JAM", "PAPER_TRAIL", "CHICKEN", "WALLET", "GAME", "HEART"]
+    return [
+      ...first.map((id) => byId.get(id)!),
+      ...[...byId.values()].filter(([id]) => !first.includes(id)),
+    ]
   }
   if (mode === "comedy") {
     const [vitamin, bed, van, wallet, rain, circus, vip, ...waiting] = cast("cards")

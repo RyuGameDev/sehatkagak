@@ -22,24 +22,22 @@ const PATCH={
 const EVENTS={
  "NORMAL_MEDICINE":[[.154,"pop"],[.514,"chair"],[.715,"step"],[.862,"step"]],
  "VICTORY_POSE":[[.146,"pop"],[.51,"chair"],[.688,"confetti"]],
- "PLAZA_DANCE":[[.126,"pop"],[.623,"confetti"]],
  "SPRINT":[[.064,"step"],[.216,"whoosh"],[.281,"shock"],[.412,"whimper"],[.472,"step"],[.517,"step"],[.559,"step"],[.61,"whoosh"],[.689,"pen"],[.784,"pickup"],[.867,"pop"]],
  "TABLET_NAP":[[.035,"rolling"],[.205,"step"],[.277,"shock"],[.43,"whoosh"],[.523,"boing"],[.671,"whoosh"],[.761,"boing"],[.884,"sting"]],
- "XRAY":[[.014,"scan"],[.456,"scan_hit"],[.785,"sting"]],
- "WALLET":[[.014,"scan"],[.307,"scan_hit"],[.567,"pickup"],[.618,"wrong"],[.815,"paper"],[.855,"whimper"]],
+ "XRAY":[[.021,"chair"],[.083,"step"],[.121,"open"],[.188,"step"],[.25,"step"],[.337,"scan"],[.556,"scan_hit"],[.706,"shock"],[.842,"sting"]],
+ "WALLET":[[.021,"chair"],[.083,"step"],[.121,"open"],[.188,"step"],[.25,"step"],[.337,"scan"],[.532,"scan_hit"],[.709,"pickup"],[.737,"wrong"],[.857,"paper"],[.916,"whimper"]],
  "CIRCUS":[[.201,"paper"],[.442,"pop"],[.603,"circus"]],
- "DOOR_JAM":[[.344,"boing"],[.753,"close"],[.835,"scratch"]],
+ "DOOR_JAM":[[.241,"boing"],[.378,"shock"],[.577,"step"],[.628,"step"],[.735,"close"],[.827,"scratch"]],
  "DRIZZLE":[[.03,"step"],[.121,"rain"],[.148,"trombone"],[.551,"whimper"],[.828,"step"],[.925,"step"]],
  "CLOUD_SHELTER":[[.053,"rain"],[.082,"trombone"],[.298,"snap"],[.488,"whoosh"],[.586,"pop"],[.619,"rain"],[.681,"whimper"],[.843,"step"],[.898,"step"],[.952,"step"]],
  "BED_PUSH":[[.105,"wheels"],[.376,"rolling"],[.551,"whoosh"],[.718,"sting"]],
  "BED_RUNAWAY":[[.131,"wheels"],[.542,"whoosh"],[.703,"sting"],[.862,"step"]],
- "BED_SLEEP":[[.526,"pop"]],"FACEPALM":[[.339,"snap"]],"PAPER_TRAIL":[[.095,"paper"],[.378,"paper"],[.736,"sting"]],
+ "BED_SLEEP":[[.526,"pop"]],"FACEPALM":[[.339,"snap"]],"PAPER_TRAIL":[[.036,"paper"],[.322,"pickup"],[.428,"paper"],[.554,"paper"],[.727,"shock"],[.87,"sting"]],
  "HOTLINE":[[0,"ring"],[.215,"pickup"],[.908,"close"]],
  "VIP_CALL":[[0,"ring"],[.097,"pickup"],[.422,"close"],[.465,"lift"],[.609,"royal"],[.817,"confetti"]],
  "VIP_TREATMENT":[[.06,"lift"],[.246,"royal"],[.498,"pop"],[.591,"fan"],[.606,"whoosh"],[.718,"boing"],[.816,"fan"],[.855,"confetti"],[.931,"fan"]],
  "PAPER_STORM":[[.066,"lift"],[.287,"rolling"],[.535,"paper"],[.591,"fan"],[.618,"paper"],[.718,"snap"],[.826,"paper"],[.928,"fan"]],
  "AMBULANCE":[[.044,"step"],[.139,"open"],[.264,"rolling"],[.344,"whimper"],[.508,"whoosh"],[.592,"pop"],[.656,"boing"],[.728,"pickup"],[.747,"close"],[.791,"siren"],[.866,"step"],[.919,"step"],[.97,"step"]],
- "UFO":[[.141,"step"],[.271,"beam"],[.796,"pop"]],
  "VACATION":[[.133,"chair"],[.465,"pop"],[.759,"step"]],"SHIFT_SWAP":[[.305,"chair"],[.591,"confetti"]]
 }
 var waves={}

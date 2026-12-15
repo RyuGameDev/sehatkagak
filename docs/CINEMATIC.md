@@ -24,7 +24,7 @@ READY memuat audio atau kebijakan subtitle, amplitudo, teks, durasi, shot, lokas
 
 ## Panggung dan gerak
 
-Panggung utama memakai satu Camera3D perspektif. [CameraDirector](../game/scripts/camera_director.gd) memiliki 19 target, termasuk 15 sudut dasar. Tween sinus menginterpolasi transform dan FOV dari posisi kamera saat ini. Perpindahan antarsisi ditarik sedikit ke belakang untuk menjaga garis pandang. Lokasi berbeda memakai cut. Shot akhir dipertahankan saat menunggu penyerahan ke pasien siap berikutnya. Overlay 720×1280 digambar di luar SubViewport 3D.
+Panggung utama memakai satu Camera3D perspektif. [CameraDirector](../game/scripts/camera_director.gd) memilih sudut sesuai lokasi dan gerakan aktor. Tween sinus menginterpolasi transform dan FOV dari posisi kamera saat ini. Perpindahan antarsisi ditarik sedikit ke belakang untuk menjaga garis pandang. Saat menuju [radiologi](../game/animations/radiology.gd), pintu menutupi pergantian set. Shot akhir dipertahankan saat menunggu penyerahan ke pasien siap berikutnya. Overlay 720×1280 digambar di luar SubViewport 3D.
 
 Tujuh set berupa kelas Node3D yang dibangun secara prosedural. Semua dimuat saat inisialisasi. Hanya lokasi aktif yang terlihat dan mempunyai processing aktif. Permukaan buram statis digabung per grup dengan warna vertex. Bentuk, warna, font, bayangan blob dan properti bergerak digunakan kembali. Konfeti, lembar formulir dan tetes hujan memakai pool berukuran tetap.
 
@@ -34,17 +34,18 @@ Rig mempunyai penanda panggul, sendi paha, lutut, pergelangan kaki, bahu, siku d
 
 | Tindakan | Lokasi dan variasi |
 |---|---|
-| NORMAL_MEDICINE | Serah terima botol, pulang, pose kemenangan atau joget di halaman |
+| NORMAL_MEDICINE | Serah terima botol, lalu pulang atau berpose sebagai juara |
+| GIANT_TABLET | Suster membawa tablet raksasa yang dijadikan kasur oleh pasien |
 | GIANT_INJECTION | Suster masuk dan pasien kabur dari konsultasi |
-| XRAY | Pemindai dan monitor dompet, game, hati atau ayam |
+| XRAY | Pasien berjalan ke radiologi. Suster mengarahkan pasien ke alat dan membahas hasil pemindaian dompet, game, hati atau ayam |
 | CLOWN_TRANSFORM | Ganti kostum di balik tirai ruang tindakan |
-| BIG_HEAD | Bercermin dan tersangkut di pintu keluar |
+| BIG_HEAD | Pasien dipuji suster di depan cermin. Kepalanya membesar dan tersangkut di pintu keluar |
 | BROKEN_HEART | Hujan lokal atau awan ikut berteduh di halaman |
 | HOSPITAL_BED | Ranjang koridor, rem blong atau tidur di ruang rawat |
-| DOCTOR_FACEPALM | Tepok jidat atau daftar keluhan sampai lantai |
+| DOCTOR_FACEPALM | Tepok jidat atau menerima catatan pasien yang terbuka sampai lantai |
 | DIRECTOR_CALL | Telepon merah, dengan opsi sambungan ke lift VIP |
 | VIP_TREATMENT | Lift, kursi emas, dua suster dan konfeti atau formulir jatuh |
-| AMBULANCE | Kendaraan biasa, mini atau UFO di halaman |
+| AMBULANCE | Ambulans biasa atau mini di halaman |
 | DOCTOR_GIVE_UP | Papan cuti atau pasien menggantikan shift |
 
 ## Reproduksi pengujian

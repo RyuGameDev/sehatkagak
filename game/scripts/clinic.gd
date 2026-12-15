@@ -444,11 +444,14 @@ var gallery_ids=[]
 func start_gallery():
 	if gallery_ids.is_empty():
 		gallery_ids=fx.stories.keys()
+		if "--alur" in OS.get_cmdline_user_args():
+			gallery_ids=["DOOR_JAM","PAPER_TRAIL","CHICKEN","WALLET","GAME","HEART"]
+			gallery_times=[.031,.073,.115,.147,.192,.254,.315,.378,.46,.524,.589,.647,.706,.743,.797,.859,.915,.965]
 		if "--jumbo" in OS.get_cmdline_user_args():
 			gallery_ids=["TABLET_NAP","SPRINT","WALLET"]
 			gallery_times=[.032,.144,.212,.257,.319,.394,.435,.496,.524,.558,.594,.635,.662,.715,.751,.799,.835,.864,.909,.949,.982]
 		if "--polish" in OS.get_cmdline_user_args():
-			gallery_ids=["HOTLINE","HAPPY_WALK","BED_RUNAWAY","GOLD_CHAIR","CLOUD_SHELTER","VAN","MINI_VAN","PAPER_STORM","BED_PUSH","DRIZZLE","VICTORY_POSE","PLAZA_DANCE"]
+			gallery_ids=["HOTLINE","HAPPY_WALK","BED_RUNAWAY","GOLD_CHAIR","CLOUD_SHELTER","VAN","MINI_VAN","PAPER_STORM","BED_PUSH","DRIZZLE","VICTORY_POSE","PAPER_TRAIL"]
 			gallery_times=[.16,.34,.45,.556,.634,.695,.782,.914]
 		if "--transport" in OS.get_cmdline_user_args():
 			gallery_ids=["VAN","MINI_VAN"]
@@ -471,7 +474,12 @@ func start_gallery():
 	gallery_step=0
 	var code=gallery_ids[gallery_index%gallery_ids.size()]
 	gallery_key=str(code)
-	room.patient.customize((2 if code=="VAN" else 8) if "--transport" in OS.get_cmdline_user_args() else gallery_index%18)
+	# Customization resets the pose. Finish it before placing the actor in the chair.
+	var style=gallery_index%18
+	if "--transport" in OS.get_cmdline_user_args():style=2 if code=="VAN" else 8
+	if "--jumbo" in OS.get_cmdline_user_args():style=[5,4,1][gallery_index%3]
+	if "--alur" in OS.get_cmdline_user_args():style=[5,6,13,1,17,7][gallery_index%6]
+	room.patient.customize(style)
 	room.consult()
 	ep.entry=.9
 	if code is int:
@@ -488,7 +496,9 @@ func start_gallery():
 		if "--jumbo" in OS.get_cmdline_user_args():
 			ep.duration=6.57
 			ep.displayedComment="Dok, saldo saya tinggal lima ribu."
-			room.patient.customize([5,4,1][gallery_index%3])
+		if "--alur" in OS.get_cmdline_user_args():
+			ep.duration=5.81
+			ep.displayedComment="Dok, saldo saya tinggal lima ribu."
 		ep.outcome=fx.stories[code].outcomes[0]
 		ep.diagnosisLabel=fx.stories[code].label
 		room.camera.go("ROOM_WIDE",true)
@@ -522,6 +532,20 @@ func gallery_frame(dt):
 			check_seat(room.doctor,"DoctorSeatAnchor")
 		if state=="TREATMENT":
 			var main=room.sets.ConsultationRoom
+			if "--alur" in OS.get_cmdline_user_args():
+				var when=timer/ep.duration
+				if ep.action=="XRAY":
+					var entering=when<fx.Radiology.CUT
+					if room.current!=("ConsultationRoom" if entering else "XRayRoom"):anchor_errors+=1
+					if !entering and !room.nurse.visible:anchor_errors+=1
+					if when>.36 and room.patient.position.distance_to(fx.anchors.TreatmentAnchor.position)>.001:anchor_errors+=1
+					if when>.36 and when<.463 and !fx.props.ray.visible:anchor_errors+=1
+					if when>.583 and (!fx.props.icon.visible or !fx.props[gallery_key].visible):anchor_errors+=1
+					if when>.905 and hud.quip=="":anchor_errors+=1
+				if gallery_key=="DOOR_JAM":
+					if !room.nurse.visible or (when<.21 and room.patient.grow>1.01) or (when>.44 and room.patient.grow<1.5):anchor_errors+=1
+				if gallery_key=="PAPER_TRAIL" and when>.698:
+					if !fx.pool.props.notes.visible or fx.pool.props.notes.get_child(0).scale.y<1.51:anchor_errors+=1
 			if gallery_key=="TABLET_NAP" and step>.877:
 				var disc=fx.pool.props.tablet
 				if !disc.visible or room.patient.basis.y.x>-.94 or room.patient.mood!="sleep" or !fx.pool.props.sleep.visible:anchor_errors+=1

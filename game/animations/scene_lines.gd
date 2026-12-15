@@ -14,6 +14,40 @@ const VAN=[
 	[.824,.999,"nurse","Pak! Sepatunya belum naik!"]
 ]
 const LINES={
+	"RADIOLOGY":[
+		[.004,.129,"doctor","Rontgennya di sebelah, ya."],
+		[.178,.327,"nurse","Sini, berdiri di tengah, ya."]
+	],
+	"DOOR_JAM":[
+		[.033,.25,"nurse","Wah, kamu keren banget!"],
+		[.285,.505,"patient","Tuh, Sus! Mulai lagi!"],
+		[.519,.716,"nurse","Pelan-pelan lewat pintunya."],
+		[.766,.999,"patient","Sus, coba hina aku dikit!"]
+	],
+	"PAPER_TRAIL":[
+		[.018,.271,"patient","Ini catatan keluhanku, Dok."],
+		[.292,.487,"doctor","Oh, cuma selembar."],
+		[.517,.699,"doctor","Lho… kok nggak habis?!"],
+		[.722,.999,"patient","Itu baru daftar isinya, Dok."]
+	],
+	"CHICKEN":[
+		[.011,.286,"patient","Sus, perutku bunyi lagi."],
+		[.337,.559,"nurse","Lho, ada ayamnya!"],
+		[.574,.762,"patient","Bisa keluar, Sus?"],
+		[.775,.999,"nurse","Bisa. Mau paha atau dada?"]
+	],
+	"GAME":[
+		[.011,.287,"patient","Jempolku gerak sendiri, Sus."],
+		[.335,.563,"nurse","Wah, udah level 99!"],
+		[.578,.785,"nurse","Gamenya aku hapus, ya?"],
+		[.798,.999,"patient","SUS, JANGAN!"]
+	],
+	"HEART":[
+		[.012,.287,"patient","Dia masih di situ, Sus?"],
+		[.34,.548,"nurse","Tinggal bekas retaknya."],
+		[.563,.741,"patient","Bisa dilem, Sus?"],
+		[.754,.999,"nurse","Bisa. Jangan dichat lagi, ya."]
+	],
 	"WALLET":[
 		[.021,.241,"patient","Sus, saldoku masih ada?"],
 		[.294,.55,"nurse","Ada. Eh, bentar…"],
@@ -69,10 +103,10 @@ static func play(fx,t,code=""):
 			line=cue[3]
 			break
 	if who=="aide" and !fx.aide.visible:who="nurse"
-	for actor in [fx.patient,fx.nurse,fx.aide]:
+	for actor in [fx.patient,fx.doctor,fx.nurse,fx.aide]:
 		actor.quip=0.0
 	if who!="" and !line.begins_with("Zzz"):
-		var speaker=fx.patient if who=="patient" else (fx.nurse if who=="nurse" else fx.aide)
+		var speaker={"patient":fx.patient,"doctor":fx.doctor,"nurse":fx.nurse,"aide":fx.aide}[who]
 		var time=speaker.clock
 		speaker.quip=.12+.82*absf(sin(16.7*time))*(.68+.32*cos(7.3*time))
 	fx.stage.hud.set_quip(who,line)

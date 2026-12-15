@@ -8,7 +8,6 @@ import { matchesComplaint } from "./lines.ts"
 const examples: Record<Variant, string> = {
   HAPPY_WALK: "Senyum nunggu gajian",
   VICTORY_POSE: "Juara kesiangan nasional",
-  PLAZA_DANCE: "Kaki langganan dangdut",
   SPRINT: "Kebal bunyi alarm",
   TABLET_NAP: "Bakat rebahan kelas berat",
   WALLET: "Krisis uang stadium akhir",
@@ -16,26 +15,27 @@ const examples: Record<Variant, string> = {
   HEART: "Mantan numpang mimpi",
   CHICKEN: "Perut konser tunggal",
   CIRCUS: "Kalah pamor sama kucing",
-  DOOR_JAM: "Lingkar ego membesar",
+  DOOR_JAM: "Alergi pujian",
   DRIZZLE: "Galau musim hujan",
   CLOUD_SHELTER: "Mantan ikut pindah",
   BED_PUSH: "Kelopak mata mode hemat",
   BED_RUNAWAY: "Alergi Senin sejak Minggu",
   BED_SLEEP: "Lima menit rasa semalam",
   FACEPALM: "Ingatan masih di parkiran",
-  PAPER_TRAIL: "Keluhan bersambung",
+  PAPER_TRAIL: "Keluhan berseri",
   HOTLINE: "Bekal pindah tangan",
   VIP_CALL: "Kebal antre berkat om",
   GOLD_CHAIR: "Ketagihan gratis ongkir",
   PAPER_STORM: "Struk sepanjang skripsi",
   VAN: "Kantor jadi alamat KTP",
   MINI_VAN: "Hemat sampai ke ongkos",
-  UFO: "Salah turun planet",
   VACATION: "Bantal minta pesangon",
   SHIFT_SWAP: "Kebelet tukar profesi",
 }
 
 export function mockDiagnosis(text: string, variant?: Variant) {
+  if (variant && ["DOOR_JAM", "PAPER_TRAIL"].includes(variant) && matchesComplaint(variant, text))
+    return examples[variant]
   if (/saldo|dompet|\buang|bokek|rekening|duit|tanggal tua/i.test(text)) return examples.WALLET
   if (/senin/i.test(text)) return examples.BED_RUNAWAY
   if (/mantan/i.test(text))

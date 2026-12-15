@@ -42,16 +42,6 @@ func build():
 	mark("TreatmentAnchor",Vector3(.566,0,-.328))
 	district()
 	make_van()
-	var saucer=P.group(self)
-	moving.ufo=saucer
-	P.ball(saucer,Vector3(0,.193,0),Vector3(1.875,1.116,1.568),"73daf4")
-	P.ball(saucer,Vector3.ZERO,Vector3(3.152,.574,2.427),"7760c8")
-	for j in 7:
-		var a=j*PI/6
-		P.ball(saucer,Vector3(1.361*cos(a),0,1.157*sin(a)),Vector3.ONE*.187,"ffd952" if j%2 else "f4fef6")
-	moving.beam=P.cyl(saucer,Vector3(0,-1.938,0),1.137,3.595,"7cfff473",.411)
-	P.batch(saucer)
-	saucer.visible=false
 
 func tree(x,z,sc):
 	var trunk=P.group(shell,Vector3(x,0,z))
@@ -86,9 +76,6 @@ func district():
 	b(-3.518,1.595,-1.908,1.188,.364,.119,RED,.038)
 	P.label3(shell,Vector3(-3.518,1.569,-1.826),"IGD  →",.188,W)
 	for k in 5:b(-2.673+.248*k,.013,-1.196,.135,.016,.65,W)
-	moving.shade=P.shadow(self,0,-.426,4.02,1.9)
-	moving.shade.position.y=.069
-	moving.shade.visible=false
 
 func make_van():
 	var van=P.group(self)

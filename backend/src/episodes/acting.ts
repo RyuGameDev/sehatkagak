@@ -38,7 +38,6 @@ const cues: Partial<Record<Variant, Gesture>> = {
   CIRCUS: "POINT_AT_PATIENT",
   DRIZZLE: "RUB_CHIN",
   CLOUD_SHELTER: "SHRUG",
-  UFO: "LOOK_AT_CAMERA",
   VAN: "POINT_AT_PATIENT",
   MINI_VAN: "SHRUG",
   FACEPALM: "FACEPALM",
@@ -48,7 +47,6 @@ const cues: Partial<Record<Variant, Gesture>> = {
   GOLD_CHAIR: "CALL_NURSE",
   PAPER_STORM: "POINT_AT_PATIENT",
   HOTLINE: "LEAN_FORWARD",
-  PLAZA_DANCE: "NOD_HEAD",
   VICTORY_POSE: "TAP_DESK",
   HAPPY_WALK: "EXHAUSTED_SIGH",
 }
@@ -142,7 +140,7 @@ export function actingPlan(
         return [{ ...g, at, duration: span }]
       })
   }
-  const reaction = /SPRINT|RUNAWAY|UFO|DOOR_JAM/.test(id || "")
+  const reaction = /SPRINT|RUNAWAY|DOOR_JAM/.test(id || "")
     ? "panic"
     : /HEART|CLOUD|DRIZZLE/.test(id || "")
       ? "sad"

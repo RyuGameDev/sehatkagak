@@ -60,11 +60,11 @@ func play(m):
 		if m.scene!="ConsultationRoom":
 			for id in fx.stories:
 				var story=fx.stories[id]
-				if story.scene!=m.scene or id in ["DRIZZLE","CLOUD_SHELTER","PLAZA_DANCE","UFO"]:continue
+				if story.scene!=m.scene or id in ["DRIZZLE","CLOUD_SHELTER"]:continue
 				ep.action=story.action
 				ep.variant=id
 				fx.begin(ep.action,"",host.max_people)
-				fx.tick(.431)
+				fx.tick(.585 if id=="WALLET" else .431)
 				break
 		ep.diagnosisLabel=m.scene
 		hud.queue_redraw()
@@ -75,10 +75,10 @@ func play(m):
 			room.patient.visible=false
 			room.sets.ConsultationRoom.moving.seat.visible=false
 		if m.mode=="camera":
-			if m.shot in ["ENTRANCE_WIDE","SIDEWALK_TRACKING","AMBULANCE_WIDE","AMBULANCE_PICKUP","AMBULANCE_LOAD","NURSE_CHASE","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","PATIENT_EXIT_CLOSEUP","EXTERIOR_REACTION","UFO_REVEAL","EXTERIOR_WIDE","EXIT_TRACKING"]:which="HospitalExterior"
+			if m.shot in ["ENTRANCE_WIDE","SIDEWALK_TRACKING","AMBULANCE_WIDE","AMBULANCE_PICKUP","AMBULANCE_LOAD","NURSE_CHASE","AMBULANCE_REAR","AMBULANCE_DEPARTURE","LOW_ANGLE_VEHICLE","PATIENT_EXIT_CLOSEUP","EXTERIOR_REACTION","EXTERIOR_WIDE","EXIT_TRACKING"]:which="HospitalExterior"
 			if m.shot=="RAIN_WALK":which="HospitalExterior"
 			if m.shot in ["VIP_LOW","VIP","VIP_CATCH","VIP_RETURN"]:which="VIPEntrance"
-			if m.shot in ["SCAN_INSERT","SCAN_REACTION","XRAY"]:which="XRayRoom"
+			if m.shot in ["SCAN_INSERT","SCAN_REACTION","XRAY","RADIOLOGY_ENTRY"]:which="XRayRoom"
 			if m.shot in ["CORRIDOR","CORRIDOR_CHASE"]:which="HospitalCorridor"
 			if m.shot=="WARD":which="InpatientRoom"
 			if m.shot in ["TREATMENT_WIDE","TREATMENT_CLOSEUP","EXIT_REACTION","NURSE_ENTRY","TABLET_REVEAL","TABLET_NAP","INJECTION_REVEAL","ESCAPE","PEN_REVEAL","DOOR_PEEK"]:which="TreatmentRoom"
@@ -88,7 +88,6 @@ func play(m):
 			if which=="XRayRoom":room.active.moving.icon.visible=false
 			if which=="TreatmentRoom":room.active.moving.curtain.visible=false
 			var preview_id={"HospitalExterior":"VAN","VIPEntrance":"GOLD_CHAIR","InpatientRoom":"BED_SLEEP","HospitalCorridor":"BED_PUSH","XRayRoom":"GAME","TreatmentRoom":"CIRCUS"}[which]
-			if m.shot=="UFO_REVEAL":preview_id="UFO"
 			if m.shot=="RAIN_WALK":preview_id="CLOUD_SHELTER"
 			if m.shot in ["NURSE_ENTRY","TABLET_REVEAL","TABLET_NAP"]:preview_id="TABLET_NAP"
 			if m.shot in ["INJECTION_REVEAL","ESCAPE","PEN_REVEAL","DOOR_PEEK"]:preview_id="SPRINT"
@@ -96,7 +95,7 @@ func play(m):
 			ep.variant=preview_id
 			ep.action=fx.stories[preview_id].action
 			fx.begin(ep.action,"",host.max_people)
-			var moment={"AMBULANCE_PICKUP":.16,"AMBULANCE_REAR":.411,"AMBULANCE_LOAD":.612,"AMBULANCE_DEPARTURE":.773,"LOW_ANGLE_VEHICLE":.773,"NURSE_CHASE":.923}
+			var moment={"RADIOLOGY_ENTRY":.255,"SCAN_INSERT":.635,"AMBULANCE_PICKUP":.16,"AMBULANCE_REAR":.411,"AMBULANCE_LOAD":.612,"AMBULANCE_DEPARTURE":.773,"LOW_ANGLE_VEHICLE":.773,"NURSE_CHASE":.923}
 			moment.merge({"VIP_CATCH":.763,"VIP_RETURN":.924,"RAIN_WALK":.839})
 			moment.merge({"NURSE_ENTRY":.223,"TABLET_REVEAL":.33,"TABLET_NAP":.941,"INJECTION_REVEAL":.361,"ESCAPE":.513,"PEN_REVEAL":.809,"DOOR_PEEK":.946})
 			fx.tick(moment.get(m.shot,.484 if which=="HospitalExterior" else .798))

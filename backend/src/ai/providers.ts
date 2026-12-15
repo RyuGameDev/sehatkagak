@@ -57,22 +57,22 @@ export function fallback(p: Prompt): Reply {
   const story = catalogById[variant],
     style = p.cfg.game.personality
   let answer = matchesComplaint(variant, p.text) ? lines[variant][1] : shortLines[variant]
-  if (variant === "WALLET" && !/balik/i.test(p.text) && /saldo|dompet/i.test(p.text))
-    answer = "Coba sini dompetnya. Saya cek, siapa tahu ada yang nyelip."
-  if (variant === "WALLET" && !/balik/i.test(p.text) && /ribu|5000/i.test(p.text))
-    answer = "Waduh, parkirnya udah bayar belum? Coba sini dompetnya."
   if (variant === "VACATION" && /senin/i.test(p.text))
     answer = "Sama, saya juga. Besok aja kita masuknya, ya?"
   if (variant === "FACEPALM" && /lembur|capek/i.test(p.text))
     answer = "Saya juga capek. Itu yang antre masih sampai mana, sih?"
-  if (p.cutJoke && story.action !== "DIRECTOR_CALL") {
+  if (p.cutJoke && variant === "PAPER_TRAIL")
+    answer = "Eh, kepotong. Sini, saya baca langsung dari catatannya."
+  if (
+    p.cutJoke &&
+    !["DIRECTOR_CALL", "XRAY", "BIG_HEAD"].includes(story.action) &&
+    variant !== "PAPER_TRAIL"
+  ) {
     const tail = p.text.match(/\b([a-z]{2,9})…$/i)?.[1]
     const cut = tail
       ? "Lho, habis “" + tail + "” kok kosong? Saya lagi serius nyimak."
       : "Lho, udah habis? Padahal saya baru mau nyatet."
     if (permitted(cut)) answer = cut
-    if (variant === "PAPER_TRAIL" && /jilid/i.test(p.text))
-      answer = "Tunggu, itu baru jilid pertama? Suster, kertas kita masih cukup, kan?"
   }
   return {
     dialogue: doctorBubble(answer, p.cfg) ? answer : shortLines[variant],
@@ -82,7 +82,7 @@ export function fallback(p: Prompt): Reply {
     emotion:
       style !== "NORMAL_BIMO"
         ? personas[style][4]
-        : /UFO|VAN|RUNAWAY|WALLET|JAM/.test(variant)
+        : /VAN|RUNAWAY|WALLET|JAM/.test(variant)
           ? "shocked"
           : /HEART|CLOUD|DRIZZLE/.test(variant)
             ? "friendly"
@@ -191,7 +191,10 @@ export class OllamaCloudProvider implements AIProvider {
           ai.words +
           " kata dan " +
           p.cfg.cinematic.doctorLines +
-          " baris, tanpa baris baru. Satu tanggapan saja, boleh lebih singkat. Jangan sebut kejutan visual atau nama tindakan. " +
+          " baris, tanpa baris baru. Satu tanggapan saja, boleh lebih singkat. Jangan sebut kejutan visual. " +
+          (p.plan?.selected && catalogById[p.plan.selected].action === "XRAY"
+            ? "Akhiri dengan ajakan ke ruang rontgen. Jangan sebut hasil pemindaian. "
+            : "Jangan sebut nama tindakan. ") +
           "Ambil satu detail konkret dari keluhan dan beri alasan untuk tindakan berikutnya. Berhenti sebelum hasilnya terlihat. " +
           (p.plan?.selected
             ? "Maksud adegan (jangan dibacakan): " + intent[p.plan.selected] + ". "

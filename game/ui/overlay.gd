@@ -88,6 +88,14 @@ func plus(x,y,r,c):
 	panel(x-r/2.0,y-r*0.17,r,r*0.34,c,4)
 	panel(x-r*0.17,y-r/2.0,r*0.34,r,c,4)
 
+# The door passes in front of the lens while the patient changes rooms.
+var doorway=-1.0
+
+func set_doorway(progress):
+	if progress==doorway:return
+	doorway=progress
+	queue_redraw()
+
 var quip=""
 var quip_actor=""
 
@@ -98,6 +106,7 @@ func set_quip(actor,line):
 	queue_redraw()
 
 func set_state(s,e):
+	set_doorway(-1.0)
 	set_quip("","")
 	state=s
 	ep=e
@@ -114,6 +123,14 @@ func set_state(s,e):
 	queue_redraw()
 
 func _draw():
+	if doorway>=0.0:
+		var x=lerpf(-872,720,doorway)
+		draw_rect(Rect2(x,0,872,1280),Color("275065"))
+		draw_rect(Rect2(x+18,0,836,1280),Color("338d92"))
+		panel(x+171,342,530,430,"a2e1e4",41,17,"e7fff7")
+		plus(x+436,561,174,WHITE)
+		panel(x+200,806,472,98,NAVY,22)
+		txt("RADIOLOGI",x+200,875,54,WHITE,472)
 	# Reserve the right rail and bottom fifth for live controls and comments.
 	panel(24,46,608,107,"17314755",25)
 	panel(24,41,608,106,NAVY,25)
@@ -164,6 +181,7 @@ func _draw():
 	if state=="TREATMENT" and quip!="" and !ep.get("safe",false):
 		who=quip_actor=="patient"
 		nameplate="@"+str(ep.get("username","Pasien")) if who else "Suster"
+		if quip_actor=="doctor":nameplate="dr. "+stats.get("doctor","Bimo")
 		msg=quip
 	var fs=30 if talking or quip!="" else 25
 	var f=P.font(820)

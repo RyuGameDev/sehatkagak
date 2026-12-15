@@ -1,6 +1,6 @@
 # RS. SEHAT KAGAK
 
-[Demo lengkap 27 episode](docs/DIRECTION.md#demo-lengkap-27-episode) · [Studio dan galeri fase 4](docs/DIRECTION.md) · [Ekspresi dan kejutan suster](docs/preview/phase4/ekspresi.jpg) · [Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri fase 3](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
+[Demo lengkap 25 episode](docs/DIRECTION.md#demo-lengkap-25-episode) · [Studio dan galeri fase 4](docs/DIRECTION.md) · [Ekspresi dan kejutan suster](docs/preview/phase4/ekspresi.jpg) · [Panduan akting dan rekaman fase 3](docs/ACTING.md) · [Galeri fase 3](docs/preview/phase3/adegan.jpg) · [Hasil pengujian](DEVELOPMENT_PROGRESS.md)
 
 Simulator komedi 3D berformat 9:16. Penonton menulis satu keluhan. Backend menyiapkan respons dokter dan suara di muka, lalu Godot mengatur kamera, ekspresi, hasil dan tindakan secara otomatis. Seluruh hasil bersifat fiktif. Aplikasi ini bukan layanan kesehatan.
 
@@ -17,7 +17,7 @@ Profil LOW, BALANCED dan HIGH menargetkan 30 fps untuk game dan video. Buka **Pr
 
 Lihat [pengaturan dan perbandingan fase 4](docs/DIRECTION.md) untuk mengatur warna ruang periksa, antrean, pilihan kamera, batas komentar, tempo cerita dan musik. Tab **Suara** menyediakan dua trek orisinal dan satu slot impor. Untuk mencoba alur percakapan panjang, pilih tempo **Hiburan** di **Dialog**, simpan lalu tambahkan komentar contoh di **Antrean pasien**.
 
-Buka **Studio sinematik** untuk memilih salah satu dari 18 avatar, 13 tindakan dan 27 varian cerita. Di **Pratinjau adegan**, coba [Tablet raksasa, Suntikan jumbo dan scan dompet](docs/DIRECTION.md#dua-kejutan-suster-dan-scan-dompet). **Putar adegan** mengikuti lokasi yang terikat pada cerita. **Lihat lokasi** memeriksa set yang dipilih. **Uji duduk** dan **Uji kamera** dimulai di ruang pemeriksaan. Centang **Tampilkan anchor saat uji** untuk melihat penanda rig dan properti. Pengaturan debug dalam tab Karakter juga memengaruhi tampilan utama.
+Buka **Studio sinematik** untuk memilih salah satu dari 18 avatar, 13 tindakan dan 25 varian cerita. Di **Pratinjau adegan**, coba [Tablet raksasa, Suntikan jumbo dan scan dompet](docs/DIRECTION.md#dua-kejutan-suster-dan-scan-dompet). **Putar adegan** mengikuti lokasi yang terikat pada cerita. **Lihat lokasi** memeriksa set yang dipilih. **Uji duduk** dan **Uji kamera** dimulai di ruang pemeriksaan. Centang **Tampilkan anchor saat uji** untuk melihat penanda rig dan properti. Pengaturan debug dalam tab Karakter juga memengaruhi tampilan utama.
 
 Pratinjau tersedia pada simulasi saat perekaman berhenti. Studio menyimpan perubahan pengaturan sebelum uji, menjeda gambar dan suara episode aktif, lalu melanjutkan episode tersebut saat selesai. Gunakan **Akhiri uji** untuk kembali lebih awal.
 

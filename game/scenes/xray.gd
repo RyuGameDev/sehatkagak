@@ -9,7 +9,8 @@ func build():
 	for d in [-1,1]:
 		b(2.396*d,.005,-.65,.049,.009,4.17,"77d9cd")
 		for j in 6:b(2.176*d,.007,-2.412+j*.621,.181,.007,.043,"f4c35d")
-	doorway(-3.612,-3.26,"RADIOLOGI","1f465e")
+	doorway(-3.612,-3.26,"RADIOLOGI","1f465e",true)
+	mark("DoorEntryAnchor",Vector3(-3.612,0,-2.498))
 	plant(2.83,-2.37,1.124)
 	b(0,4.513,-3.133,3.108,.684,.206,"10263b",.069)
 	P.label3(shell,Vector3(0,4.514,-3.004),"RADIOLOGI",.247,W)

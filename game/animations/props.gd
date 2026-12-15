@@ -86,6 +86,14 @@ func _ready():
 	var file=item("file")
 	P.box(file,Vector3.ZERO,Vector3(.537,1,.057),"fff5db",.025)
 	for j in 11:P.box(file,Vector3(0,.408-j*.081,.035),Vector3(.345 if j%3 else .248,.018,.012),INK)
+	# Keep the type size constant as the patient unfolds a longer and longer list.
+	var notes=item("notes")
+	P.box(notes,Vector3.ZERO,Vector3(.622,1,.042),"fff8de",.018)
+	P.box(notes,Vector3(0,-.065,.032),Vector3(.506,.06,.021),"37b39d",.008)
+	for i in 14:
+		var y=-.176-i*.107
+		P.box(notes,Vector3(-.212,y,.032),Vector3(.056,.056,.017),"d47b51")
+		P.box(notes,Vector3(.053,y,.032),Vector3(.362 if i%3 else .285,.022,.015),INK)
 	var lost_shoe=item("lost_shoe")
 	P.shoe(lost_shoe)
 	P.box(lost_shoe,Vector3(0,.124,-.045),Vector3(.329,.172,.239),WHITE,.067)

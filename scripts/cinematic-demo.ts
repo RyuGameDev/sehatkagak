@@ -48,7 +48,7 @@ const fixtures: [Variant, number, string, string][] = acting
       ["WALLET", 9, "riri", "Dok, saldo saya tinggal lima ribu."],
       ["CIRCUS", 16, "doni", "Dok, kucing saya lebih terkenal dari saya."],
       ["HOTLINE", 4, "yuda", "Dok, tiap buka kulkas isinya cuma angin."],
-      ["DOOR_JAM", 6, "nadia", "Dok, isi kepala saya kok cuma tanggal libur."],
+      ["DOOR_JAM", 6, "nadia", "Dok, tiap dipuji topi saya makin sempit."],
       ["VACATION", 8, "rahmat", "Dok, bantal saya minta cuti."],
       ["SPRINT", 5, "indah", "Dok, saya kaget tiap alarm bunyi."],
       ["FACEPALM", 12, "dimas", "Dok, saya lupa mau mengeluh apa."],

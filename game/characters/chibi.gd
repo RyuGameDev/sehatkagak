@@ -274,8 +274,11 @@ func wardrobe():
 			5: # sleepy
 				for j in 4:
 					P.box(outfit,Vector3(-.243+j*.162,1,.313),Vector3(.066,.684,.035),"c7f7fc",.014)
-				P.cyl(detail,Vector3(0,.659,0),.784,.781,"6ebadb",.16).rotation.z=.32
-				P.ball(detail,Vector3(-.155,.984,0),Vector3.ONE*.227,WHITE)
+				# A fitted brim covers the hair roots even on an inflated head.
+				P.cyl(detail,Vector3(0,.425,-.039),.724,.173,"b9ebfa",.974)
+				P.ball(detail,Vector3(0,.519,-.042),Vector3(1.43,.721,1.379),"6ebadb")
+				P.cyl(detail,Vector3(-.063,.835,-.056),.645,.666,"6ebadb",.127).rotation.z=.211
+				P.ball(detail,Vector3(-.152,1.191,-.056),Vector3.ONE*.256,WHITE)
 			11:
 				P.box(outfit,Vector3(0,1.078,.34),Vector3(.302,.302,.077),"ffde42",.035).rotation.z=.78
 				P.box(outfit,Vector3(0,1.08,.391),Vector3(.127,.127,.035),"ed304f").rotation.z=.78
@@ -327,7 +330,7 @@ func customize(id):
 	for n in hair:n.material_override=P.paint(hc)
 	for n in shirts:n.material_override=P.paint(shirt)
 	var cut=[0,3,2,2,2,2,2,1,3,2,5,0,2,0,4,1,3,5][style] if role=="patient" else (1 if role=="nurse" else 0)
-	for j in 6:cuts[j].visible=j==cut
+	for j in 6:cuts[j].visible=j==cut and !(role=="patient" and style==5)
 	for n in hair_shell:n.visible=cut!=3
 	glasses.visible=role in ["doctor","director"] or (role=="patient" and style in [1,7,12,16])
 	hat.visible=role in ["doctor","nurse"] or (role=="patient" and style in [3,8])

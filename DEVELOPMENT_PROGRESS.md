@@ -1,8 +1,19 @@
 # Catatan implementasi
 
+## Alur keluhan dan radiologi · 15 Desember 2026
+
+[Enam adegan revisi](docs/preview/phase4/alur.jpg) · [Profil 25 episode](docs/benchmarks/alur.json) · [Cara merekam](docs/DIRECTION.md#demo-lengkap-25-episode)
+
+- Keluhan tentang kepala atau pujian mengantar pasien ke cermin. Pujian suster membuat kepala pasien membesar, lalu ia tersangkut di pintu. Pasien yang membawa catatan menyerahkannya ke dokter sebelum kertas terurai. Dialog dokter, arahan untuk Ollama dan balon percakapan mengikuti urutan ini.
+- Dokter menunjuk pintu sesudah stempel. Pasien berdiri, keluar lewat pintu dan disambut suster di radiologi. Pasien naik ke alat sebelum pemindaian dimulai. Ayam, dompet, game dan hati punya percakapan suster dan pasien masing-masing. Balon percakapan mengikuti gerakan tanpa menambah antrean suara.
+- Joget di luar dan UFO dihapus dari katalog, pratinjau dan demo. Paket lama yang menunggu dipersiapkan ulang dengan hasil semula. Pengujian mencakup penyaringan keluhan, migrasi pengaturan dan peluang munculnya semua 25 varian.
+- Seluruh 42 tes Node dan build TypeScript/Vite lulus. Galeri visual Godot 4.8 Compatibility melalui ANGLE memeriksa 18 titik waktu di masing-masing dari enam adegan revisi dan satu putaran seluruh katalog. Log menunjukkan `RS_VERIFY 6 errors=0` dan `RS_VERIFY 25 errors=0`.
+- Rekaman simulasi kedua selesai setelah perekam pertama berhenti saat episode ketujuh. Pada rekaman lengkap, seluruh 52 giliran suara MockTTS selesai dengan kamera terkunci selama 6.562 frame dialog. Setiap episode memutar satu efek cap. Simulasi memakai MockAI. Renderer rata-rata 29,75 fps dengan rentang 21–31 fps. Saat menyelaraskan gambar ke audio, perekam mengulang 26 frame dan melewati 1.423 frame.
+- Video lengkap (459,38 detik), enam revisi (131,24 detik) dan versi langsung aksi (197,97 detik) memakai H.264 dan AAC pada 720 × 1280, 30 fps. FFprobe memeriksa nama dan jumlah bab di ketiganya. Pemeriksaan video lengkap dan langsung aksi tidak menemukan layar hitam atau gambar beku selama 0,75 detik ke atas. Uji Chrome mencakup 25 bab di kedua mode, empat pintasan masuk radiologi dan pencarian.
+
 ## Demo lengkap dan pemilihan adegan · 14 Desember 2026
 
-[Cuplikan semua varian](docs/preview/phase4/semua-adegan.jpg) · [Profil 27 episode](docs/benchmarks/semua-adegan.json) · [Cara merekam](docs/DIRECTION.md#demo-lengkap-27-episode)
+[Cuplikan semua varian](docs/preview/phase4/semua-adegan.jpg) · [Profil 27 episode](docs/benchmarks/semua-adegan.json) · [Cara merekam versi terkini](docs/DIRECTION.md#demo-lengkap-25-episode)
 
 - Mode `--full` memulai rekaman dengan Kepala jumbo. Seluruh 27 varian dari 13 tindakan muncul satu kali. Bab 1–18 melengkapi sembilan varian yang sudah diperlihatkan pada demo ekspresi. Setiap bab menyertakan pasien masuk, konsultasi, diagnosis, stempel dan akhir adegan.
 - Pengujian terpisah memakai pemilih cerita dengan konfigurasi bawaan. Untuk setiap varian, setidaknya satu kombinasi keluhan, hasil dan nilai undian dapat memilihnya tanpa gift atau perintah tindakan. Kepala jumbo diuji dengan ketiga hasil, pada kedua sisi batas jeda 60 detik dan saat peluang langka nol. Total 40 tes Node dan build TypeScript/Vite lulus.

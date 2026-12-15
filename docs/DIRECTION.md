@@ -115,11 +115,11 @@ Di panel **Pratinjau adegan**, pilih tindakan dan varian akhir berikut. Untuk me
 | --- | --- | ---: | --- |
 | Tablet raksasa | Tablet rasa kasur | 9,85 dtk | Suster menggelindingkan tablet. Pasien melompat dan tertidur di atasnya. |
 | Suntikan jumbo | Lomba lari dadakan | 9,25 dtk | Pasien lari sambil menangis. Suster mencentang daftar, lalu pasien mengintip dari balik pintu. |
-| Rontgen absurd | Dompet transparan | 8,92 dtk | Saldo berubah menjadi nol. Suster mengangkat struk, lalu pasien menangis. |
+| Rontgen absurd | Dompet transparan | 12,85 dtk | Dokter mengarahkan pasien ke radiologi. Saldo berubah menjadi nol. Suster mengangkat struk, lalu pasien menangis. |
 
 Ketiga varian mendukung ketiga hasil pemeriksaan. Untuk mencoba scan dompet dari antrean, gunakan keluhan seperti “Dok, saldo saya tinggal lima ribu”. Pemilih adegan tetap mempertimbangkan aturan katalog. Saat pembaruan, daftar tindakan yang sebelumnya lengkap mendapat Tablet raksasa secara otomatis. Jika beberapa tindakan sengaja dinonaktifkan, centang Tablet raksasa di pengaturan untuk menambahkannya.
 
-Galeri `--showcase --gallery --jumbo` menguji 21 titik waktu per varian dengan Godot Compatibility dan ANGLE. Gunakan direktori `RS_DATA` terpisah. Pada akhir log, periksa `RS_VERIFY 3 errors=0`. Untuk memeriksa seluruh 27 varian, hilangkan `--jumbo`.
+Galeri `--showcase --gallery --jumbo` menguji 21 titik waktu per varian dengan Godot Compatibility dan ANGLE. Gunakan direktori `RS_DATA` terpisah. Pada akhir log, periksa `RS_VERIFY 3 errors=0`. Untuk memeriksa seluruh 25 varian, hilangkan `--jumbo`.
 
 Rekam [sembilan episode simulasi](benchmarks/ekspresi.json) dengan urutan obat, ranjang, ambulans, dompet, tablet, suntikan, hujan, badut dan panggilan VIP. Setiap bab mencakup konsultasi dan stempel. Ganti `XXXXX` dengan akhiran folder rekaman.
 
@@ -128,13 +128,26 @@ node scripts/cinematic-demo.ts --comedy
 node scripts/phase3-report.ts data/integration-cinema-XXXXX data/ekspresi comedy
 ```
 
-### Demo lengkap 27 episode
+### Demo lengkap 25 episode
 
-[Lihat 27 cuplikan](preview/phase4/semua-adegan.jpg) · [Profil dan waktu tiap adegan](benchmarks/semua-adegan.json)
+[Enam cerita yang diperbarui](preview/phase4/alur.jpg) · [Profil dan waktu 25 episode](benchmarks/alur.json)
 
 Untuk memutar kepala besar tanpa menunggu undian, buka **Studio sinematik → Pratinjau adegan**. Pilih tindakan **Kepala balon** dan varian **Kepala jumbo**, lalu klik **Putar adegan**. Saat live, komentar seperti “Dok, habis dipuji kok topi saya jadi sempit?” membantu pemilih mencocokkan topik.
 
-Dengan pengaturan bawaan, peluang 17% berlaku untuk **kelompok langka**. Pemilih mempertimbangkan kecocokan keluhan dan bobot di dalam kelompok yang tersedia. Tujuh varian masuk kelompok langka. Kepala jumbo bisa mengikuti ketiga hasil konsultasi dan memiliki jeda 60 detik setelah dipakai. Jika peluang langka diatur ke nol, seluruh kelompok itu dikeluarkan dari pilihan.
+Dengan pengaturan bawaan, peluang 17% berlaku untuk **kelompok langka**. Pemilih mempertimbangkan kecocokan keluhan dan bobot di dalam kelompok yang tersedia. Enam varian masuk kelompok langka. Kepala jumbo bisa mengikuti ketiga hasil konsultasi dan memiliki jeda 60 detik setelah dipakai. Jika peluang langka diatur ke nol, seluruh kelompok itu dikeluarkan dari pilihan.
+
+| Bab | Keluhan contoh | Adegan |
+| --- | --- | --- |
+| 1. Kepala jumbo | “Dok, tiap dipuji, topi saya langsung sempit.” | Suster memuji pasien di depan cermin. Kepalanya membesar hingga ia kesulitan melewati pintu. |
+| 2. Riwayat tanpa ujung | “Dok, catatan keluhan saya udah siap.” | Pasien menyodorkan kertas. Dokter baru tahu panjangnya saat membuka lipatan. |
+| 3. Ayam nyasar | “Dok, tiap lapar perut saya bunyinya kayak ayam.” | Suster membantu mencari sumber bunyi di layar. |
+| 4. Dompet transparan | “Dok, saldo saya tinggal lima ribu.” | Suster menunjukkan biaya cek saldo. |
+| 5. Jempol kompetitif | “Dok, habis mabar jempol saya gerak sendiri.” | Pasien protes saat suster menawarkan untuk menghapus game. |
+| 6. Sinyal mantan | “Dok, mantan saya muncul terus di mimpi.” | Pasien menanyakan cara merekatkan hati yang retak. |
+
+Pemilih cerita memeriksa kecocokan keluhan sebelum menawarkan kepala jumbo, catatan panjang atau rontgen ayam. Bab rontgen berawal di ruang konsultasi sesudah stempel. Dokter menunjuk jalan keluar, pasien berjalan dan pintu radiologi menutupi perpindahan lokasi. Suster menyambut pasien sebelum alat memindai. Dialog tambahan diatur di [scene_lines.gd](../game/animations/scene_lines.gd) sesuai gerak karakter. Mode kamera tetap juga mengikuti pergantian ruangan.
+
+Pakai `--showcase --gallery --alur` untuk memeriksa 18 titik waktu pada setiap bab revisi. Setelah `RS_VERIFY 6 errors=0`, hilangkan `--alur` untuk menguji seluruh 25 varian. Katalog aktif tidak lagi memuat joget di halaman dan UFO. Saat basis data lama dibuka, paket antrean yang perlu diganti disiapkan ulang dengan hasil konsultasi yang sama.
 
 Perintah berikut memakai basis data simulasi terpisah. Jalankan dari root proyek dan ganti `XXXXX` dengan akhiran folder yang dicetak perekam.
 
@@ -143,7 +156,7 @@ node scripts/cinematic-demo.ts --full
 node scripts/phase3-report.ts data/integration-cinema-XXXXX data/demo-lengkap full
 ```
 
-File `RS-Sehat-Kagak-Phase4-Lengkap.mp4` memuat satu bab per varian. Bab 1–18 menampilkan varian yang belum ada dalam demo sembilan episode. Bab 19–27 mengulang urutan demo itu dalam rekaman yang sama. Simulasi mengatur urutan cerita dan memeriksa kelayakan tiap pilihan terhadap hasil server. Frekuensi dalam rekaman ini tidak mewakili frekuensi saat live. Tes terpisah memeriksa pemilihan semua varian dengan pengaturan bawaan, tanpa gift atau perintah tindakan.
+File `RS-Sehat-Kagak-Phase4-Lengkap.mp4` memuat satu bab per varian. Bab 1–6 memperlihatkan perubahan alur. Bab 7–25 mencakup semua varian lain. Simulasi mengatur urutan cerita dan memeriksa kelayakan tiap pilihan terhadap hasil server. Frekuensi dalam rekaman ini tidak mewakili frekuensi saat live. Tes terpisah memeriksa pemilihan semua varian dengan pengaturan bawaan, tanpa gift atau perintah tindakan.
 
 ### Contoh konsultasi
 

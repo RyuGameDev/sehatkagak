@@ -16,8 +16,11 @@ export function classify(comment: string): Tag {
   for (const [key, pattern] of [
     ["heart", /galau|putus|hati|mantan|cinta|gebetan|jomblo|cemburu/iu],
     ["game", /game|mabar|rank|legends|gaming|main|gim/iu],
-    ["money", /uang|saldo|belanja|ongkir|dompet|gaji|rekening|cicilan|utang/iu],
-    ["food", /ayam|makan|lapar|mi goreng|kulkas|bakso|nasi/iu],
+    [
+      "money",
+      /uang|saldo|belanja|ongkir|dompet|gaji|rekening|cicilan|utang|duit|bokek|tanggal tua/iu,
+    ],
+    ["food", /ayam|makan|lapar|keroncongan|kukuruyuk|mi goreng|kulkas|bakso|nasi/iu],
   ] as const)
     if (pattern.test(comment)) return key
   return "other"
@@ -37,6 +40,9 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
     )
       return false
     if (!story.outcomes.includes(p.outcome) || !v.outcomes.includes(p.outcome)) return false
+    // These gags need a specific setup. Never roll them for an unrelated complaint.
+    if (["DOOR_JAM", "PAPER_TRAIL", "CHICKEN"].includes(id) && !matchesComplaint(id, p.text))
+      return false
     if (v.tags.length && !v.tags.includes(tag)) return false
     if ((h.used[id] ?? 0) + v.cooldown * 1000 > now) return false
     return v.rarity !== "RARE" || f.rare > 0
@@ -47,12 +53,12 @@ export function eligible(c: Config, p: Match, h: History = { used: {} }, now = D
       ? ["VIP_CALL" as const]
       : valid.filter((id) => catalogById[id].action === p.forced)
   let pool = override.length ? override : valid
-  if (f.prevent && h.last) {
+  if (f.prevent && h.last && catalogById[h.last]) {
     const other = pool.filter((id) => catalogById[id].action !== catalogById[h.last!].action)
     if (other.length) pool = other
     else if (pool.length > 1) pool = pool.filter((id) => id !== h.last)
   }
-  if (f.prevent && h.last && f.variants[h.last].rarity === "RARE" && pool.includes(h.last))
+  if (f.prevent && h.last && f.variants[h.last]?.rarity === "RARE" && pool.includes(h.last))
     return pool.filter((id) => id !== h.last)
   return pool
 }

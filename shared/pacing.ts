@@ -15,25 +15,26 @@ export function beatDuration(c: Config, id: Variant) {
     BED_RUNAWAY: 7.12,
     VAN: 9.54,
     MINI_VAN: 8.95,
-    UFO: 7.29,
     DRIZZLE: 5.6,
     HAPPY_WALK: 4.61,
     TABLET_NAP: 9.85,
     SPRINT: 9.25,
-    WALLET: 8.92,
+    WALLET: 12.85,
+    GAME: 11.92,
+    HEART: 12.15,
+    CHICKEN: 12.26,
     CIRCUS: 5.15,
-    DOOR_JAM: 5.23,
+    DOOR_JAM: 9.35,
     SHIFT_SWAP: 5.27,
     VACATION: 4.7,
-    PLAZA_DANCE: 4.943,
-    PAPER_TRAIL: 4.57,
+    PAPER_TRAIL: 9.14,
   }
   const target =
     f.pacing === "CUSTOM"
       ? s.special
         ? f.special
         : f.normal
-      : (signature[id] ?? (s.action === "XRAY" ? 4.821 : s.special ? 5.74 : 3.923))
+      : (signature[id] ?? (s.special ? 5.74 : 3.923))
   const tempo = { FAST: 0.76, BALANCED: 1, ENTERTAINMENT: 1.174, CUSTOM: 1 }[f.pacing]
   return Math.min(
     s.max,

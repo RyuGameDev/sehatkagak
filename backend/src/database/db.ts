@@ -52,6 +52,17 @@ export class Store {
         if (stories?.[key]?.max === 7) stories[key].max = current[key].max
       }
     }
+    if (stories && (Object.hasOwn(stories, "PLAZA_DANCE") || Object.hasOwn(stories, "UFO"))) {
+      for (const id of ["PLAZA_DANCE", "UFO"]) Reflect.deleteProperty(stories, id)
+      const next = defaults(env).cinematic.variants
+      for (const id of ["WALLET", "GAME", "CHICKEN", "HEART", "PAPER_TRAIL", "DOOR_JAM"] as const) {
+        if (stories[id]?.max === (id === "WALLET" ? 10 : 7)) stories[id].max = next[id].max
+      }
+      // Rebuild only pending episodes with superseded dialogue or animation data.
+      this.run(`UPDATE patients SET status='WAITING',bundle=NULL WHERE status='READY'
+        AND json_valid(bundle) AND json_extract(bundle,'$.variant') IN
+        ('UFO','PLAZA_DANCE','WALLET','GAME','CHICKEN','HEART','PAPER_TRAIL','DOOR_JAM')`)
+    }
     // Only migrate persisted Phase 4 limits. New settings still pass strict validation.
     if (saved.game.maxDialogue > 150) saved.game.maxDialogue = 130
     if (saved.ai.words > 25) saved.ai.words = 18
