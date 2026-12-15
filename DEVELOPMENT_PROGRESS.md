@@ -1,5 +1,10 @@
 # Catatan implementasi
 
+## Demo lengkap 28 pasien · 15 Desember 2026
+
+- Godot 4.8 Compatibility dengan ANGLE merekam 25 varian dan tiga respons `GENERAL` di bab 2, 27 dan 28. Dua keluhan tentang hari Senin menghasilkan rontgen dompet di bab 1 dan ranjang tanpa rem di bab 3. Server HTTP simulasi mengirim respons yang telah disiapkan ke jalur Ollama. Suara memakai MockTTS. Rekaman ini menunjukkan pemutaran skenario tanpa mengukur kemampuan model asli memilih cerita.
+- Bagian akhir direkam ulang setelah ada selisih durasi bicara di bab 25. Pemeriksaan akhir mencakup 58 giliran suara, 58 penguncian kamera, 28 stempel dan tujuh lokasi. Berkas lokal `Demo-Lengkap-28-Pasien.mp4` memuat 16.456 frame selama 548,53 detik. Versi `Langsung-Aksi-28-Pasien.mp4` memuat 6.839 frame selama 227,97 detik. Keduanya memakai H.264 720 × 1280 pada 30 fps dengan audio AAC.
+
 ## Pemilihan adegan oleh Ollama · 15 Desember 2026
 
 [Alur dan contoh respons](docs/DIRECTION.md#pemilihan-adegan-oleh-ollama) · [Panduan tiap varian](backend/src/ai/selection.ts) · [Uji pemilihan dan antrean](tests/semantic.test.ts)
